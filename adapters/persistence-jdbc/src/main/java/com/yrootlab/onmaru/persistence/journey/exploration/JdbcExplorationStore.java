@@ -345,7 +345,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
              var statement = connection.prepareStatement("""
                      SELECT t.client_turn_id, t.query, t.created_at, t.turn_response, t.ordered_refs::text AS ordered_refs_json, t.place_reasons::text AS place_reasons_json, t.result_reason AS result_reason,
                             r.id AS run_id, r.status AS run_status, r.outcome AS run_outcome,
-                            r.error_code AS run_error_code, r.degraded_reason AS run_degraded_reason
+                            r.error_code AS run_error_code, r.degraded_reason AS run_degraded_reason,
+                            r.clarification::text AS run_clarification
                      FROM onmaru.discovery_turns t
                      LEFT JOIN onmaru.discovery_runs r ON r.id = t.run_id
                      WHERE t.exploration_id = ?
@@ -377,7 +378,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                     var runDegradedReason = rs.getString("run_degraded_reason");
 
                     TurnResponse turnResponse = parseTurnResponse(
-                            responseJson, runId, runStatus, runOutcome, runErrorCode, runDegradedReason);
+                            responseJson, runId, runStatus, runOutcome, runErrorCode, runDegradedReason,
+                            rs.getString("run_clarification"));
                     items.add(new ExplorationTurn(turnId, query, createdAt, runId, turnResponse,
                             parseOrderedRefs(rs.getString("ordered_refs_json")),
                             parsePlaceReasons(rs.getString("place_reasons_json")),
@@ -890,7 +892,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
             String runStatus,
             String runOutcome,
             String runErrorCode,
-            String runDegradedReason) {
+            String runDegradedReason,
+            String runClarification) {
         if (json != null && !json.isBlank()) {
             try {
                 return objectMapper.readValue(json, TurnResponse.class);
@@ -898,7 +901,11 @@ public final class JdbcExplorationStore implements ExplorationStore {
             }
         }
         if ("COMPLETED".equals(runStatus)) {
-            return TurnResponse.completed(runOutcome, null, null, null, null);
+            var clarification = parseClarification(runClarification);
+            return TurnResponse.completed(runOutcome, null, null, null, clarification == null ? null
+                    : Map.of("id", clarification.id(), "reason", clarification.reason(),
+                            "question", clarification.question(), "allowFreeText", clarification.allowFreeText(),
+                            "choices", List.of()));
         }
         if ("FAILED".equals(runStatus)) {
             String code = runErrorCode != null

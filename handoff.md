@@ -1,4 +1,12 @@
 # handoff.md
+## 2026-11-20 CI 최적화 설계 재검증 (#867)
+
+- 브랜치: `feature/867-affected-ci-optimization`. origin/develop `b048c275`를 merge한 `7000fd76` 이후 설계 보강 중.
+- PRD 보정: 3~5회는 초기 중앙값 비교, p95는 표본 부족 표시. affected 실험의 selected digest 차이와 cache 도입 실험의 policy 차이를 허용 변수로 관리. 승격할 정확한 SHA의 full regression gate, clock·critical-path quality·중첩 timing·runner 비용을 추가했다.
+- Toolkit 연계: #139 collector/schema, #140 문서/시각화. 별도 checkout `/tmp/onmaru-toolkit-doc-migration.2aOBCP/toolkit`, `docs/140-pipeline-measurement-review`에서 README와 측정 계약 검토 문서 보강.
+- 실제 collector와 affected/cache 최적화 구현은 아직 시작 전이다. 다음 단계는 Stage 0 공개 API 호환성 검증과 instrumentation baseline이며 실측 성과를 주장하지 않는다.
+- 로컬 테스트에는 Java 21 경로를 명시한다. 기존 JAVA_HOME은 존재하지 않는 Homebrew 경로였으며 설치된 JDK는 `/Users/yangseunghyeon/Library/Java/JavaVirtualMachines/openjdk-21.0.2/Contents/Home`이다.
+
 ## 2026-11-10 SSH host key 인시던트 종결과 production deploy 복구 (#819)
 
 - 서버 host key가 11-06에 변경돼 scheduled production deploy가 3연속 실패했다. `PRODUCTION/STAGING_SSH_KNOWN_HOSTS`를 keyscan 키로 갱신한 뒤, 11-10 01:29 UTC scheduled deploy가 전 파이프라인 성공하고 01:48 UTC 수동 dispatch가 no-op+healthy(notify-production 성공)로 재확인됐다. #819는 completed로 종료했다. host key 변경 근원 사유는 운영자 확인 전으로 원인 미상 표기.
@@ -548,3 +556,8 @@ git diff --check # 통과
 - 별도 코드 리뷰에서 legacy 실행 슬롯 누수와 run 생성 전 orphan 예약 누수를 중요 결함으로 확인해 수정했다. V062는 기존 활성 실행에 refund_eligible=false 슬롯 전용 예약을 backfill하고, 5분 만료 orphan 보상과 run INSERT guard를 같은 예약 행 잠금으로 직렬화한다. 재리뷰에서 추가 P1/P2는 없었다.
 - 운영 전환, 롤백, DB 장애 중 일시적 제한과 재시도 영향은 docs/operations/runbooks/journey-ai-usage-settlement.md를 따른다. 과거 사용량의 소급 반환은 하지 않는다.
 - #899 e0351755와 #900의 최초 임시 통합은 충돌 없이 적용됐고 여정 전체 및 겹치는 웹/워커 테스트가 통과했다. 최종 수정본 통합 검증과 최신 head의 필수 verify 확인 후 PR 본문/보고서를 갱신한다.
+## #890 되묻기 응답 복원
+- 브랜치: `fix/890-ai-clarification` (최신 origin/develop 기반), 관련 Issue: #890.
+- 턴 조회에서 discovery_runs.clarification 복원, PRESERVE_MEANING 안내 수정, AI 사유 enum 및 계약 픽스처 추가.
+- ExplorationController 및 #891 사용량 반환 로직은 변경하지 않음. 공유 계약 파일은 #886 및 후속 되묻기 확장 병합 때 확인 필요.
+- 검증: 계약 검증 및 Spring 대상 테스트, Node hygiene 실행 결과는 PR에 기록. FE는 OpenAPI 타입 재생성 필요.

@@ -550,7 +550,7 @@ components:
       required: [id, reason, question, choices, allowFreeText]
       properties:
         id: { type: string, minLength: 1, maxLength: 80 }
-        reason: { type: string, enum: [REGION_MISSING, REGION_AMBIGUOUS, UNSUPPORTED_CONDITION] }
+        reason: { type: string, enum: [REGION_MISSING, REGION_AMBIGUOUS, UNSUPPORTED_CONDITION, AMBIGUOUS_TARGET, CONFLICTING_CONDITIONS, UNSUPPORTED_SCOPE, SEMANTIC_LOSS] }
         question: { type: string, minLength: 1, maxLength: 200 }
         choices: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/ClarificationChoice' } }
         allowFreeText: { type: boolean }

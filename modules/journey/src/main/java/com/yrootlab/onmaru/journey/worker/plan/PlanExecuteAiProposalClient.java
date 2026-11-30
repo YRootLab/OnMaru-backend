@@ -72,7 +72,7 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
         String question=switch(code) {
             case "CHOOSE_TARGET" -> "어떤 장소를 기준으로 안내해 드릴까요?";
             case "RESOLVE_CONDITIONS" -> "서로 다른 조건 중 어떤 기준을 우선할까요?";
-            case "PRESERVE_MEANING" -> "개인정보나 민감 정보 없이 여행 조건을 다시 입력해 주세요.";
+            case "PRESERVE_MEANING" -> "요청하신 의미를 정확히 이해할 수 있도록 여행 조건을 조금 더 구체적으로 알려주시겠어요?";
             default -> "안내 가능한 여행 지역이나 주제를 조금 더 구체적으로 알려주시겠어요?";
         };
         return new ExplorationClarification(code,reason,question,true);

@@ -97,6 +97,21 @@ jobs:
             :apps:spring-api:bootJar \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
+      - name: Build layered performance evidence from JUnit results
+        if: ${{ always() }}
+        env:
+          JAVA_VERSION: '21'
+        run: |
+          node scripts/benchmark/ci-performance-evidence.mjs \
+            --results-root adapters --results-root apps --results-root modules \
+            --output "$RUNNER_TEMP/ci-performance-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: ci-performance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-performance-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
 
   contract:
     needs: plan
@@ -143,6 +158,59 @@ jobs:
           uv run --project ai python scripts/run-ai-evals --input ai/evals/journey-held-out-v1.json --output "${RUNNER_TEMP}/ai-eval-report.json" --schema-output "${RUNNER_TEMP}/ai-eval-report.schema.json"
           cmp ai/evals/report.schema.json "${RUNNER_TEMP}/ai-eval-report.schema.json"
           cd ai && uv run ruff check && uv run mypy
+
+  affected-plan-shadow:
+    # Non-required shadow: computes the toolkit affected plan for PR Java changes.
+    # It never runs tests and is intentionally absent from verify's needs.
+    name: 영향 모듈 계획 (shadow)
+    needs: plan
+    if: ${{ github.event_name == 'pull_request' && needs.plan.outputs.java == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: YRootLab/OnMaru-backend-ci-toolkit
+          ref: 27dae3a94c80c3805157cd69b71ac2185d3f9977
+          path: _toolkit
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compute toolkit affected module plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q pyyaml
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          args=()
+          while IFS= read -r file; do [ -n "$file" ] && args+=(--changed-path "$file"); done < "$RUNNER_TEMP/changed.txt"
+          mkdir -p affected-plan
+          PYTHONPATH=_toolkit/src python3 -c "import sys; from pipeline_toolkit.cli import main; sys.exit(main(sys.argv[1:]))" \
+            module-plan --catalog .github/benchmark-modules.yml "${args[@]}" > affected-plan/plan.json
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          plan = json.load(open("affected-plan/plan.json"))
+          print("## 영향 모듈 계획 (shadow, 필수 체크 아님)")
+          print(f"- reason: `{plan['reason']}`")
+          print(f"- full_suite: `{plan['full_suite']}`")
+          print("- selected modules:")
+          for module in plan["modules"]:
+              print(f"  - `{module['id']}`")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: affected-plan-shadow-${{ github.run_id }}
+          path: affected-plan/
+          retention-days: 14
 
   verify:
     needs: [plan, hygiene, java, contract, ai]
