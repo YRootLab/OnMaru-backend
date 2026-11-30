@@ -76,8 +76,15 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             if(!plan.versions().equals(versions.current()) || !plan.runId().equals(result.runId())
                     || !plan.planHash().equals(result.planHash()) || !plan.versions().equals(result.versions())) throw invalid();
             var mapped = mapper.map(binding,result,candidates);
-            var data = result.stepSummary()==null ? planDiagnostic
-                    : new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(result.stepSummary(),result.failureCode(),versionMap);
+            var summary = new java.util.LinkedHashMap<String,Object>(result.stepSummary()==null ? planDiagnostic.summary() : result.stepSummary());
+            var latencies = new java.util.LinkedHashMap<String,Object>();
+            if (planDiagnostic.summary().get("latenciesMs") instanceof Map<?,?> old) old.forEach((k,v)->latencies.put(k.toString(),v));
+            if (summary.get("latenciesMs") instanceof Map<?,?> current) current.forEach((k,v)->latencies.put(k.toString(),v));
+            // Keep the backend's measured plan duration when execute supplies its own summary.
+            if (planDiagnostic.summary().get("latenciesMs") instanceof Map<?,?> old) latencies.put("backendPlan",old.get("backendPlan"));
+            summary.put("latenciesMs",latencies);
+            var data = new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,
+                    result.failureCode()==null ? planDiagnostic.failureCode() : result.failureCode(),versionMap);
             return mapped.withDiagnostics(timed(data,phase,phaseStarted));
         } catch(AiProposalException e) {
             recordFailure(request,observed,versionMap,phase,phaseStarted,e);

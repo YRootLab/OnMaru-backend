@@ -42,7 +42,7 @@ class PlanExecuteAiProposalClientTests {
 
     @Test void approvesBindsAndPassesCapabilitiesBeforeExecuteThenDelegatesFinalMapping() throws Exception {
         var fixture=fixture(); var steps=new ArrayList<String>();
-        var result=new ExecutionResult("ai-execute-result.v1",fixture.safe.runId(),fixture.plan.planHash(),fixture.safe.versions(),null,null);
+        var result=new ExecutionResult("ai-execute-result.v1",fixture.safe.runId(),fixture.plan.planHash(),fixture.safe.versions(),null,null,null,Map.of("latenciesMs",Map.of("execute",12)),"NO_CANDIDATES");
         AiPlanExecuteClient transport=new AiPlanExecuteClient() {
             public PlanProposal plan(SafeQueryRequest request,CallContext context) { steps.add("plan"); assertThat(request).isEqualTo(fixture.safe); return fixture.plan; }
             public ExecutionResult execute(ApprovedQueryPlan request,CallContext context,String token) {
@@ -60,7 +60,9 @@ class PlanExecuteAiProposalClientTests {
         var mapped=client.propose(request(fixture.safe.runId()),new CandidatePayload("corpus-1",List.of()));
         assertThat(mapped.orderedRefs()).containsExactly("place-1");
         assertThat(mapped.outcome()).isEqualTo("PROPOSAL");
-        assertThat(mapped.diagnostics().summary()).containsKey("latenciesMs");
+        var measured=(Map<?,?>)mapped.diagnostics().summary().get("latenciesMs");
+        assertThat(measured.containsKey("backendPlan") && measured.containsKey("backendExecute") && measured.containsKey("execute")).isTrue();
+        assertThat(mapped.diagnostics().failureCode()).isEqualTo("NO_CANDIDATES");
         assertThat(steps).containsExactly("plan","bind","grant","progress","execute","map");
         assertThatThrownBy(()->client.propose(request(fixture.safe.runId()),new CandidatePayload("corpus-1",List.of()))).isInstanceOf(AiProposalException.class);
         assertThat(steps).hasSize(6);
