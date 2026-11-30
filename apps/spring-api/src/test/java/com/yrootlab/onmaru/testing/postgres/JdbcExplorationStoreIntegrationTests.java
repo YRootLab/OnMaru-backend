@@ -106,6 +106,16 @@ class JdbcExplorationStoreIntegrationTests {
         assertThat(turns.items().get(0).query()).isEqualTo("전주 한옥마을 당일치기 코스 추천해줘");
         assertThat(turns.items().get(0).turnId()).isEqualTo(initialTurnId);
 
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement("UPDATE onmaru.discovery_runs SET status = 'COMPLETED', outcome = 'CLARIFICATION_REQUIRED', clarification = ?::jsonb WHERE id = ?")) {
+            statement.setString(1, "{\"id\":\"PRESERVE_MEANING\",\"reason\":\"SEMANTIC_LOSS\",\"question\":\"어떤 여행 조건을 원하시나요?\",\"allowFreeText\":true}");
+            statement.setObject(2, runId);
+            statement.executeUpdate();
+        }
+        var clarificationResponse = freshStore.listTurns(explorationId, 20, null).items().get(0).response();
+        assertThat(clarificationResponse.clarification()).containsEntry("question", "어떤 여행 조건을 원하시나요?")
+                .containsEntry("reason", "SEMANTIC_LOSS");
+
         var list = freshStore.list(actor, 20, null, now);
         assertThat(list.items()).hasSize(1);
         assertThat(list.items().get(0).explorationId()).isEqualTo(explorationId);
