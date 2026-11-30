@@ -31,3 +31,21 @@ test('rejects non-successful runs and malformed job timestamps', () => {
   assert.throws(() => normalizeCiRun({ run: { id: 1, conclusion: 'failure', head_sha: sha, html_url: 'https://github.com/YRootLab/OnMaru-backend/actions/runs/1' }, jobs: { jobs: [] }, identity, commands: ['x'] }), /must succeed/);
   assert.throws(() => normalizeCiRun({ run: { id: 1, conclusion: 'success', head_sha: sha, html_url: 'https://github.com/YRootLab/OnMaru-backend/actions/runs/1' }, jobs: { jobs: [{ name: 'verify', conclusion: 'success', steps: [{ name: 'bad', conclusion: 'success' }] }] }, identity, commands: ['x'] }), /timestamps/);
 });
+
+test('wall clock spans all successful jobs, not only the verify aggregator', () => {
+  const evidence = normalizeCiRun({
+    run: { id: 124, conclusion: 'success', head_sha: sha, html_url: 'https://github.com/YRootLab/OnMaru-backend/actions/runs/124' },
+    jobs: { jobs: [
+      { name: 'verify', conclusion: 'success', started_at: '2026-09-25T00:10:00Z', completed_at: '2026-09-25T00:10:05Z', steps: [
+        { name: 'Enforce required lane results', conclusion: 'success', started_at: '2026-09-25T00:10:00Z', completed_at: '2026-09-25T00:10:05Z' },
+      ] },
+      { name: 'java', conclusion: 'success', started_at: '2026-09-25T00:00:00Z', completed_at: '2026-09-25T00:09:00Z', steps: [
+        { name: 'Spring API tests', conclusion: 'success', started_at: '2026-09-25T00:00:30Z', completed_at: '2026-09-25T00:09:00Z' },
+      ] },
+    ] },
+    identity,
+    commands: ['./gradlew test'],
+  });
+
+  assert.equal(evidence.wallClockMillis, 605000);
+});
