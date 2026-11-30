@@ -211,3 +211,7 @@ REGION 목록은 published place의 canonical `region_id`와 공개 후기의 `c
 `POST /api/v1/explorations/{explorationId}/turns/{turnId}/reactions`는 실제 소유자의 회원/게스트 인증과 기존 CSRF cookie/header 및 `Idempotency-Key`를 요구한다. `turnId`는 transcript의 clientTurnId다. body는 UUID `eventId`, enum `type`만 받으며 선택지 문구·자유입력 내용·칩 텍스트·회원 식별자는 받지 않는다. type은 `CLARIFICATION_CHOICE`, `CLARIFICATION_FREE_INPUT`, `CLARIFICATION_SKIP`, `CHIP_EDIT`, `CARD_CLICK`, `LIKE`, `DISLIKE`, `NO_RESPONSE_EXIT`다. 자유입력은 입력 발생 사실만 기록한다. 읽기용 guest-to-member grant가 이 쓰기 권한을 확대하지 않는다.
 
 202/no-store `{schemaVersion:"1.3",eventId,accepted:true}`를 반환한다. 같은 멱등 키/본문은 같은 응답을 반환하며 키 재사용/다른 본문은 409다. 같은 턴의 eventId/type 재전송은 한 행만 저장하고 다른 type 재사용은 400이다. 타인/삭제/만료 대화 또는 없는 턴은 404, 인증 부재 401, CSRF 위반 403이다. 별도 actor당 60회/분 budget을 적용하며 초과 시 기존 429 RATE_LIMITED envelope와 Retry-After를 반환한다. 재전송은 budget을 추가 소모하지 않으며 journey.ai 사용량과 무관하다.
+
+## 관리자 탐색 관측 (#893)
+
+`/api/v1/admin/journey-diagnostics`의 실패함/daily/evaluation-candidate GET은 기존 관리자 access JWT의 ADMIN 역할만 허용한다. EDITOR403/일반 사용자401, 모든 응답 no-store. export는 safeQuery 경로의 maskedQuery/failureCode만 반환하고 원문/식별자/hash/AI payload는 제외한다. [OpenAPI](openapi/journey-diagnostic-ops.openapi.yaml)와 [분모·알림 운영 경계](../operations/runbooks/journey-diagnostic-operations.md)를 따른다. 라벨이 필요한 지표는 NOT_MEASURED이며 proxy는 별도 이름으로 반환한다.

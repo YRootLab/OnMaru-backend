@@ -285,3 +285,11 @@ BE의 plan/execute 경과 시간은 monotonic clock으로 기록하고 종료 �
 진단은 사용자 추천의 가용성을 낮추지 않는 보조 기록이다. 개인정보 관문과 소유권/삭제 검증은 계속 fail-closed이며, 그 이후 진단 전용 safeQuery/plan summary 갱신만 한 번 시도하고 실패하면 내용·예외·식별자가 없는 고정 stage 로그를 남긴다. 동기 재시도나 원문 fallback은 없다. 결과와 진단은 정상 시 같은 트랜잭션에 저장하되 진단 갱신은 savepoint로 격리하므로 진단 SQL 실패만으로 이미 검증한 결과를 롤백하지 않는다. run/turn 진단 lifecycle 트리거도 진단 전용 하위 트랜잭션 실패를 격리하여 실행 종료와 사용량 정산을 보존한다. 반응 저장, 삭제 트리거, 권한 검증에는 이 정책을 적용하지 않는다. 연결 단절·savepoint 복구 불능 등 주 트랜잭션 자체의 장애는 정상 DB 실패로 처리한다. 진단 장애 동안 해당 metadata/종료 스냅샷은 누락될 수 있고 복구를 위해 사용자 원문을 재구성하지 않는다.
 
 `member_id_hash`는 행 최초 생성 시 회원 UUID와 턴별 무작위 salt로 만들고 갱신 시 유지한다. 같은 회원의 서로 다른 턴은 연결할 수 없으며 **회원별 집계용 식별자가 아니다**. #892 AC의 턴/run 단위 진단과 실패 추적에 회원 간 연결이 필요하지 않아 이 개인정보 최소화 정책을 택했다. 안정 해시/HMAC 및 회원별 분석은 별도 요구·개인정보 검토 없이 도입하지 않는다. 삭제는 해시 역조회가 아니라 기존 owner/turn 관계로 처리한다.
+
+### 탐색 운영 집계와 로컬 알림 (#893, V064)
+
+`journey_diagnostic_aggregates`는 HOUR/DAY bucket별 count/latency snapshot만 보관한다. source는 #892 진단과 immutable turn 데이터이며 API는 삭제를 즉시 반영하는 live 조회를 쓴다. `journey_diagnostic_alerts`는 `(window_start,rule,policy_version)` 유일 이벤트, 최대5회 시도,30초 lease token, 다음 시도 시각과 상태를 보관한다. payload에는 집계 수치와 cohort 경계만 있고 질문/회원·turn/run ID/hash는 없다. `journey_diagnostic_local_receipts`는 alert_id PK/FK cascade인 로컬 receiver이며 외부 발송 테이블이 아니다. 원본 삭제/탈퇴 후 개별 데이터를 다시 조회하거나 export할 수 없고 outbox에도 재노출할 민감 데이터가 없다.
+
+집계/outbox는 bucket/window 기준90일 뒤1000행/table 단위로 정리하고 receipt는 cascade 삭제한다. 외부 exactly-once는 보장하지 않으며 stable alert UUID를 receiver dedup 키로 전달해야 한다. 기본 임계/전송 disabled, 제품 D9/D10은 미확정 상태를 유지한다. 지표 분모·unknown coverage·역할/개인정보·실제 채널 승인 조건은 [관측 운영 runbook](../operations/runbooks/journey-diagnostic-operations.md)을 따른다.
+
+V064의 `discovery_turns_created_id_idx(created_at DESC,id DESC)`는 전역 접수시간 cohort와 동률 keyset 조회를 지원한다. 대화별 첫턴 판정은 기존 exploration/created_at/id 인덱스를 사용한다.
