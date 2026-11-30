@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Issue #891: 되묻기·결과 없음·실패·취소·기한 초과 실행의 AI 사용량을 최초 예약 창에 한 번만 반환하고 정산 진단 기록과 재시도 경로를 추가했다.
+
 - Issue #668의 관리자 데이터 파이프라인 최근 scheduler 실행 상세, 실행 단건 조회, sanitized 실패 로그 cursor API와 실행별 `failureCount` 계약을 추가했다. 관리자 POST는 수집을 시작하지 않고 501을 반환한다.
 ## [0.3.43](https://github.com/YRootLab/OnMaru-backend/compare/v0.3.42...v0.3.43) (2026-10-06)
 

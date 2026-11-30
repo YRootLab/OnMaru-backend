@@ -545,6 +545,15 @@
       "checksum": "journey-turn-ordered-refs-v061-20261126",
       "sha256": "be6b81fddf235bc5697ee036f02b822ca7125d70e96c8509cb295f0d4afab20a",
       "description": "Per-turn place refs, place reasons, and AI result reason for turn transcripts"
+    },
+    {
+      "version": "062",
+      "reservedFor": "AI_ADMISSION_RESERVATIONS",
+      "issueNumber": 891,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V062__891_ai_admission_reservations.sql",
+      "checksum": "ai-admission-reservations-v062-20261130",
+      "sha256": "8be1cd300ff69684f43a3a49b14133a700b3383310f7b43a6d7a07a8b4099232",
+      "description": "실행별 사용량 예약 및 멱등 반환"
     }
   ]
 }

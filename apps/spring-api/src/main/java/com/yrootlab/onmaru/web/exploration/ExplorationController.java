@@ -128,18 +128,18 @@ public final class ExplorationController {
                 "POST",
                 "/api/v1/explorations",
                 IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), () -> {
-            var admitted = false;
+            UUID reservationId = null;
             if (explorationService.willCreateAiRun(resolved.actor(), command)) {
-                admitAiRun(resolved.actor());
-                admitted = true;
+                reservationId = admitAiRun(resolved.actor());
             }
             try {
-                var snapshot = explorationService.create(resolved.actor(), command);
+                var snapshot = explorationService.create(resolved.actor(), command,
+                        reservationId == null ? UUID.randomUUID() : reservationId);
                 actorResolver.linkExploration(resolved, snapshot.explorationId());
                 return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
             } catch (RuntimeException exception) {
-                if (admitted) {
-                    releaseAiRun(resolved.actor());
+                if (reservationId != null) {
+                    settleFailedCreation(reservationId, resolved.actor());
                 }
                 throw exception;
             }
@@ -351,17 +351,17 @@ public final class ExplorationController {
                 "POST",
                 path,
                 IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), () -> {
-            var admitted = false;
+            UUID reservationId = null;
             if (explorationService.willCreateTurnAiRun(actor, explorationId, command)) {
-                admitAiRun(actor);
-                admitted = true;
+                reservationId = admitAiRun(actor);
             }
             try {
-                var snapshot = explorationService.createTurn(actor, explorationId, command);
+                var snapshot = explorationService.createTurn(actor, explorationId, command,
+                        reservationId == null ? UUID.randomUUID() : reservationId);
                 return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
             } catch (RuntimeException exception) {
-                if (admitted) {
-                    releaseAiRun(actor);
+                if (reservationId != null) {
+                    settleFailedCreation(reservationId, actor);
                 }
                 throw exception;
             }
@@ -407,10 +407,11 @@ public final class ExplorationController {
                 "POST",
                 path,
                 IdempotencyFingerprint.sha256("POST", path, "run.cancel", runId)), () -> {
-            cancelDurableRunIfPresent(actor, runId, path);
+            var refund = cancelDurableRunIfPresent(actor, runId, path);
             var cancelled = explorationService.cancelRun(explorationId, runId);
-            if (isActive(before)) {
-                releaseAiRun(actor);
+            if (Boolean.TRUE.equals(refund)
+                    || (refund == null && cancelled.status() == ExplorationRunStatus.CANCELLED)) {
+                settleAiRun(runId, true, actor);
             }
             return IdempotentResponse.ok(ExplorationResponse.RunResponse.from(new ExplorationSnapshot(
                     explorationId,
@@ -422,33 +423,37 @@ public final class ExplorationController {
         return run(response);
     }
 
-    private void cancelDurableRunIfPresent(ExplorationActor actor, UUID runId, String path) {
+    private Boolean cancelDurableRunIfPresent(ExplorationActor actor, UUID runId, String path) {
         var service = cancellationService.getIfAvailable();
         if (service == null) {
-            return;
+            return null;
         }
         try {
-            service.cancel(new CancelJourneyRunCommand(
+            var result = service.cancel(new CancelJourneyRunCommand(
                     UUID.randomUUID(),
                     actorKey(actor),
                     runId,
                     IdempotencyFingerprint.sha256("POST", path, "run.cancel.durable", runId),
                     java.time.Instant.now()));
+            return com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement.refundable(
+                    result.receipt().status().name(), result.receipt().outcome());
         } catch (RunNotFoundException ignored) {
             LOGGER.atDebug()
                     .addKeyValue("run.id", runId)
                     .log("journey_durable_run_cancel_skipped_missing_row");
+            return null;
         }
     }
 
-    private void admitAiRun(ExplorationActor actor) {
+    private UUID admitAiRun(ExplorationActor actor) {
         if (actor.type() == ExplorationActorType.GUEST) {
             throw new ExplorationAuthenticationRequiredException();
         }
-        var decision = admissionService.admitActive(new AdmissionRequest(
+        var reservationId = UUID.randomUUID();
+        var decision = admissionService.reserve(new AdmissionRequest(
                 JOURNEY_AI_OPERATION,
                 new AdmissionSubject(subjectType(actor.type()), actor.subject())
-        ), aiAdmissionPolicyResolver.resolve(actor, clock.instant()));
+        ), aiAdmissionPolicyResolver.resolve(actor, clock.instant()), reservationId);
         LOGGER.atInfo()
                 .addKeyValue("operation", JOURNEY_AI_OPERATION)
                 .addKeyValue("actorType", actor.type().name())
@@ -458,18 +463,31 @@ public final class ExplorationController {
         if (!decision.allowed()) {
             throw new ExplorationQuotaExceededException(decision.retryAfter());
         }
+        return reservationId;
     }
 
-    private void releaseAiRun(ExplorationActor actor) {
-        admissionService.releaseActive(new AdmissionRequest(
-                JOURNEY_AI_OPERATION,
-                new AdmissionSubject(subjectType(actor.type()), actor.subject())
-        ), admissionPolicy);
+    private void settleFailedCreation(UUID runId, ExplorationActor actor) {
+        try {
+            var service = cancellationService.getIfAvailable();
+            var run = service == null ? java.util.Optional.<com.yrootlab.onmaru.journey.run.JourneyRunSnapshot>empty()
+                    : service.find(runId, actorKey(actor));
+            if (run.isEmpty()) {
+                settleAiRun(runId, true, actor);
+            } else if (run.get().status().isTerminal()) {
+                settleAiRun(runId, com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement.refundable(
+                        run.get().status().name(), run.get().outcome()), actor);
+            }
+            // A persisted active run keeps its reservation until its durable terminal state is known.
+        } catch (RuntimeException exception) {
+            LOGGER.warn("failed to settle journey.ai creation reservation run={}", runId, exception);
+        }
     }
 
-    private boolean isActive(ExplorationSnapshot snapshot) {
-        return snapshot.run().status() == ExplorationRunStatus.QUEUED
-                || snapshot.run().status() == ExplorationRunStatus.RUNNING;
+    private void settleAiRun(UUID runId, boolean refund, ExplorationActor actor) {
+        var settled = admissionService.settleRun(runId, refund, new AdmissionRequest(
+                JOURNEY_AI_OPERATION, new AdmissionSubject(subjectType(actor.type()), actor.subject())));
+        LOGGER.atInfo().addKeyValue("run.id", runId).addKeyValue("refundRequested", refund)
+                .addKeyValue("settled", settled).log("journey_ai_admission_settlement");
     }
 
     private SubjectType subjectType(ExplorationActorType actorType) {

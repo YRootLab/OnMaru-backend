@@ -487,15 +487,15 @@ public class JourneyContractE2ETests {
     }
 
     @Test
-    void aiOutageFallbackAndQuota() throws Exception {
-        // 1. Member test-period AI quota enforcement (Limit 2 total)
+    void aiOutageFallbackAndCancelledRunsDoNotConsumeQuota() throws Exception {
+        // 1. Cancelling runs refunds the member test-period quota (limit 2).
         var first = OBJECT_MAPPER.readTree(createMemberExploration("member-session", JEONJU_REGION));
         cancelMemberRun("member-session", first.path("explorationId").asText(), first.path("runId").asText());
 
         var second = OBJECT_MAPPER.readTree(createMemberExploration("member-session", JEONJU_REGION));
         cancelMemberRun("member-session", second.path("explorationId").asText(), second.path("runId").asText());
 
-        // 3rd exploration attempt in the same test period triggers 429 RATE_LIMITED
+        // The third attempt is admitted because both cancelled runs were refunded.
         mockMvc.perform(post("/api/v1/explorations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(OBJECT_MAPPER.writeValueAsBytes(Map.of(
@@ -505,10 +505,7 @@ public class JourneyContractE2ETests {
                         .cookie(memberCookie("member-session"), CSRF_COOKIE)
                         .header("X-CSRF-TOKEN", "csrf-token")
                         .header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(header().exists("Retry-After"))
-                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
-                .andExpect(jsonPath("$.details.retryAfterMs", greaterThan(0L)));
+                .andExpect(status().isAccepted());
 
         // 2. AI Fallback: completing run with degraded baseline reason produces stable board
         var fallbackExp = OBJECT_MAPPER.readTree(createMemberExploration("other-session", JEONJU_REGION));
