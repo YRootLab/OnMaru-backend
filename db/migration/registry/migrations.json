@@ -563,6 +563,15 @@
       "checksum": "journey-turn-diagnostics-v063-20261130",
       "sha256": "6d8925f79cf314f00d93b9fdf0012460da50e17d94de77d0298427c7dd67d8f4",
       "description": "턴 진단 및 개인정보를 포함하지 않는 사용자 반응 수집"
+    },
+    {
+      "version": "064",
+      "reservedFor": "JOURNEY_DIAGNOSTIC_OPERATIONS",
+      "issueNumber": 893,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V064__893_journey_diagnostic_operations.sql",
+      "checksum": "journey-diagnostic-operations-v064-20261201",
+      "sha256": "8ed4053e0ef36c9bfa8b6c5e22b3b14d30ca9b26f389c380050071804a03dc89",
+      "description": "운영자 진단 집계 및 개인정보 없는 로컬 알림 outbox"
     }
   ]
 }

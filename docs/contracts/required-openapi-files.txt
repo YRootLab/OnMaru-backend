@@ -4,3 +4,4 @@ admin.openapi.yaml
 
 discovery.openapi.yaml
 map-collab.openapi.yaml
+journey-diagnostic-ops.openapi.yaml

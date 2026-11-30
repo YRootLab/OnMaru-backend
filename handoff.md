@@ -544,12 +544,11 @@ git diff --check # 통과
 - Before feed bootstrap, two old RETIRED revisions with all1080 rows each using dummy source src-1/rev-0 were nondestructively quarantined gc_state=PENDING/expires_at=NULL under corpus lock, with29-day protective holds and metadata backup `/opt/onmaru/ai-ops/legacy-quarantine-before.json`. All2160 content rows preserved. Current23573 and candidate23573 unchanged.
 - Fresh full backup `/opt/onmaru/backups/ai-pre-be-deploy-20261124T052324Z.dump`, SHA256 be63cff6a644de804ae94c5cd479cf8516a3130ca9773061a1c5b167769d57e2; pg_restore TOC validation1117 entries succeeded.
 
-## 2026-11-30 #892 진단 기록 및 반응 수집
+## 2026-12-01 #893 진단 운영 API와 집계/알림
 
-- feature/892-turn-diagnostics, 최신 origin/develop에서 분기. Issue #892는 OPEN/담당자·댓글·연결 PR 없음 확인.
-- 진단/반응/90일 보존·삭제 경계만 구현한다. #894/#895/#898과 AI #150 워커 영역은 수정하지 않는다. 설계/검증 계획: docs/superpowers/plans/2026-11-30-892-turn-diagnostics.md.
+- feature/893-journey-diagnostics-ops, Issue893 OPEN/미배정/중복PR 없음, develop46181c04 기반. 최소계획 coordinator 승인, 상세 AC/정의는 docs/superpowers/plans/2026-12-01-893-journey-diagnostic-ops.md.
+- D9/D10은 제안 상태로 보존하고 알림 임계/전송 기본disabled. 실제외부전송/운영배포 없음, #894/#895/#898은 수정하지 않는다.
+- V064 레지스트리 선점, ADMIN 인가·개인정보·분자분모·outbox lease/retry/local dedup 회귀 후 CI/외부리뷰/한국어PR 예정.
 
-- 재개 검증: develop c25bce52 유지, 중복 PR/담당자 없음. unit-contract와 bootJar, JDBC 종료·삭제 경합/반응·보존, 웹 CSRF·재전송, AI 진단 계약 회귀 통과. 최종 PR CI verify와 coordinator의 merge 전 증거 확인이 남는다.
-- 위험: 진단 지표는 관측 claim 이후 프로세스 종료 시 누락 가능한 보조 지표이며 DB가 원본이다. 기존 턴 backfill은 남아 있는 실행의 최근 90일 메타데이터만 기록하고 질문·과거 latency는 복원하지 않는다. 운영 배포는 하지 않는다.
-
-- 외부 리뷰 반영: 진단 쓰기/metadata validation은 bounded fail-open, 결과 진단 savepoint 및 lifecycle 진단 SQLSTATE 격리로 추천 결과와 사용량 의미를 보존한다. 삭제·권한은 fail-closed이며 연결/직렬화/롤백 불능은 실패 전파한다. 수정 전 4개 실패 재현 후 수정본 회귀·bootJar 통과; df25ec20 외부 재리뷰에서 추가 병합 차단 P1/P2 없음 확인. 최신 head의 필수 CI/복구 검증과 merge 전 develop/cleanup 확인 후 승인된 일반 병합 및 Issue Reconcile만 남는다.
+- 구현/검증: 대상 JDBC·웹·scheduler 및 빈 DB/V063 upgrade/operations 회귀와 unit-contract/JAR 통과, Node254pass1skip, 전체 계약/manifest/fixture 검증 통과. #892 postmerge CI46458993089 및 Benchmark46458993705 모두SUCCESS 확인.
+- 다음: draft PR 생성/정확한 head 필수CI 및 coordinator 외부리뷰. 실제 승인채널/스테이징 강제임계 전송은 미검증이므로 AC3/Issue close를 완료로 표시하지 않는다.
