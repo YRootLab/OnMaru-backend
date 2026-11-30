@@ -161,15 +161,31 @@ public final class JdbcAdmissionStore implements AdmissionStore {
 
     @Override
     public boolean settle(java.util.UUID id, boolean refund) {
-        return settleMatching("id", id, refund);
+        return settleMatching("id", id, refund, false);
     }
 
     @Override
     public boolean settleRun(java.util.UUID runId, boolean refund) {
-        return settleMatching("run_id", runId, refund);
+        return settleMatching("run_id", runId, refund, false);
     }
 
-    private boolean settleMatching(String column, java.util.UUID id, boolean refund) {
+    @Override
+    public int refundExpiredReservations() {
+        var ids = new java.util.ArrayList<java.util.UUID>();
+        try (var c = dataSource.getConnection(); var s = c.prepareStatement("""
+                SELECT a.id FROM onmaru.operations_admission_reservations a
+                WHERE a.settled_at IS NULL AND a.expires_at <= clock_timestamp()
+                  AND NOT EXISTS (SELECT 1 FROM onmaru.discovery_runs r WHERE r.id = a.run_id)
+                ORDER BY a.created_at LIMIT 100
+                """); var rows = s.executeQuery()) {
+            while (rows.next()) ids.add(rows.getObject(1, java.util.UUID.class));
+        } catch (SQLException e) { throw databaseFailure(e); }
+        int settled = 0;
+        for (var id : ids) if (settleMatching("id", id, true, true)) settled++;
+        return settled;
+    }
+
+    private boolean settleMatching(String column, java.util.UUID id, boolean refund, boolean orphan) {
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -177,7 +193,7 @@ public final class JdbcAdmissionStore implements AdmissionStore {
                 Instant window;
                 boolean active;
                 java.util.UUID reservation;
-                try (var statement = connection.prepareStatement("SELECT id, scope_key, window_start, active_slot FROM onmaru.operations_admission_reservations WHERE "
+                try (var statement = connection.prepareStatement("SELECT id, scope_key, window_start, active_slot, refund_eligible, expires_at, run_id FROM onmaru.operations_admission_reservations WHERE "
                         + column + " = ? AND settled_at IS NULL FOR UPDATE")) {
                     statement.setObject(1, id);
                     try (var row = statement.executeQuery()) {
@@ -186,6 +202,18 @@ public final class JdbcAdmissionStore implements AdmissionStore {
                         scopeKey = row.getString("scope_key");
                         window = row.getObject("window_start", OffsetDateTime.class).toInstant();
                         active = row.getBoolean("active_slot");
+                        refund = refund && row.getBoolean("refund_eligible");
+                        if (orphan) {
+                            if (!expired(connection, reservation)) {
+                                connection.commit(); return false;
+                            }
+                            try (var exists = connection.prepareStatement("SELECT 1 FROM onmaru.discovery_runs WHERE id = ?")) {
+                                exists.setObject(1, row.getObject("run_id"));
+                                try (var run = exists.executeQuery()) {
+                                    if (run.next()) { connection.commit(); return false; }
+                                }
+                            }
+                        }
                     }
                 }
                 var counter = lockCounter(connection, scopeKey);
@@ -208,6 +236,13 @@ public final class JdbcAdmissionStore implements AdmissionStore {
                 throw databaseFailure((SQLException) e);
             }
         } catch (SQLException e) { throw databaseFailure(e); }
+    }
+
+    private boolean expired(Connection connection, java.util.UUID id) throws SQLException {
+        try (var s = connection.prepareStatement("SELECT expires_at <= clock_timestamp() FROM onmaru.operations_admission_reservations WHERE id = ?")) {
+            s.setObject(1, id);
+            try (var r = s.executeQuery()) { return r.next() && r.getBoolean(1); }
+        }
     }
 
     private void ensureCounterRow(Connection connection, String scopeKey, Instant windowStart) throws SQLException {

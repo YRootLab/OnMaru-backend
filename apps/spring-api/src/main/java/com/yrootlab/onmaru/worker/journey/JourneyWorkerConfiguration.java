@@ -303,7 +303,7 @@ class JourneyWorkerConfiguration {
             var subject = parseAdmissionSubject(snapshot.actorKey());
             var settled = subject == null ? admission.settleRun(snapshot.id(), refund)
                     : admission.settleRun(snapshot.id(), refund, new AdmissionRequest(JOURNEY_AI_OPERATION, subject));
-            LOGGER.atInfo().addKeyValue("run.id", snapshot.id()).addKeyValue("refunded", refund)
+            LOGGER.atInfo().addKeyValue("run.id", snapshot.id()).addKeyValue("refundRequested", refund)
                     .addKeyValue("settled", settled).log("journey_ai_admission_settlement");
         } catch (RuntimeException exception) {
             LOGGER.warn("journey.ai settlement failed; durable replay will retry run={}", snapshot.id(), exception);

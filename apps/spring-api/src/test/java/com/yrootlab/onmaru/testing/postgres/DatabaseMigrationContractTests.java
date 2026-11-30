@@ -80,6 +80,28 @@ class DatabaseMigrationContractTests {
     }
 
     @Test
+    void upgradesLegacyActiveRunToSlotOnlyReservation() throws Exception {
+        resetAndMigrateTo("61");
+        var member = UUID.randomUUID(); var exploration = UUID.randomUUID(); var run = UUID.randomUUID();
+        try (var c = connect(); var sql = c.createStatement()) {
+            insertMember(sql, member);
+            sql.execute("""
+                    INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at)
+                    VALUES ('%s','%s',0,'[]','[]',now(),now())
+                    """.formatted(exploration, member));
+            sql.execute("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,created_at,deadline_at,generation,engine)
+                    VALUES ('%s','%s','actor:member:%s',0,'QUEUED',now(),now()+interval '20 seconds',1,'LLM')
+                    """.formatted(run, exploration, member));
+            sql.execute("INSERT INTO onmaru.operations_admission(scope_key,window_start,consumed,active_count) VALUES ('journey.ai:MEMBER:%s',now(),1,1)".formatted(member));
+        }
+        migrate();
+        try (var c = connect(); var sql = c.createStatement()) {
+            assertThat(countRows(sql, "SELECT count(*) FROM onmaru.operations_admission_reservations WHERE run_id = '%s' AND NOT refund_eligible AND active_slot AND settled_at IS NULL".formatted(run))).isEqualTo(1);
+        }
+    }
+
+    @Test
     void migratesEmptyDatabaseToLatestBaseline() throws Exception {
         resetAndMigrate();
 

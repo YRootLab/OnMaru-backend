@@ -88,6 +88,48 @@ class JdbcAdmissionStoreTests {
         );
     }
 
+    @Test
+    void orphanCompensationIsRetriedOnceAndPreventsLateRunCreation() throws Exception {
+        var store = new JdbcAdmissionStore(dataSource);
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, "orphan");
+        var id = java.util.UUID.randomUUID();
+        var day = Instant.parse("2026-11-30T00:00:00Z");
+        assertThat(store.reserve(scope, day, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), id).allowed()).isTrue();
+        assertThat(store.refundExpiredReservations()).isZero();
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.execute("UPDATE onmaru.operations_admission_reservations SET expires_at = now() - interval '1 second'");
+        }
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var futures = pool.invokeAll(List.<java.util.concurrent.Callable<Integer>>of(store::refundExpiredReservations, store::refundExpiredReservations));
+            assertThat(futures.get(0).get() + futures.get(1).get()).isEqualTo(1);
+        }
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> sql.execute("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,created_at,deadline_at,generation,engine)
+                    VALUES ('%s','%s','member:orphan',0,'QUEUED',now(),now()+interval '20 seconds',1,'LLM')
+                    """.formatted(id, java.util.UUID.randomUUID())))
+                    .isInstanceOf(SQLException.class).hasMessageContaining("reservation is no longer available");
+        }
+        assertThat(store.reserve(scope, day, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isTrue();
+    }
+
+    @Test
+    void legacyReservationOnlyReturnsSlotAndCannotRefundUnknownOriginalWindow() throws Exception {
+        var store = new JdbcAdmissionStore(dataSource);
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, "legacy");
+        var id = java.util.UUID.randomUUID();
+        var day = Instant.parse("2026-11-30T00:00:00Z");
+        assertThat(store.reserve(scope, day, 2, 1, Duration.ofDays(1), Duration.ofSeconds(30), id).allowed()).isTrue();
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.execute("UPDATE onmaru.operations_admission_reservations SET refund_eligible = false");
+        }
+        assertThat(store.settleRun(id, true)).isTrue();
+        assertThat(store.settleRun(id, true)).isFalse();
+        assertThat(store.reserve(scope, day, 2, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isTrue();
+        assertThat(store.reserve(scope, day, 2, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isFalse();
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE refunded = false")).isEqualTo(1);
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
         "COMPLETED, INITIAL_BOARD, false", "COMPLETED, CLARIFICATION_REQUIRED, true",

@@ -542,3 +542,9 @@ git diff --check # 통과
 - 예약 행에 최초 창과 실행 ID를 저장하고 종료 정산을 카운터 변경과 함께 원자적으로 기록한다. 워커/취소/sweeper 즉시 정산과 durable terminal replay를 함께 사용한다.
 - 검증: 운영 16개, 여정 106개, Spring unit-contract 529개 및 bootJar 통과; JDBC 정산 12개와 빈 DB/이전 baseline 업그레이드 2개 통과; Node 243개(1 skip), AI pytest 304개(1 skip), planning input/fixture/branch/diff 검사 통과. 전체 Spring 단일 실행은 완료하지 않아 PR의 CI verify 확인이 남는다.
 - 남은 조율: #890 병합 시 공유 Controller/Service와 quota 테스트 fixture 변경을 보존한다. V062와 registry checksum을 추가했으며 배포 이전 실행에는 예약 정보가 없어 소급 반환하지 않으므로 전환 시 진행 중 실행을 마친 뒤 배포해야 한다.
+
+## 2026-11-30 #900 리뷰 및 #899 통합 검증
+
+- 별도 코드 리뷰에서 legacy 실행 슬롯 누수와 run 생성 전 orphan 예약 누수를 중요 결함으로 확인해 수정했다. V062는 기존 활성 실행에 refund_eligible=false 슬롯 전용 예약을 backfill하고, 5분 만료 orphan 보상과 run INSERT guard를 같은 예약 행 잠금으로 직렬화한다. 재리뷰에서 추가 P1/P2는 없었다.
+- 운영 전환, 롤백, DB 장애 중 일시적 제한과 재시도 영향은 docs/operations/runbooks/journey-ai-usage-settlement.md를 따른다. 과거 사용량의 소급 반환은 하지 않는다.
+- #899 e0351755와 #900의 최초 임시 통합은 충돌 없이 적용됐고 여정 전체 및 겹치는 웹/워커 테스트가 통과했다. 최종 수정본 통합 검증과 최신 head의 필수 verify 확인 후 PR 본문/보고서를 갱신한다.

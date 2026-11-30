@@ -21,5 +21,7 @@ public interface AdmissionStore {
 
     boolean settleRun(java.util.UUID runId, boolean refund);
 
+    default int refundExpiredReservations() { return 0; }
+
     void releaseActive(AdmissionScope scope);
 }

@@ -263,3 +263,5 @@ Ref: audio_guides.(tid, tlid) > tour_spots.(tid, tlid)
 ### AI 실행 사용량 예약 (#891)
 
 `operations_admission_reservations`는 일일 카운트 차감과 같은 트랜잭션에 최초 `window_start`, 실행과 동일한 예약 `id`/`run_id`, 활성 슬롯 보유 여부를 저장한다. 종료 시 예약 행 잠금과 카운터 행 잠금 아래 `settled_at`/`refunded` 기록과 반환을 함께 확정하므로 반복 통지와 워커·취소·sweeper 경합에서도 한 번만 정산된다. `CLARIFICATION_REQUIRED`, `NO_RESULTS`, 실패 및 취소는 반환하고 결과가 있는 완료는 차감을 유지한다. 창이 이미 바뀌었다면 이전 창 사용량을 현재 창에서 빼지 않는다. 종료 정산 실패는 미정산 예약과 durable run을 조회하여 재시도한다.
+
+V062는 기존 활성 실행을 `refund_eligible=false` 슬롯 전용 예약으로 보존한다. `expires_at`은 생성되지 않은 실행의 예약을 5분 후 회수하기 위한 시각이며, run INSERT guard와 회수 작업이 같은 예약 행을 잠가 늦은 실행 생성과 보상의 경합을 막는다. 전환·장애 영향은 [운영 절차](../operations/runbooks/journey-ai-usage-settlement.md)에 기록한다.

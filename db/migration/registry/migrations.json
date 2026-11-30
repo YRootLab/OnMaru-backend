@@ -552,7 +552,7 @@
       "issueNumber": 891,
       "path": "apps/spring-api/src/main/resources/db/migration/baseline/V062__891_ai_admission_reservations.sql",
       "checksum": "ai-admission-reservations-v062-20261130",
-      "sha256": "8e3f81b2b37c88fa0ce3ad0bf3bb15368446651fd00a26135663a2c5f2b16e3c",
+      "sha256": "8be1cd300ff69684f43a3a49b14133a700b3383310f7b43a6d7a07a8b4099232",
       "description": "실행별 사용량 예약 및 멱등 반환"
     }
   ]

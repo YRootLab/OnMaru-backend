@@ -25,6 +25,12 @@ public final class JourneyAdmissionSettlement {
 
     @Scheduled(fixedDelayString = "${onmaru.journey.run.sweep-delay-ms:1000}")
     public void reconcile() {
+        try {
+            var orphans = admission.refundExpiredReservations();
+            if (orphans > 0) LOGGER.info("journey.ai orphan reservations refunded count={}", orphans);
+        } catch (RuntimeException e) {
+            LOGGER.warn("journey.ai orphan settlement failed; will retry", e);
+        }
         try (var connection = dataSource.getConnection(); var statement = connection.prepareStatement("""
                 SELECT r.id, r.status::text, r.outcome, r.actor_key
                 FROM onmaru.discovery_runs r
@@ -39,7 +45,7 @@ public final class JourneyAdmissionSettlement {
                 var settled = subject == null ? admission.settleRun(id, refund)
                         : admission.settleRun(id, refund, new com.yrootlab.onmaru.operations.admission.AdmissionRequest("journey.ai", subject));
                 if (settled) {
-                    LOGGER.atInfo().addKeyValue("run.id", id).addKeyValue("refunded", refund)
+                    LOGGER.atInfo().addKeyValue("run.id", id).addKeyValue("refundRequested", refund)
                             .log("journey_ai_admission_settled");
                 }
             }

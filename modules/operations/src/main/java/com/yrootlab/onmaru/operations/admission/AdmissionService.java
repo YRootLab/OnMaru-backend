@@ -81,6 +81,8 @@ public final class AdmissionService {
         return settled;
     }
 
+    public int refundExpiredReservations() { return store.refundExpiredReservations(); }
+
     public void releaseActive(AdmissionRequest request, AdmissionPolicy policy) {
         policy.budgetFor(request.operation(), request.subject().type());
         var scope = new AdmissionScope(request.operation(), request.subject().type(), request.subject().key());

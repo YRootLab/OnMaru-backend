@@ -486,7 +486,7 @@ public final class ExplorationController {
     private void settleAiRun(UUID runId, boolean refund, ExplorationActor actor) {
         var settled = admissionService.settleRun(runId, refund, new AdmissionRequest(
                 JOURNEY_AI_OPERATION, new AdmissionSubject(subjectType(actor.type()), actor.subject())));
-        LOGGER.atInfo().addKeyValue("run.id", runId).addKeyValue("refunded", refund)
+        LOGGER.atInfo().addKeyValue("run.id", runId).addKeyValue("refundRequested", refund)
                 .addKeyValue("settled", settled).log("journey_ai_admission_settlement");
     }
 
