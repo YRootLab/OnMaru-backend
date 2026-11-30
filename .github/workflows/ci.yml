@@ -85,6 +85,7 @@ jobs:
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
             :adapters:tourism-api:test \
+            :adapters:persistence-jdbc:test \
             :modules:insights:test \
             :modules:catalog:test \
             :modules:kcontents:test \
@@ -93,6 +94,9 @@ jobs:
             :modules:identity:test \
             :modules:journey:test \
             :modules:operations:test \
+            :modules:shared-web:test \
+            :modules:stamp:test \
+            :modules:map-collab:test \
             :apps:spring-api:test \
             :apps:spring-api:bootJar \
             --no-daemon \
