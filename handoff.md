@@ -552,3 +552,5 @@ git diff --check # 통과
 
 - 구현/검증: 대상 JDBC·웹·scheduler 및 빈 DB/V063 upgrade/operations 회귀와 unit-contract/JAR 통과, Node254pass1skip, 전체 계약/manifest/fixture 검증 통과. #892 postmerge CI46458993089 및 Benchmark46458993705 모두SUCCESS 확인.
 - 다음: draft PR 생성/정확한 head 필수CI 및 coordinator 외부리뷰. 실제 승인채널/스테이징 강제임계 전송은 미검증이므로 AC3/Issue close를 완료로 표시하지 않는다.
+
+- e42adb15 외부리뷰에서 추가 병합차단 P1/P2 없음 확인. 최근2시간 재관측의 장기중단/지연종료 누락한계를 runbook에 보완했다. 최종head CI/restore/base/cleanup 확인 후 승인된 일반merge 가능하나 실제채널 AC는 미검증이므로 Refs#893/OPEN 유지.

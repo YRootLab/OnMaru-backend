@@ -31,7 +31,7 @@
 
 ## 집계와 알림 설정
 
-기본값은 `onmaru.journey.diagnostics.ops.aggregation-enabled=true`, `alerts-enabled=false`, `sink-mode=DISABLED`, 모든 임계값 미설정이다. 집계는1시간 fixed delay(시작 지연60초)로 닫힌 최근2개 hour와 그 KST 일일 snapshot을 갱신해 경계에서 늦게 끝난 턴을 다시 관측한다. API의 live 집계와 같은 정의를 사용한다. 운영에서 임계 평가를 준비하려면 별도 검토한 아래 값을 명시한다.
+기본값은 `onmaru.journey.diagnostics.ops.aggregation-enabled=true`, `alerts-enabled=false`, `sink-mode=DISABLED`, 모든 임계값 미설정이다. 집계는1시간 fixed delay(시작 지연60초)로 닫힌 최근2개 hour와 그 KST 일일 snapshot을 갱신해 경계에서 늦게 끝난 턴을 다시 관측한다. API의 live 집계와 같은 정의를 사용한다. 재방문 범위는 최근2개 닫힌 hour뿐이다. 장기 중단이나2시간을 넘긴 지연 종료는 과거 aggregate/알림에 자동 반영되지 않을 수 있으며 전체 backfill을 보장하지 않는다. 이때 API의 보존 기간 내 live 조회는 현재 원본을 반영하지만 과거 snapshot/경고의 완전성을 뜻하지 않는다. 별도 backfill 명령과 과거 경고 재발송은 구현하지 않았다. 운영에서 임계 평가를 준비하려면 별도 검토한 아래 값을 명시한다.
 
 - `alerts-enabled`, `policy-version`, `min-samples`(기본20)
 - `non-answer-rate` / `answer-rate-drop` / `provider-error-rate`:0..1. 미설정 rule은 평가하지 않음
