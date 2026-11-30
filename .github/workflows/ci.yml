@@ -97,6 +97,21 @@ jobs:
             :apps:spring-api:bootJar \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
+      - name: Build layered performance evidence from JUnit results
+        if: ${{ always() }}
+        env:
+          JAVA_VERSION: '21'
+        run: |
+          node scripts/benchmark/ci-performance-evidence.mjs \
+            --results-root adapters --results-root apps --results-root modules \
+            --output "$RUNNER_TEMP/ci-performance-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: ci-performance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-performance-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
 
   contract:
     needs: plan
