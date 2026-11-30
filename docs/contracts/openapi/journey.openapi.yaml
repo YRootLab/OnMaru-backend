@@ -343,6 +343,41 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '413': { $ref: '#/components/responses/Error' }
+  /explorations/{explorationId}/turns/{turnId}/reactions:
+    post:
+      operationId: recordJourneyTurnReaction
+      summary: Record a content-free reaction to an owned turn
+      description: >-
+        turnId is the clientTurnId returned in the transcript. The actor must own the live conversation.
+        Only eventId and type are accepted; free input, choice labels, chip text, queries and user identifiers
+        must never be included. An eventId is unique within its turn. Identical replay is accepted; reusing
+        the eventId with another type is invalid. Idempotency-Key replay does not consume the separate
+        60 reactions/minute/actor budget. This endpoint never consumes journey.ai usage.
+      parameters:
+        - $ref: '#/components/parameters/ExplorationId'
+        - { name: turnId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JourneyReactionRequest' }
+      responses:
+        '202':
+          description: Reaction recorded or identical request replayed
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JourneyReactionAccepted' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     OnMaruSession:
@@ -381,6 +416,23 @@ components:
     RetryAfter:
       schema: { type: string, pattern: '^[1-9][0-9]*$' }
   schemas:
+    JourneyReactionRequest:
+      type: object
+      additionalProperties: false
+      required: [eventId, type]
+      properties:
+        eventId: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [CLARIFICATION_CHOICE, CLARIFICATION_FREE_INPUT, CLARIFICATION_SKIP, CHIP_EDIT, CARD_CLICK, LIKE, DISLIKE, NO_RESPONSE_EXIT]
+    JourneyReactionAccepted:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, eventId, accepted]
+      properties:
+        schemaVersion: { type: string, const: '1.3' }
+        eventId: { type: string, format: uuid }
+        accepted: { type: boolean, const: true }
     CreateExplorationRequest:
       type: object
       additionalProperties: false

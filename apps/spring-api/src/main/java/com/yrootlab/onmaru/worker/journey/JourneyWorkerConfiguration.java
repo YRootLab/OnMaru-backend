@@ -245,8 +245,8 @@ class JourneyWorkerConfiguration {
     AiProposalClient planExecuteAiProposalClient(AiPlanExecuteClient client, PlanAuthorityGate gate,
             SafeQueryFactory requests, CurrentVersions versions, ApprovedBindingStore bindings,
             QueryGrantIssuer grants, ProgressCapabilityIssuer progress, ExecutionResultMapper mapper,
-            Clock clock) {
-        return new PlanExecuteAiProposalClient(client, gate, requests, versions, bindings, grants, progress, mapper, clock);
+            Clock clock, ObjectProvider<com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink> diagnosticSink) {
+        return new PlanExecuteAiProposalClient(client, gate, requests, versions, bindings, grants, progress, mapper, clock, diagnosticSink.getIfAvailable(() -> com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.NOOP));
     }
 
     @Bean

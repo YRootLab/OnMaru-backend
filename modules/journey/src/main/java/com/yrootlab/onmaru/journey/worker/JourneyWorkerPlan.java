@@ -10,7 +10,15 @@ public record JourneyWorkerPlan(
         Map<String, String> placeReasons,
         String summaryText,
         ExplorationClarification clarification,
-        String resultReason) {
+        String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
+    public JourneyWorkerPlan(List<String> orderedRefs, String outcome, Map<String,String> placeReasons,
+            String summaryText, ExplorationClarification clarification, String resultReason) {
+        this(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,null);
+    }
+    public JourneyWorkerPlan withDiagnostics(com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData data) {
+        return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,data);
+    }
+
 
     public JourneyWorkerPlan(
             List<String> orderedRefs,

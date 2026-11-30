@@ -405,33 +405,23 @@ public final class JdbcExplorationStore implements ExplorationStore {
     @Override
     public boolean delete(ExplorationActor actor, UUID explorationId, Instant deletedAt) {
         String ownerCol = actor.type() == ExplorationActorType.MEMBER ? "owner_member_id" : "owner_guest_id";
-        String sql = """
-                UPDATE onmaru.discovery_explorations
-                SET deleted_at = ?
-                WHERE id = ? AND %s = ? AND deleted_at IS NULL
-                """.formatted(ownerCol);
-
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
-            try (var statement = connection.prepareStatement(sql)) {
-                statement.setTimestamp(1, Timestamp.from(deletedAt));
-                statement.setObject(2, explorationId);
-                statement.setObject(3, UUID.fromString(actor.subject()));
-                int updated = statement.executeUpdate();
-                if (updated > 0) {
-                    cancelActiveRuns(connection, explorationId);
-                    connection.commit();
-                    return true;
+            try {
+                try (var owned = connection.prepareStatement("SELECT id FROM onmaru.discovery_explorations WHERE id=? AND " + ownerCol + "=? AND deleted_at IS NULL FOR UPDATE")) {
+                    owned.setObject(1, explorationId); owned.setObject(2, UUID.fromString(actor.subject()));
+                    try (var row=owned.executeQuery()) { if(!row.next()) { connection.commit(); return false; } }
                 }
-                connection.commit();
-                return false;
-            } catch (SQLException exception) {
-                connection.rollback();
-                throw new RuntimeException("Failed to delete exploration", exception);
+                // Run transitions acquire the diagnostic lifecycle lock. Keep the same run -> lifecycle lock order.
+                cancelActiveRuns(connection, explorationId);
+                try (var statement=connection.prepareStatement("UPDATE onmaru.discovery_explorations SET deleted_at=? WHERE id=?")) {
+                    statement.setTimestamp(1, Timestamp.from(deletedAt)); statement.setObject(2, explorationId); statement.executeUpdate();
+                }
+                connection.commit(); return true;
+            } catch (RuntimeException | SQLException exception) {
+                connection.rollback(); throw new RuntimeException("Failed to delete exploration", exception);
             }
-        } catch (SQLException exception) {
-            throw new RuntimeException("Database failure", exception);
-        }
+        } catch (SQLException exception) { throw new RuntimeException("Database failure", exception); }
     }
 
     @Override

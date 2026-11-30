@@ -554,6 +554,15 @@
       "checksum": "ai-admission-reservations-v062-20261130",
       "sha256": "8be1cd300ff69684f43a3a49b14133a700b3383310f7b43a6d7a07a8b4099232",
       "description": "실행별 사용량 예약 및 멱등 반환"
+    },
+    {
+      "version": "063",
+      "reservedFor": "JOURNEY_TURN_DIAGNOSTICS",
+      "issueNumber": 892,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V063__892_journey_turn_diagnostics.sql",
+      "checksum": "journey-turn-diagnostics-v063-20261130",
+      "sha256": "6d8925f79cf314f00d93b9fdf0012460da50e17d94de77d0298427c7dd67d8f4",
+      "description": "턴 진단 및 개인정보를 포함하지 않는 사용자 반응 수집"
     }
   ]
 }

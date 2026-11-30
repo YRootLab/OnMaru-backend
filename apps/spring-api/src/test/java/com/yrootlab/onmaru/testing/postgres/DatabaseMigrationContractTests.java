@@ -102,6 +102,22 @@ class DatabaseMigrationContractTests {
     }
 
     @Test
+    void upgradesRecentTerminalTurnsWithoutReconstructingPrivateTextOrLatency() throws Exception {
+        resetAndMigrateTo("62");
+        var member=UUID.randomUUID();var exploration=UUID.randomUUID();var run=UUID.randomUUID();var turn=UUID.randomUUID();
+        try(var c=connect();var sql=c.createStatement()) {
+            insertMember(sql,member);
+            sql.execute("INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at) VALUES ('%s','%s',0,'[]','[]',now()-interval '1 day',now())".formatted(exploration,member));
+            sql.execute("INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,error_code,created_at,deadline_at,generation,engine) VALUES ('%s','%s','member:%s',0,'FAILED','AI_TIMEOUT',now()-interval '1 day',now(),1,'LLM')".formatted(run,exploration,member));
+            sql.execute("INSERT INTO onmaru.discovery_turns(id,exploration_id,client_turn_id,query,run_id,created_at) VALUES ('%s','%s','%s','private@example.com','%s',now()-interval '1 day')".formatted(turn,exploration,UUID.randomUUID(),run));
+        }
+        migrate();
+        try(var c=connect();var sql=c.createStatement()) {
+            assertThat(countRows(sql,"SELECT count(*) FROM onmaru.journey_turn_diagnostics WHERE run_id='%s' AND failure_code='AI_TIMEOUT' AND masked_query IS NULL AND stage_latencies_ms='{}'::jsonb AND observed_at IS NOT NULL".formatted(run))).isEqualTo(1);
+        }
+    }
+
+    @Test
     void migratesEmptyDatabaseToLatestBaseline() throws Exception {
         resetAndMigrate();
 
@@ -113,7 +129,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("062");
+                    """)).isEqualTo("063");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM information_schema.tables
@@ -173,7 +189,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("062");
+                    """)).isEqualTo("063");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM onmaru.community_visit_reviews

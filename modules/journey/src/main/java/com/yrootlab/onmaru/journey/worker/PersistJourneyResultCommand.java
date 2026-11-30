@@ -14,7 +14,13 @@ public record PersistJourneyResultCommand(
         String outcome,
         Map<String, String> placeReasons,
         String summaryText,
-        String resultReason) {
+        String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
+    public PersistJourneyResultCommand(UUID runId,UUID explorationId,int baseVersion,JourneyResultEngine engine,
+            WorkerDegradedReason degradedReason,List<String> orderedRefs,String outcome,Map<String,String> placeReasons,
+            String summaryText,String resultReason) {
+        this(runId,explorationId,baseVersion,engine,degradedReason,orderedRefs,outcome,placeReasons,summaryText,resultReason,null);
+    }
+
 
     public PersistJourneyResultCommand {
         orderedRefs = List.copyOf(orderedRefs);

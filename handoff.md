@@ -544,20 +544,12 @@ git diff --check # 통과
 - Before feed bootstrap, two old RETIRED revisions with all1080 rows each using dummy source src-1/rev-0 were nondestructively quarantined gc_state=PENDING/expires_at=NULL under corpus lock, with29-day protective holds and metadata backup `/opt/onmaru/ai-ops/legacy-quarantine-before.json`. All2160 content rows preserved. Current23573 and candidate23573 unchanged.
 - Fresh full backup `/opt/onmaru/backups/ai-pre-be-deploy-20261124T052324Z.dump`, SHA256 be63cff6a644de804ae94c5cd479cf8516a3130ca9773061a1c5b167769d57e2; pg_restore TOC validation1117 entries succeeded.
 
-## 2026-11-30 #891 AI 사용량 반환
+## 2026-11-30 #892 진단 기록 및 반응 수집
 
-- 기존 Issue 연결: #891, 브랜치 `fix/891-ai-usage-refund`. #890과 공유하는 `ExplorationController`는 생성/turn admission, 취소 정산, 예약 ID 전달 부분만 수정한다. `ExplorationService`의 create/createTurn/newRun은 실행 ID를 미리 전달받는 overload를 추가하며 질문 문구는 수정하지 않는다.
-- 예약 행에 최초 창과 실행 ID를 저장하고 종료 정산을 카운터 변경과 함께 원자적으로 기록한다. 워커/취소/sweeper 즉시 정산과 durable terminal replay를 함께 사용한다.
-- 검증: 운영 16개, 여정 106개, Spring unit-contract 529개 및 bootJar 통과; JDBC 정산 12개와 빈 DB/이전 baseline 업그레이드 2개 통과; Node 243개(1 skip), AI pytest 304개(1 skip), planning input/fixture/branch/diff 검사 통과. 전체 Spring 단일 실행은 완료하지 않아 PR의 CI verify 확인이 남는다.
-- 남은 조율: #890 병합 시 공유 Controller/Service와 quota 테스트 fixture 변경을 보존한다. V062와 registry checksum을 추가했으며 배포 이전 실행에는 예약 정보가 없어 소급 반환하지 않으므로 전환 시 진행 중 실행을 마친 뒤 배포해야 한다.
+- feature/892-turn-diagnostics, 최신 origin/develop에서 분기. Issue #892는 OPEN/담당자·댓글·연결 PR 없음 확인.
+- 진단/반응/90일 보존·삭제 경계만 구현한다. #894/#895/#898과 AI #150 워커 영역은 수정하지 않는다. 설계/검증 계획: docs/superpowers/plans/2026-11-30-892-turn-diagnostics.md.
 
-## 2026-11-30 #900 리뷰 및 #899 통합 검증
+- 재개 검증: develop c25bce52 유지, 중복 PR/담당자 없음. unit-contract와 bootJar, JDBC 종료·삭제 경합/반응·보존, 웹 CSRF·재전송, AI 진단 계약 회귀 통과. 최종 PR CI verify와 coordinator의 merge 전 증거 확인이 남는다.
+- 위험: 진단 지표는 관측 claim 이후 프로세스 종료 시 누락 가능한 보조 지표이며 DB가 원본이다. 기존 턴 backfill은 남아 있는 실행의 최근 90일 메타데이터만 기록하고 질문·과거 latency는 복원하지 않는다. 운영 배포는 하지 않는다.
 
-- 별도 코드 리뷰에서 legacy 실행 슬롯 누수와 run 생성 전 orphan 예약 누수를 중요 결함으로 확인해 수정했다. V062는 기존 활성 실행에 refund_eligible=false 슬롯 전용 예약을 backfill하고, 5분 만료 orphan 보상과 run INSERT guard를 같은 예약 행 잠금으로 직렬화한다. 재리뷰에서 추가 P1/P2는 없었다.
-- 운영 전환, 롤백, DB 장애 중 일시적 제한과 재시도 영향은 docs/operations/runbooks/journey-ai-usage-settlement.md를 따른다. 과거 사용량의 소급 반환은 하지 않는다.
-- #899 e0351755와 #900의 최초 임시 통합은 충돌 없이 적용됐고 여정 전체 및 겹치는 웹/워커 테스트가 통과했다. 최종 수정본 통합 검증과 최신 head의 필수 verify 확인 후 PR 본문/보고서를 갱신한다.
-## #890 되묻기 응답 복원
-- 브랜치: `fix/890-ai-clarification` (최신 origin/develop 기반), 관련 Issue: #890.
-- 턴 조회에서 discovery_runs.clarification 복원, PRESERVE_MEANING 안내 수정, AI 사유 enum 및 계약 픽스처 추가.
-- ExplorationController 및 #891 사용량 반환 로직은 변경하지 않음. 공유 계약 파일은 #886 및 후속 되묻기 확장 병합 때 확인 필요.
-- 검증: 계약 검증 및 Spring 대상 테스트, Node hygiene 실행 결과는 PR에 기록. FE는 OpenAPI 타입 재생성 필요.
+- 외부 리뷰 반영: 진단 쓰기/metadata validation은 bounded fail-open, 결과 진단 savepoint 및 lifecycle 진단 SQLSTATE 격리로 추천 결과와 사용량 의미를 보존한다. 삭제·권한은 fail-closed이며 연결/직렬화/롤백 불능은 실패 전파한다. 수정 전 4개 실패 재현 후 수정본 회귀·bootJar 통과; df25ec20 외부 재리뷰에서 추가 병합 차단 P1/P2 없음 확인. 최신 head의 필수 CI/복구 검증과 merge 전 develop/cleanup 확인 후 승인된 일반 병합 및 Issue Reconcile만 남는다.

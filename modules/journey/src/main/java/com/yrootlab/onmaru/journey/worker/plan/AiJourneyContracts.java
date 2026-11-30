@@ -45,7 +45,15 @@ public final class AiJourneyContracts {
                                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
                                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
                                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
-                               Clarification clarification, String planHash) {
+                               Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode) {
+        public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
+                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
+                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
+                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
+                Clarification clarification, String planHash) {
+            this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,null,null);
+        }
         public PlanProposal { reasonCodes = List.copyOf(reasonCodes); requestedCanonicalFields = List.copyOf(requestedCanonicalFields); }
     }
     /** Created only after authority validation; execute must echo this exact proposal. */
@@ -69,7 +77,11 @@ public final class AiJourneyContracts {
     /** Publication is delegated to the final validator/mapper (#811); these artifacts are untrusted. */
     public record ExecutionResult(String schemaVersion, UUID runId, String planHash, Versions versions,
                                    Map<String, Object> proposal, Map<String, Object> evidence,
-                                   String resultReason) {
+                                   String resultReason, Map<String,Object> stepSummary, String failureCode) {
+        public ExecutionResult(String schemaVersion, UUID runId, String planHash, Versions versions,
+                Map<String,Object> proposal, Map<String,Object> evidence, String resultReason) {
+            this(schemaVersion,runId,planHash,versions,proposal,evidence,resultReason,null,null);
+        }
         public ExecutionResult(String schemaVersion, UUID runId, String planHash, Versions versions,
                                Map<String, Object> proposal, Map<String, Object> evidence) {
             this(schemaVersion, runId, planHash, versions, proposal, evidence, null);
