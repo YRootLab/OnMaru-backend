@@ -3,6 +3,11 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      gradle_build_cache:
+        description: Experiment only. Restore and save the Gradle local build cache in the Java lane. Default false keeps the current CI behavior.
+        type: boolean
+        default: false
   push:
     branches:
       - develop
@@ -80,7 +85,17 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: gradle
+      - name: Restore Gradle build cache (experiment only)
+        if: ${{ inputs.gradle_build_cache }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            gradle-build-cache-${{ runner.os }}-
       - name: Run Gradle module and Spring API tests, then build the executable JAR
+        env:
+          GRADLE_BUILD_CACHE: ${{ inputs.gradle_build_cache && 'true' || 'false' }}
         run: |
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
@@ -100,7 +115,8 @@ jobs:
             :apps:spring-api:test \
             :apps:spring-api:bootJar \
             --no-daemon \
-            -Ponmaru.ci.performance.enabled=true
+            -Ponmaru.ci.performance.enabled=true \
+            -Ponmaru.ci.performance.build-cache="$GRADLE_BUILD_CACHE"
       - name: Build layered performance evidence from JUnit results
         if: ${{ always() }}
         env:
