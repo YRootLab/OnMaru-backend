@@ -92,6 +92,10 @@ jobs:
             :modules:community:test \
             :modules:identity:test \
             :modules:journey:test \
+            :adapters:persistence-jdbc:test \
+            :modules:shared-web:test \
+            :modules:stamp:test \
+            :modules:map-collab:test \
             :modules:operations:test \
             :apps:spring-api:test \
             :apps:spring-api:bootJar \
