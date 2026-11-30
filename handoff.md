@@ -543,3 +543,9 @@ git diff --check # 통과
 - AI Plan/Execute remains false; real source bootstrap is blocked/closed, no heartbeat was fabricated. Bootstrap poller stopped while fixing feed. Reviewed AI image955981e5 remains prepared, not installed.
 - Before feed bootstrap, two old RETIRED revisions with all1080 rows each using dummy source src-1/rev-0 were nondestructively quarantined gc_state=PENDING/expires_at=NULL under corpus lock, with29-day protective holds and metadata backup `/opt/onmaru/ai-ops/legacy-quarantine-before.json`. All2160 content rows preserved. Current23573 and candidate23573 unchanged.
 - Fresh full backup `/opt/onmaru/backups/ai-pre-be-deploy-20261124T052324Z.dump`, SHA256 be63cff6a644de804ae94c5cd479cf8516a3130ca9773061a1c5b167769d57e2; pg_restore TOC validation1117 entries succeeded.
+
+## #890 되묻기 응답 복원
+- 브랜치: `fix/890-ai-clarification` (최신 origin/develop 기반), 관련 Issue: #890.
+- 턴 조회에서 discovery_runs.clarification 복원, PRESERVE_MEANING 안내 수정, AI 사유 enum 및 계약 픽스처 추가.
+- ExplorationController 및 #891 사용량 반환 로직은 변경하지 않음. 공유 계약 파일은 #886 및 후속 되묻기 확장 병합 때 확인 필요.
+- 검증: 계약 검증 및 Spring 대상 테스트, Node hygiene 실행 결과는 PR에 기록. FE는 OpenAPI 타입 재생성 필요.
