@@ -259,3 +259,7 @@ Ref: audio_guides.(tid, tlid) > tour_spots.(tid, tlid)
 ### AI source revision associations
 
 `ai_source_revision_associations` retains `(public_id, place_id, revision_id)` independently of catalog revision cleanup. Publication records each public source membership transactionally. Withdrawals revoke every recorded historical source revision, including revisions whose catalog rows have expired. No foreign key to retained catalog revisions is used.
+
+### AI 실행 사용량 예약 (#891)
+
+`operations_admission_reservations`는 일일 카운트 차감과 같은 트랜잭션에 최초 `window_start`, 실행과 동일한 예약 `id`/`run_id`, 활성 슬롯 보유 여부를 저장한다. 종료 시 예약 행 잠금과 카운터 행 잠금 아래 `settled_at`/`refunded` 기록과 반환을 함께 확정하므로 반복 통지와 워커·취소·sweeper 경합에서도 한 번만 정산된다. `CLARIFICATION_REQUIRED`, `NO_RESULTS`, 실패 및 취소는 반환하고 결과가 있는 완료는 차감을 유지한다. 창이 이미 바뀌었다면 이전 창 사용량을 현재 창에서 빼지 않는다. 종료 정산 실패는 미정산 예약과 durable run을 조회하여 재시도한다.

@@ -84,6 +84,10 @@ public final class ExplorationService {
     }
 
     public ExplorationSnapshot create(ExplorationActor actor, CreateExplorationCommand command) {
+        return create(actor, command, UUID.randomUUID());
+    }
+
+    public ExplorationSnapshot create(ExplorationActor actor, CreateExplorationCommand command, UUID runId) {
         validateActor(actor);
         var query = intakePolicy.validateCreate(validateQuery(command == null ? null : command.query()));
         validateLocale(command.locale());
@@ -93,7 +97,7 @@ public final class ExplorationService {
         }
         var now = clock.instant();
         var explorationId = UUID.randomUUID();
-        var run = newRun(regionCode, now);
+        var run = newRun(regionCode, now, runId);
         var state = new ExplorationState(explorationId, actor, 0, regionCode, run, now);
         store.create(state, UUID.randomUUID(), query, now);
         publish(run);
@@ -181,6 +185,11 @@ public final class ExplorationService {
             ExplorationActor actor,
             UUID explorationId,
             CreateExplorationTurnCommand command) {
+        return createTurn(actor, explorationId, command, UUID.randomUUID());
+    }
+
+    public ExplorationSnapshot createTurn(ExplorationActor actor, UUID explorationId,
+            CreateExplorationTurnCommand command, UUID runId) {
         var state = ownedState(actor, explorationId);
         validateTurn(command);
         var validatedQuery = validateQuery(command.query());
@@ -209,7 +218,7 @@ public final class ExplorationService {
             regionCode = intakePolicy.detectRegion(query);
         }
         var now = clock.instant();
-        var run = newRun(regionCode, now);
+        var run = newRun(regionCode, now, runId);
         var turn = new StoredExplorationTurn(
                 command.clientTurnId(), command.baseVersion(), query, regionCode, command.clarificationId(), run, now);
         var updated = new ExplorationState(
@@ -351,10 +360,10 @@ public final class ExplorationService {
         }
     }
 
-    private ExplorationRun newRun(String regionCode, java.time.Instant now) {
+    private ExplorationRun newRun(String regionCode, java.time.Instant now, UUID runId) {
         if (regionCode == null) {
             return new ExplorationRun(
-                    UUID.randomUUID(),
+                    runId,
                     ExplorationRunStatus.COMPLETED,
                     "BASELINE",
                     ExplorationRunOutcome.CLARIFICATION_REQUIRED,
@@ -368,7 +377,7 @@ public final class ExplorationService {
                     now.plus(RUN_BUDGET));
         }
         return new ExplorationRun(
-                UUID.randomUUID(),
+                runId,
                 ExplorationRunStatus.QUEUED,
                 "LLM",
                 null,

@@ -88,6 +88,65 @@ class JdbcAdmissionStoreTests {
         );
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "COMPLETED, INITIAL_BOARD, false", "COMPLETED, CLARIFICATION_REQUIRED, true",
+        "COMPLETED, NO_RESULTS, true", "FAILED, , true", "CANCELLED, , true"})
+    void replaysMissedTerminalNotificationAndKeepsSettlementDiagnostic(String status, String outcome, boolean refund) throws Exception {
+        var run = java.util.UUID.randomUUID();
+        var member = java.util.UUID.randomUUID();
+        var exploration = java.util.UUID.randomUUID();
+        var store = new JdbcAdmissionStore(dataSource);
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, member.toString());
+        var now = Instant.parse("2026-11-30T00:00:00Z");
+        assertThat(store.reserve(scope, now, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), run).allowed()).isTrue();
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.execute("INSERT INTO onmaru.identity_members(id,status,created_at) VALUES ('%s','ACTIVE',now())".formatted(member));
+            sql.execute("""
+                    INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at)
+                    VALUES ('%s','%s',0,'[]','[]',now(),now())
+                    """.formatted(exploration, member));
+            try (var statement = c.prepareStatement("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,outcome,created_at,deadline_at,generation,engine)
+                    VALUES (?, ?, ?, 0, ?::onmaru.discovery_run_status, ?, now(), now()+interval '20 seconds', 1, 'LLM')
+                    """)) {
+                statement.setObject(1, run); statement.setObject(2, exploration);
+                statement.setString(3, "member:" + member); statement.setString(4, status); statement.setString(5, outcome);
+                statement.executeUpdate();
+            }
+        }
+        var replay = new com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement(dataSource,
+                new AdmissionService(store, Clock.fixed(now, ZoneOffset.UTC)));
+        replay.reconcile();
+        replay.reconcile();
+        assertThat(store.settleRun(run, !refund)).isFalse();
+        assertThat(store.reserve(scope, now, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isEqualTo(refund);
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE settled_at IS NOT NULL AND refunded = " + refund)).isEqualTo(1);
+    }
+
+    @Test
+    void reservationRefundIsAtomicAndDoesNotTouchNewWindow() throws Exception {
+        var store = new JdbcAdmissionStore(dataSource);
+        var day = Instant.parse("2026-11-29T00:00:00Z");
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, "member-1");
+        var id = java.util.UUID.randomUUID();
+        assertThat(store.reserve(scope, day, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), id).allowed()).isTrue();
+        try (var pool = Executors.newFixedThreadPool(8)) {
+            var tasks = new ArrayList<java.util.concurrent.Callable<Boolean>>();
+            for (int i = 0; i < 20; i++) tasks.add(() -> store.settleRun(id, true));
+            int settled = 0;
+            for (var result : pool.invokeAll(tasks)) if (result.get()) settled++;
+            assertThat(settled).isEqualTo(1);
+        }
+        var old = java.util.UUID.randomUUID();
+        assertThat(store.reserve(scope, day, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), old).allowed()).isTrue();
+        var next = day.plus(Duration.ofDays(1));
+        assertThat(store.reserve(scope, next, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isTrue();
+        assertThat(store.settleRun(old, true)).isTrue();
+        assertThat(store.reserve(scope, next, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isFalse();
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE refunded = true")).isEqualTo(2);
+    }
+
     @Test
     void anchoredRolloverPreservesPersistentActiveSlotsThroughStartAndConsumePaths() {
         var anchor = Instant.parse("2026-09-30T15:00:00Z");

@@ -70,6 +70,17 @@ public final class JdbcAdmissionStore implements AdmissionStore {
             Duration retryAfter,
             Duration activeRetryAfter
     ) {
+        return reserveCounter(scope, windowStart, limit, activeLimit, retryAfter, activeRetryAfter, null);
+    }
+
+    @Override
+    public AdmissionDecision reserve(AdmissionScope scope, Instant windowStart, int limit, int activeLimit,
+            Duration retryAfter, Duration activeRetryAfter, java.util.UUID id) {
+        return reserveCounter(scope, windowStart, limit, activeLimit, retryAfter, activeRetryAfter, id);
+    }
+
+    private AdmissionDecision reserveCounter(AdmissionScope scope, Instant windowStart, int limit, int activeLimit,
+            Duration retryAfter, Duration activeRetryAfter, java.util.UUID id) {
         var scopeKey = scopeKey(scope);
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
@@ -83,12 +94,26 @@ public final class JdbcAdmissionStore implements AdmissionStore {
                 AdmissionDecision decision;
                 if (consumed >= limit) {
                     decision = AdmissionDecision.rejected(retryAfter);
-                } else if (activeCount >= activeLimit) {
+                } else if (activeLimit > 0 && activeCount >= activeLimit) {
                     decision = AdmissionDecision.rejected(activeRetryAfter, AdmissionRejectionReason.ACTIVE_LIMIT);
                 } else {
                     nextConsumed = consumed + 1;
-                    nextActiveCount = activeCount + 1;
+                    nextActiveCount = activeCount + (activeLimit > 0 ? 1 : 0);
                     decision = AdmissionDecision.allow();
+                }
+                if (id != null && decision.allowed()) {
+                    try (var statement = connection.prepareStatement("""
+                            INSERT INTO onmaru.operations_admission_reservations
+                                (id, scope_key, window_start, active_slot, run_id)
+                            VALUES (?, ?, ?, ?, ?)
+                            """)) {
+                        statement.setObject(1, id);
+                        statement.setString(2, scopeKey);
+                        statement.setObject(3, utc(windowStart));
+                        statement.setBoolean(4, activeLimit > 0);
+                        statement.setObject(5, id);
+                        statement.executeUpdate();
+                    }
                 }
                 updateCounter(connection, scopeKey, windowStart, nextConsumed, nextActiveCount);
                 insertAudit(connection, scope, scopeKey, windowStart, limit, nextConsumed, nextActiveCount, decision);
@@ -132,6 +157,57 @@ public final class JdbcAdmissionStore implements AdmissionStore {
         } catch (SQLException exception) {
             throw databaseFailure(exception);
         }
+    }
+
+    @Override
+    public boolean settle(java.util.UUID id, boolean refund) {
+        return settleMatching("id", id, refund);
+    }
+
+    @Override
+    public boolean settleRun(java.util.UUID runId, boolean refund) {
+        return settleMatching("run_id", runId, refund);
+    }
+
+    private boolean settleMatching(String column, java.util.UUID id, boolean refund) {
+        try (var connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                String scopeKey;
+                Instant window;
+                boolean active;
+                java.util.UUID reservation;
+                try (var statement = connection.prepareStatement("SELECT id, scope_key, window_start, active_slot FROM onmaru.operations_admission_reservations WHERE "
+                        + column + " = ? AND settled_at IS NULL FOR UPDATE")) {
+                    statement.setObject(1, id);
+                    try (var row = statement.executeQuery()) {
+                        if (!row.next()) { connection.commit(); return false; }
+                        reservation = row.getObject("id", java.util.UUID.class);
+                        scopeKey = row.getString("scope_key");
+                        window = row.getObject("window_start", OffsetDateTime.class).toInstant();
+                        active = row.getBoolean("active_slot");
+                    }
+                }
+                var counter = lockCounter(connection, scopeKey);
+                updateCounter(connection, scopeKey, counter.windowStart(),
+                        refund && window.equals(counter.windowStart()) ? Math.max(0, counter.consumed() - 1) : counter.consumed(),
+                        active ? Math.max(0, counter.activeCount() - 1) : counter.activeCount());
+                try (var statement = connection.prepareStatement("""
+                        UPDATE onmaru.operations_admission_reservations
+                        SET settled_at = now(), refunded = ? WHERE id = ?
+                        """)) {
+                    statement.setBoolean(1, refund);
+                    statement.setObject(2, reservation);
+                    statement.executeUpdate();
+                }
+                connection.commit();
+                return true;
+            } catch (RuntimeException | SQLException e) {
+                connection.rollback();
+                if (e instanceof RuntimeException runtime) throw runtime;
+                throw databaseFailure((SQLException) e);
+            }
+        } catch (SQLException e) { throw databaseFailure(e); }
     }
 
     private void ensureCounterRow(Connection connection, String scopeKey, Instant windowStart) throws SQLException {

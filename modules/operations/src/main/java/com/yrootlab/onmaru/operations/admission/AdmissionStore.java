@@ -14,5 +14,12 @@ public interface AdmissionStore {
             Duration retryAfter,
             Duration activeRetryAfter);
 
+    AdmissionDecision reserve(AdmissionScope scope, Instant windowStart, int limit, int activeLimit,
+            Duration retryAfter, Duration activeRetryAfter, java.util.UUID reservationId);
+
+    boolean settle(java.util.UUID reservationId, boolean refund);
+
+    boolean settleRun(java.util.UUID runId, boolean refund);
+
     void releaseActive(AdmissionScope scope);
 }

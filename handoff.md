@@ -535,3 +535,10 @@ git diff --check # 통과
 - AI Plan/Execute remains false; real source bootstrap is blocked/closed, no heartbeat was fabricated. Bootstrap poller stopped while fixing feed. Reviewed AI image955981e5 remains prepared, not installed.
 - Before feed bootstrap, two old RETIRED revisions with all1080 rows each using dummy source src-1/rev-0 were nondestructively quarantined gc_state=PENDING/expires_at=NULL under corpus lock, with29-day protective holds and metadata backup `/opt/onmaru/ai-ops/legacy-quarantine-before.json`. All2160 content rows preserved. Current23573 and candidate23573 unchanged.
 - Fresh full backup `/opt/onmaru/backups/ai-pre-be-deploy-20261124T052324Z.dump`, SHA256 be63cff6a644de804ae94c5cd479cf8516a3130ca9773061a1c5b167769d57e2; pg_restore TOC validation1117 entries succeeded.
+
+## 2026-11-30 #891 AI 사용량 반환
+
+- 기존 Issue 연결: #891, 브랜치 `fix/891-ai-usage-refund`. #890과 공유하는 `ExplorationController`는 생성/turn admission, 취소 정산, 예약 ID 전달 부분만 수정한다. `ExplorationService`의 create/createTurn/newRun은 실행 ID를 미리 전달받는 overload를 추가하며 질문 문구는 수정하지 않는다.
+- 예약 행에 최초 창과 실행 ID를 저장하고 종료 정산을 카운터 변경과 함께 원자적으로 기록한다. 워커/취소/sweeper 즉시 정산과 durable terminal replay를 함께 사용한다.
+- 검증: 운영 16개, 여정 106개, Spring unit-contract 529개 및 bootJar 통과; JDBC 정산 12개와 빈 DB/이전 baseline 업그레이드 2개 통과; Node 243개(1 skip), AI pytest 304개(1 skip), planning input/fixture/branch/diff 검사 통과. 전체 Spring 단일 실행은 완료하지 않아 PR의 CI verify 확인이 남는다.
+- 남은 조율: #890 병합 시 공유 Controller/Service와 quota 테스트 fixture 변경을 보존한다. V062와 registry checksum을 추가했으며 배포 이전 실행에는 예약 정보가 없어 소급 반환하지 않으므로 전환 시 진행 중 실행을 마친 뒤 배포해야 한다.
