@@ -70,6 +70,11 @@ BEGIN
             jsonb_build_object('backendStage',COALESCE(OLD.stage,'UNKNOWN')) WHERE run_id=NEW.id;
     END IF;
     RETURN NEW;
+EXCEPTION WHEN data_exception OR integrity_constraint_violation OR syntax_error_or_access_rule_violation OR raise_exception THEN
+    -- Diagnostic-only subtransaction: preserve the run transition and admission settlement.
+    -- Never include SQLERRM or identifiers; deletion/authorization triggers remain fail-closed.
+    RAISE LOG 'journey_turn_diagnostics write_failed stage=lifecycle';
+    RETURN NEW;
 END $$;
 CREATE TRIGGER journey_turn_diagnostic_insert AFTER INSERT ON onmaru.discovery_turns
     FOR EACH ROW EXECUTE FUNCTION onmaru.journey_turn_diagnostic_trigger();

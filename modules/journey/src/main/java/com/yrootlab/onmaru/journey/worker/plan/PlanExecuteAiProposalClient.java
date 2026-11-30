@@ -54,13 +54,15 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             var safe=requests.create(request,candidates);
             if(!request.runId().equals(safe.runId())) throw invalid();
             versionMap = diagnosticVersions(safe.versions());
-            diagnostics.safeQuery(request.runId(),safe.safeQuery(),versionMap);
+            com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.bestEffort("safe_query",
+                    ()->diagnostics.safeQuery(request.runId(),safe.safeQuery(),diagnosticVersions(safe.versions())));
             phase="backendPlan"; phaseStarted=System.nanoTime();
             var plan=client.plan(safe,context);
             var binding=gate.approve(safe,plan,versions.current());
-            var planDiagnostic = timed(new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(plan.stepSummary(),plan.failureCode(),versionMap),phase,phaseStarted);
+            var planDiagnostic = timed(diagnosticData(plan.stepSummary(),plan.failureCode(),versionMap),phase,phaseStarted);
             observed=planDiagnostic;
-            diagnostics.summary(request.runId(),planDiagnostic);
+            com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.bestEffort("plan_summary",
+                    ()->diagnostics.summary(request.runId(),planDiagnostic));
             if(plan.route()==Route.CLARIFY_OR_SCOPE) {
                 return JourneyWorkerPlan.clarificationRequired(toClarification(plan.clarification())).withDiagnostics(planDiagnostic);
             }
@@ -83,7 +85,7 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             // Keep the backend's measured plan duration when execute supplies its own summary.
             if (planDiagnostic.summary().get("latenciesMs") instanceof Map<?,?> old) latencies.put("backendPlan",old.get("backendPlan"));
             summary.put("latenciesMs",latencies);
-            var data = new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,
+            var data = diagnosticData(summary,
                     result.failureCode()==null ? planDiagnostic.failureCode() : result.failureCode(),versionMap);
             return mapped.withDiagnostics(timed(data,phase,phaseStarted));
         } catch(AiProposalException e) {
@@ -93,6 +95,15 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             var unavailable=unavailable();
             recordFailure(request,observed,versionMap,phase,phaseStarted,unavailable);
             throw unavailable;
+        }
+    }
+
+    private static com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnosticData(
+            Map<String,Object> summary,String failure,Map<String,Object> versions) {
+        try { return new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,failure,versions); }
+        catch (IllegalArgumentException invalidDiagnostic) {
+            com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("summary_validation");
+            return new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(Map.of(),null,versions);
         }
     }
 
@@ -113,7 +124,7 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             var data=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(observed==null?Map.of():observed.summary(),
                     failure.degradedReason()==WorkerDegradedReason.AI_TIMEOUT?"AI_TIMEOUT":"PROVIDER_ERROR",versions);
             diagnostics.summary(request.runId(),timed(data,phase,started));
-        } catch(RuntimeException diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
+        } catch(RuntimeException diagnosticFailure) { com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("failure_summary"); }
     }
 
     private static Map<String,Object> diagnosticVersions(Versions v) {

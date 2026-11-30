@@ -29,6 +29,25 @@ class PlanExecuteAiProposalClientTests {
         assertThat(captured).containsExactly(f.safe.safeQuery());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"safe_query","plan_summary","validation"})
+    void diagnosticWriteFailurePreservesSuccessfulAiResult(String failingStage) throws Exception {
+        var f=fixture();var calls=new ArrayList<String>();
+        var sink=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink(){
+            public void safeQuery(UUID id,String query,Map<String,Object> versions){if(failingStage.equals("safe_query"))throw new IllegalStateException("private failure detail");}
+            public void summary(UUID id,com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData data){if(failingStage.equals("plan_summary"))throw new IllegalStateException("private failure detail");}
+        };
+        var client=new PlanExecuteAiProposalClient(new AiPlanExecuteClient(){
+            public PlanProposal plan(SafeQueryRequest q,CallContext c){calls.add("plan");return f.plan;}
+            public ExecutionResult execute(ApprovedQueryPlan p,CallContext c,String token){calls.add("execute");return new ExecutionResult("ai-execute-result.v1",f.safe.runId(),f.plan.planHash(),f.safe.versions(),null,null,null,failingStage.equals("validation")?Map.of("rawQuestion","private"):null,null);}
+        },new DefaultPlanAuthorityGate(codec),(r,c)->f.safe,()->f.safe.versions(),(b,d)->{},(b,d)->"grant",(b,d)->"cap",
+                (b,r,c)->new JourneyWorkerPlan(List.of("place-1"),"INITIAL_BOARD"),Clock.fixed(now,ZoneOffset.UTC),sink);
+        var result=client.propose(request(f.safe.runId()),new CandidatePayload("corpus-1",List.of()));
+        assertThat(result.orderedRefs()).containsExactly("place-1");
+        assertThat(result.outcome()).isEqualTo("INITIAL_BOARD");
+        assertThat(calls).containsExactly("plan","execute");
+    }
+
     @Test void diagnosticMetadataDoesNotChangeAuthorityHashAndArbitraryFieldsStayClosed() throws Exception {
         var f=fixture();var json=(com.fasterxml.jackson.databind.node.ObjectNode)new ObjectMapper().readTree(codec.write(f.plan));
         json.set("stepSummary",new ObjectMapper().readTree("{\"decision\":\"ASK\",\"llmUsed\":true,\"latenciesMs\":{\"plan\":12.5}}"));
@@ -37,7 +56,7 @@ class PlanExecuteAiProposalClientTests {
         assertThat(codec.planHash(plan)).isEqualTo(codec.planHash(f.plan));
         assertThat(plan.stepSummary()).containsKey("latenciesMs");
         json.withObject("/stepSummary").put("rawQuestion","private");
-        assertThatThrownBy(()->codec.readPlan(new ObjectMapper().writeValueAsBytes(json))).isInstanceOf(AiProposalException.class);
+        assertThat(codec.readPlan(new ObjectMapper().writeValueAsBytes(json)).stepSummary()).isNull();
     }
 
     @Test void approvesBindsAndPassesCapabilitiesBeforeExecuteThenDelegatesFinalMapping() throws Exception {

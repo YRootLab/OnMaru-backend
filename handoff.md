@@ -569,3 +569,5 @@ git diff --check # 통과
 
 - 재개 검증: develop c25bce52 유지, 중복 PR/담당자 없음. unit-contract와 bootJar, JDBC 종료·삭제 경합/반응·보존, 웹 CSRF·재전송, AI 진단 계약 회귀 통과. 최종 PR CI verify와 coordinator의 merge 전 증거 확인이 남는다.
 - 위험: 진단 지표는 관측 claim 이후 프로세스 종료 시 누락 가능한 보조 지표이며 DB가 원본이다. 기존 턴 backfill은 남아 있는 실행의 최근 90일 메타데이터만 기록하고 질문·과거 latency는 복원하지 않는다. 운영 배포는 하지 않는다.
+
+- 외부 리뷰 반영: 진단 쓰기/metadata validation은 bounded fail-open, 결과 진단 savepoint 및 lifecycle 진단 SQLSTATE 격리로 추천 결과와 사용량 의미를 보존한다. 삭제·권한은 fail-closed이며 연결/직렬화/롤백 불능은 실패 전파한다. 수정 전 4개 실패 재현 후 수정본 회귀·bootJar 통과; 최신 수정 commit CI와 외부 재리뷰를 기다린다.

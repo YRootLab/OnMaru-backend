@@ -37,7 +37,19 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                 var updated = updateBoard(connection, command);
                 if (updated) {
                     updateTurnResponse(connection, command);
-                    com.yrootlab.onmaru.persistence.journey.diagnostics.JdbcJourneyDiagnosticStore.writeSummary(connection,command.runId(),command.diagnostics());
+                    var diagnosticSavepoint = connection.setSavepoint();
+                    try {
+                        com.yrootlab.onmaru.persistence.journey.diagnostics.JdbcJourneyDiagnosticStore.writeSummary(connection,command.runId(),command.diagnostics());
+                    } catch (RuntimeException | SQLException diagnosticFailure) {
+                        if (diagnosticFailure instanceof SQLException sqlFailure) {
+                            String state=sqlFailure.getSQLState();
+                            if(state==null || !(state.startsWith("22") || state.startsWith("23") || state.startsWith("42") || state.equals("P0001"))) throw sqlFailure;
+                        }
+                        try { connection.rollback(diagnosticSavepoint); }
+                        catch(SQLException rollbackFailure) { rollbackFailure.addSuppressed(diagnosticFailure); throw rollbackFailure; }
+                        com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("result_summary");
+                    }
+                    connection.releaseSavepoint(diagnosticSavepoint);
                     connection.commit();
                     return PersistJourneyResultResult.PERSISTED;
                 }
@@ -45,7 +57,8 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                 connection.commit();
                 return result;
             } catch (RuntimeException | SQLException exception) {
-                connection.rollback();
+                try { connection.rollback(); }
+                catch(SQLException rollbackFailure) { rollbackFailure.addSuppressed(exception); throw rollbackFailure; }
                 if (exception instanceof RuntimeException runtimeException) {
                     throw runtimeException;
                 }

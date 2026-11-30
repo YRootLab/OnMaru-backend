@@ -26,3 +26,5 @@ Schema는 shape를, `DefaultPlanAuthorityGate`는 run/version/hash/filter author
 기존 권한 schema/fixture 기준은 유지하고 AI [#120 / PR #136](https://github.com/YRootLab/onmaru-ai-engine/pull/136), commit `9c686c3377a6ce864e16b880b2fdceba637754ff`의 `stepSummary`/`failureCode`를 PlanProposal에 optional로 추가한다. execute result의 같은 두 필드도 Java wire boundary에서 수용한다. `planHash` 계산에서는 AI #120과 동일하게 두 진단 필드를 제외한다. 두 필드의 부재는 기존 동작과 호환된다. 계획 v2의 non-null steps는 여전히 거부하며 #898에서 별도로 처리한다.
 
 단계 요약은 개인정보 없는 코드/boolean/카운트/지연 projection만 저장한다. 알 수 없는 코드·slot·카운터 키는 `OTHER`로 정규화하며 AI versions 하위의 임의 문자열은 버리고 BE가 확인한 버전을 사용한다. 카운터/지연은 32개 이하, 슬롯은 32개 이하, 카운트는 0–1,000,000, 지연은 finite 0–300,000ms로 제한한다. 이는 권한 검증을 완화하지 않으며 진단 JSON을 공개 응답으로 노출하지 않는다.
+
+진단 전용 metadata가 이 제한을 위반하면 두 진단 필드만 버리고 고정 stage 로그를 남긴다. 본래 plan/execute JSON·크기·중복키·권한/hash/버전 검증은 유지하며 이 fail-open에 포함하지 않는다. 원문 fallback 또는 임의 metadata 저장은 하지 않는다.

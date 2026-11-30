@@ -131,20 +131,48 @@ class JdbcJourneyDiagnosticStoreTests {
         assertThat(d.observeTerminal()).containsEntry(status,1);
         assertThat(d.observeTerminal()).isEmpty();
     }
-    @Test void resultAndDiagnosticWritesRollbackTogether() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"safe_query, INITIAL_BOARD, false","plan_summary, INITIAL_BOARD, false","result_summary, INITIAL_BOARD, false","result_summary, NO_RESULTS, true"})
+    void diagnosticFailurePreservesResultTerminalStateAndUsageRefund(String stage,String outcome,boolean refund) throws Exception {
         seed();sql("UPDATE onmaru.discovery_runs SET status='RUNNING' WHERE id='"+run+"'");
         sql("CREATE FUNCTION onmaru.fail_diagnostic() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'diagnostic failure'; END $$");
         sql("CREATE TRIGGER test_fail_diagnostic BEFORE UPDATE ON onmaru.journey_turn_diagnostics FOR EACH ROW EXECUTE FUNCTION onmaru.fail_diagnostic()");
         var data=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(java.util.Map.of("generated",true),null,java.util.Map.of());
         var command=new com.yrootlab.onmaru.journey.worker.PersistJourneyResultCommand(run,exploration,0,
-                com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM,null,List.of(),"NO_RESULTS",java.util.Map.of(),null,null,data);
+                com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM,null,List.of(),outcome,java.util.Map.of(),null,null,data);
         var result=new com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyResultStore(dataSource);
-        org.assertj.core.api.Assertions.assertThatThrownBy(()->result.persist(command)).isInstanceOf(IllegalStateException.class);
-        assertThat(count("SELECT state_version FROM onmaru.discovery_explorations")).isZero();
-        assertThat(text("SELECT board::text FROM onmaru.discovery_explorations")).isNull();
-        sql("DROP TRIGGER test_fail_diagnostic ON onmaru.journey_turn_diagnostics");
+        var admission=new JdbcAdmissionStore(dataSource);
+        var now=Instant.now();
+        var scope=new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai",SubjectType.MEMBER,member.toString());
+        assertThat(admission.reserve(scope,now,1,1,Duration.ofDays(1),Duration.ofSeconds(30),run).allowed()).isTrue();
+        var diagnostics=new com.yrootlab.onmaru.persistence.journey.diagnostics.JdbcJourneyDiagnosticStore(dataSource);
+        if(stage.equals("safe_query")) com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.bestEffort(stage,()->diagnostics.safeQuery(run,"안전한 여행",java.util.Map.of()));
+        if(stage.equals("plan_summary")) com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.bestEffort(stage,()->diagnostics.summary(run,data));
         assertThat(result.persist(command)).isEqualTo(com.yrootlab.onmaru.journey.worker.PersistJourneyResultResult.PERSISTED);
-        assertThat(text("SELECT step_summary::text FROM onmaru.journey_turn_diagnostics")).contains("generated");
+        assertThat(count("SELECT state_version FROM onmaru.discovery_explorations")).isEqualTo(1);
+        assertThat(text("SELECT board::text FROM onmaru.discovery_explorations")).isNotNull();
+        assertThat(text("SELECT step_summary::text FROM onmaru.journey_turn_diagnostics")).doesNotContain("generated");
+        sql("UPDATE onmaru.discovery_runs SET status='COMPLETED',outcome='"+outcome+"' WHERE id='"+run+"'");
+        assertThat(text("SELECT status FROM onmaru.discovery_runs")).isEqualTo("COMPLETED");
+        var replay=new com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement(dataSource,new AdmissionService(admission,Clock.fixed(now,ZoneOffset.UTC)));
+        replay.reconcile();replay.reconcile();
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE refunded="+refund+" AND settled_at IS NOT NULL")).isEqualTo(1);
+        assertThat(admission.reserve(scope,now,1,1,Duration.ofDays(1),Duration.ofSeconds(30),java.util.UUID.randomUUID()).allowed()).isEqualTo(refund);
+        sql("DROP TRIGGER test_fail_diagnostic ON onmaru.journey_turn_diagnostics");
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"08006","40001"})
+    void unrecoverableDiagnosticSqlStatesDoNotPretendResultSuccess(String state) throws Exception {
+        seed();sql("UPDATE onmaru.discovery_runs SET status='RUNNING' WHERE id='"+run+"'");
+        sql("CREATE FUNCTION onmaru.fail_diagnostic() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE SQLSTATE '"+state+"' USING MESSAGE='private failure'; END $$");
+        sql("CREATE TRIGGER test_fail_diagnostic BEFORE UPDATE ON onmaru.journey_turn_diagnostics FOR EACH ROW EXECUTE FUNCTION onmaru.fail_diagnostic()");
+        var data=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(java.util.Map.of("generated",true),null,java.util.Map.of());
+        var command=new com.yrootlab.onmaru.journey.worker.PersistJourneyResultCommand(run,exploration,0,
+                com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM,null,List.of(),"NO_RESULTS",java.util.Map.of(),null,null,data);
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->new com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyResultStore(dataSource).persist(command)).isInstanceOf(IllegalStateException.class);
+        assertThat(count("SELECT state_version FROM onmaru.discovery_explorations")).isZero();
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->sql("UPDATE onmaru.discovery_runs SET status='COMPLETED',outcome='NO_RESULTS' WHERE id='"+run+"'")).isInstanceOf(SQLException.class);
+        assertThat(text("SELECT status FROM onmaru.discovery_runs")).isEqualTo("RUNNING");
     }
     @Test void reactionOwnershipAndEventIdentityAreEnforced() throws Exception {
         seed();var d=new com.yrootlab.onmaru.persistence.journey.diagnostics.JdbcJourneyDiagnosticStore(dataSource);

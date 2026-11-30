@@ -36,13 +36,18 @@ public final class AiPlanWireCodec {
             }
             if (!root.has("stepSummary")) root.putNull("stepSummary");
             if (!root.has("failureCode")) root.putNull("failureCode");
-            var value = mapper.treeToValue(root,type);
-            java.util.Map<String,Object> summary;
-            String failure;
-            if (value instanceof PlanProposal p) { summary=p.stepSummary(); failure=p.failureCode(); }
-            else { var r=(ExecutionResult)value; summary=r.stepSummary(); failure=r.failureCode(); }
-            new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,failure,java.util.Map.of());
-            return value;
+            try {
+                java.util.Map<String,Object> summary=root.get("stepSummary").isNull()?null:
+                        mapper.convertValue(root.get("stepSummary"),new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String,Object>>(){});
+                var failure=root.get("failureCode");
+                if(!failure.isNull() && !failure.isTextual()) throw new IllegalArgumentException();
+                var data=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,failure.isNull()?null:failure.textValue(),java.util.Map.of());
+                if(summary!=null) root.set("stepSummary",mapper.valueToTree(data.summary()));
+            } catch (IllegalArgumentException diagnosticValidationFailure) {
+                com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("wire_validation");
+                root.putNull("stepSummary");root.putNull("failureCode");
+            }
+            return mapper.treeToValue(root,type);
         } catch (Exception e) { throw invalid(); }
     }
 

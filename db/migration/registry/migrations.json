@@ -561,7 +561,7 @@
       "issueNumber": 892,
       "path": "apps/spring-api/src/main/resources/db/migration/baseline/V063__892_journey_turn_diagnostics.sql",
       "checksum": "journey-turn-diagnostics-v063-20261130",
-      "sha256": "79fae2d1be3765610a73393614ec88fe3a61c6160e950590f546cda2591266f2",
+      "sha256": "6d8925f79cf314f00d93b9fdf0012460da50e17d94de77d0298427c7dd67d8f4",
       "description": "턴 진단 및 개인정보를 포함하지 않는 사용자 반응 수집"
     }
   ]
