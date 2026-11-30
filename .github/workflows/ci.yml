@@ -97,6 +97,7 @@ jobs:
         env:
           GRADLE_BUILD_CACHE: ${{ inputs.gradle_build_cache && 'true' || 'false' }}
         run: |
+          set -o pipefail
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
             :adapters:tourism-api:test \
@@ -116,13 +117,16 @@ jobs:
             :apps:spring-api:bootJar \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true \
-            -Ponmaru.ci.performance.build-cache="$GRADLE_BUILD_CACHE"
+            -Ponmaru.ci.performance.build-cache="$GRADLE_BUILD_CACHE" 2>&1 | tee "$RUNNER_TEMP/gradle-java.log"
       - name: Build layered performance evidence from JUnit results
         if: ${{ always() }}
         env:
           JAVA_VERSION: '21'
         run: |
-          node scripts/benchmark/ci-performance-evidence.mjs \
+          # Without the Gradle console log, execution counts are recorded as null (unknown), not guessed.
+          LOG_ARGS=()
+          if [ -f "$RUNNER_TEMP/gradle-java.log" ]; then LOG_ARGS=(--gradle-log "$RUNNER_TEMP/gradle-java.log"); fi
+          node scripts/benchmark/ci-performance-evidence.mjs "${LOG_ARGS[@]}" \
             --results-root adapters --results-root apps --results-root modules \
             --output "$RUNNER_TEMP/ci-performance-evidence.json"
       - uses: actions/upload-artifact@v4

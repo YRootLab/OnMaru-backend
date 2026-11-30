@@ -51,7 +51,12 @@ test('committed benchmark plans and shared Java CI actually apply the Gradle pro
   const committedConfig = performanceConfig(read('gradle.properties'));
   const workflow = spawnSync('ruby', ['-r', 'yaml', '-r', 'json', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', '.github/workflows/ci.yml'], { encoding: 'utf8' });
   assert.equal(workflow.status, 0, workflow.stderr);
-  const javaRun = JSON.parse(workflow.stdout).jobs.java.steps.find(step => step.run?.includes('./gradlew')).run;
+  const javaStepRun = JSON.parse(workflow.stdout).jobs.java.steps.find(step => step.run?.includes('./gradlew')).run;
+  // Only the Gradle invocation is executed here: drop the tee/log redirection and resolve the cache input to its default.
+  const javaRun = javaStepRun
+    .slice(javaStepRun.indexOf('./gradlew'))
+    .replace(/\s*2>&1 \| tee[^\n]*/, '')
+    .replace('"$GRADLE_BUILD_CACHE"', 'false');
   const cases = [
     { name: 'ci benchmark', argv: commandArguments(selectPlan(Buffer.from(read('.github/pipeline-benchmark-test-plan.json')), 'ci').commands[0], { max_workers: 2, build_cache: false }), workers: 2, cache: false },
     { name: 'test benchmark', argv: commandArguments(selectPlan(Buffer.from(read('.github/pipeline-benchmark-test-plan.json')), 'test').commands[0], { max_workers: 3, build_cache: true }), workers: 3, cache: true },
