@@ -16,6 +16,11 @@
 
 ## Architecture & Operations
 
+- [ ] Admission의 내부 임의 anchor 정밀도 계약 검토
+  - 분류: 로컬 유지 (needs-triage). `admission`, `정밀도`, `windowStart`, `anchor`로 열린/닫힌 Issue 검색 결과 동일 범위 없음. #891은 종료 정산, #897은 월 크레딧 원장으로 별개다.
+  - 근거: #892 회귀 테스트가 저수준 `JdbcAdmissionStore.reserve`에 나노초 windowStart를 직접 넘기면 PostgreSQL microsecond 왕복 뒤 `Instant.equals`가 달라져 같은 창의 consumed가 새 창처럼 처리됨을 +123456789ns로 재현했다. 운영 HTTP는 windowStart를 받지 않고 기본 일일 정책은 KST 자정의 정확한 UTC 경계이므로 해당하지 않는다.
+  - 남은 위험: 내부 테스트 quota의 `start` Instant/OperationBudget anchor에 임의 나노초를 설정할 가능성은 남아 있다. 실제 설정 경로의 정밀도 제한 또는 store 경계 정규화 여부를 별도 결정하고 동일 창 비용 유지 회귀를 추가해야 한다. 이번 #892는 운영 코드 변경 없이 실제 AdmissionService/고정 clock fixture로 수정했다.
+
 - [ ] 부하 근거를 바탕으로 캐시/그래프 조회 기술 재평가
   - 분류: 로컬 유지 (needs-triage)
   - 맥락: 현재 PostgreSQL과 메모리 캐시로 운영한다. 별도 Redis나 그래프 DB 도입은 실제 병목이 확인된 뒤 판단한다.

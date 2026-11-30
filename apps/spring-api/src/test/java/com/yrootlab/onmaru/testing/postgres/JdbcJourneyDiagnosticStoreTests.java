@@ -142,9 +142,14 @@ class JdbcJourneyDiagnosticStoreTests {
                 com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM,null,List.of(),outcome,java.util.Map.of(),null,null,data);
         var result=new com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyResultStore(dataSource);
         var admission=new JdbcAdmissionStore(dataSource);
-        var now=Instant.now();
-        var scope=new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai",SubjectType.MEMBER,member.toString());
-        assertThat(admission.reserve(scope,now,1,1,Duration.ofDays(1),Duration.ofSeconds(30),run).allowed()).isTrue();
+        // Use the production service's fixed daily boundary, not an arbitrary nanosecond JDBC window.
+        var now=Instant.parse("2026-11-30T12:00:00Z");
+        var admissionService=new AdmissionService(admission,Clock.fixed(now,ZoneOffset.UTC));
+        var dailyPolicy=new AdmissionPolicy(Duration.ofMinutes(1),List.of(new OperationBudget("journey.ai",SubjectType.MEMBER,1,Duration.ofDays(1),1)));
+        var dailyRequest=new AdmissionRequest("journey.ai",new AdmissionSubject(SubjectType.MEMBER,member.toString()));
+        assertThat(admissionService.reserve(dailyRequest,dailyPolicy,run).allowed()).isTrue();
+        // KST midnight is represented by this exact UTC instant, reused by the same fixed service.
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE window_start='2026-11-29T15:00:00Z'")).isEqualTo(1);
         var diagnostics=new com.yrootlab.onmaru.persistence.journey.diagnostics.JdbcJourneyDiagnosticStore(dataSource);
         if(stage.equals("safe_query")) com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.bestEffort(stage,()->diagnostics.safeQuery(run,"안전한 여행",java.util.Map.of()));
         if(stage.equals("plan_summary")) com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.bestEffort(stage,()->diagnostics.summary(run,data));
@@ -154,10 +159,10 @@ class JdbcJourneyDiagnosticStoreTests {
         assertThat(text("SELECT step_summary::text FROM onmaru.journey_turn_diagnostics")).doesNotContain("generated");
         sql("UPDATE onmaru.discovery_runs SET status='COMPLETED',outcome='"+outcome+"' WHERE id='"+run+"'");
         assertThat(text("SELECT status FROM onmaru.discovery_runs")).isEqualTo("COMPLETED");
-        var replay=new com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement(dataSource,new AdmissionService(admission,Clock.fixed(now,ZoneOffset.UTC)));
+        var replay=new com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement(dataSource,admissionService);
         replay.reconcile();replay.reconcile();
         assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE refunded="+refund+" AND settled_at IS NOT NULL")).isEqualTo(1);
-        assertThat(admission.reserve(scope,now,1,1,Duration.ofDays(1),Duration.ofSeconds(30),java.util.UUID.randomUUID()).allowed()).isEqualTo(refund);
+        assertThat(admissionService.reserve(dailyRequest,dailyPolicy,java.util.UUID.randomUUID()).allowed()).isEqualTo(refund);
         sql("DROP TRIGGER test_fail_diagnostic ON onmaru.journey_turn_diagnostics");
     }
     @org.junit.jupiter.params.ParameterizedTest
