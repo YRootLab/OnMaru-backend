@@ -37,6 +37,7 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                 var updated = updateBoard(connection, command);
                 if (updated) {
                     updateTurnResponse(connection, command);
+                    com.yrootlab.onmaru.persistence.journey.diagnostics.JdbcJourneyDiagnosticStore.writeSummary(connection,command.runId(),command.diagnostics());
                     connection.commit();
                     return PersistJourneyResultResult.PERSISTED;
                 }

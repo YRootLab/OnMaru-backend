@@ -14,6 +14,32 @@ class PlanExecuteAiProposalClientTests {
     private final AiPlanWireCodec codec=new AiPlanWireCodec();
     private final Instant now=Instant.parse("2026-11-08T00:00:00Z");
 
+    @Test void capturesOnlySafeQueryBeforePlanTimeout() throws Exception {
+        var f=fixture();var captured=new ArrayList<String>();
+        var sink=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink(){
+            public void safeQuery(UUID runId,String safeQuery,Map<String,Object> versions){captured.add(safeQuery);}
+        };
+        var client=new PlanExecuteAiProposalClient(new AiPlanExecuteClient(){
+            public PlanProposal plan(SafeQueryRequest q,CallContext c){throw new AiProposalException(WorkerDegradedReason.AI_TIMEOUT);}
+            public ExecutionResult execute(ApprovedQueryPlan p,CallContext c,String token){throw new AssertionError();}
+        },new DefaultPlanAuthorityGate(codec),(r,c)->f.safe,()->f.safe.versions(),(b,d)->{},(b,d)->"grant",(b,d)->"cap",
+                (b,r,c)->{throw new AssertionError();},Clock.fixed(now,ZoneOffset.UTC),sink);
+        assertThatThrownBy(()->client.propose(request(f.safe.runId()),new CandidatePayload("corpus-1",List.of())))
+                .isInstanceOfSatisfying(AiProposalException.class,e->assertThat(e.degradedReason()).isEqualTo(WorkerDegradedReason.AI_TIMEOUT));
+        assertThat(captured).containsExactly(f.safe.safeQuery());
+    }
+
+    @Test void diagnosticMetadataDoesNotChangeAuthorityHashAndArbitraryFieldsStayClosed() throws Exception {
+        var f=fixture();var json=(com.fasterxml.jackson.databind.node.ObjectNode)new ObjectMapper().readTree(codec.write(f.plan));
+        json.set("stepSummary",new ObjectMapper().readTree("{\"decision\":\"ASK\",\"llmUsed\":true,\"latenciesMs\":{\"plan\":12.5}}"));
+        json.put("failureCode","CLARIFY_NEEDED");
+        var plan=codec.readPlan(new ObjectMapper().writeValueAsBytes(json));
+        assertThat(codec.planHash(plan)).isEqualTo(codec.planHash(f.plan));
+        assertThat(plan.stepSummary()).containsKey("latenciesMs");
+        json.withObject("/stepSummary").put("rawQuestion","private");
+        assertThatThrownBy(()->codec.readPlan(new ObjectMapper().writeValueAsBytes(json))).isInstanceOf(AiProposalException.class);
+    }
+
     @Test void approvesBindsAndPassesCapabilitiesBeforeExecuteThenDelegatesFinalMapping() throws Exception {
         var fixture=fixture(); var steps=new ArrayList<String>();
         var result=new ExecutionResult("ai-execute-result.v1",fixture.safe.runId(),fixture.plan.planHash(),fixture.safe.versions(),null,null);
@@ -31,7 +57,10 @@ class PlanExecuteAiProposalClientTests {
                 (binding,deadline)-> { steps.add("progress"); return "progress-token"; },
                 (binding,execution,candidates)-> { steps.add("map"); assertThat(execution).isEqualTo(result); return new JourneyWorkerPlan(List.of("place-1"),"PROPOSAL"); },
                 Clock.fixed(now,ZoneOffset.UTC));
-        assertThat(client.propose(request(fixture.safe.runId()),new CandidatePayload("corpus-1",List.of()))).isEqualTo(new JourneyWorkerPlan(List.of("place-1"),"PROPOSAL"));
+        var mapped=client.propose(request(fixture.safe.runId()),new CandidatePayload("corpus-1",List.of()));
+        assertThat(mapped.orderedRefs()).containsExactly("place-1");
+        assertThat(mapped.outcome()).isEqualTo("PROPOSAL");
+        assertThat(mapped.diagnostics().summary()).containsKey("latenciesMs");
         assertThat(steps).containsExactly("plan","bind","grant","progress","execute","map");
         assertThatThrownBy(()->client.propose(request(fixture.safe.runId()),new CandidatePayload("corpus-1",List.of()))).isInstanceOf(AiProposalException.class);
         assertThat(steps).hasSize(6);

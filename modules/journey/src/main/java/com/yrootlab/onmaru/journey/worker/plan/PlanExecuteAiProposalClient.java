@@ -20,6 +20,7 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
     private final ProgressCapabilityIssuer progress;
     private final ExecutionResultMapper mapper;
     private final Clock clock;
+    private final com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink diagnostics;
     private static final int MAX_RESERVATIONS=10_000;
     private final Map<UUID,Boolean> attemptedRuns=new LinkedHashMap<>(256,0.75f,false) {
         @Override protected boolean removeEldestEntry(Map.Entry<UUID,Boolean> eldest) { return size()>MAX_RESERVATIONS; }
@@ -28,6 +29,14 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
     public PlanExecuteAiProposalClient(AiPlanExecuteClient client, PlanAuthorityGate gate, SafeQueryFactory requests,
             CurrentVersions versions, ApprovedBindingStore bindings, QueryGrantIssuer grants,
             ProgressCapabilityIssuer progress, ExecutionResultMapper mapper, Clock clock) {
+        this(client,gate,requests,versions,bindings,grants,progress,mapper,clock,
+                com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.NOOP);
+    }
+    public PlanExecuteAiProposalClient(AiPlanExecuteClient client, PlanAuthorityGate gate, SafeQueryFactory requests,
+            CurrentVersions versions, ApprovedBindingStore bindings, QueryGrantIssuer grants,
+            ProgressCapabilityIssuer progress, ExecutionResultMapper mapper, Clock clock,
+            com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink diagnostics) {
+        this.diagnostics=diagnostics;
         this.client=client;this.gate=gate;this.requests=requests;this.versions=versions;this.bindings=bindings;
         this.grants=grants;this.progress=progress;this.mapper=mapper;this.clock=clock;
     }
@@ -35,16 +44,25 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
     @Override public boolean requiresCandidatePreload() { return false; }
 
     @Override public JourneyWorkerPlan propose(JourneyWorkerRequest request,CandidatePayload candidates) {
+        Map<String,Object> versionMap=Map.of();
+        com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData observed=null;
+        String phase="prepare"; long phaseStarted=System.nanoTime();
         try {
             requireBeforeDeadline(request);
             reserve(request.runId());
             var context=new CallContext(request.requestId(),request.runId(),request.traceId(),request.deadlineAt());
             var safe=requests.create(request,candidates);
             if(!request.runId().equals(safe.runId())) throw invalid();
+            versionMap = diagnosticVersions(safe.versions());
+            diagnostics.safeQuery(request.runId(),safe.safeQuery(),versionMap);
+            phase="backendPlan"; phaseStarted=System.nanoTime();
             var plan=client.plan(safe,context);
             var binding=gate.approve(safe,plan,versions.current());
+            var planDiagnostic = timed(new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(plan.stepSummary(),plan.failureCode(),versionMap),phase,phaseStarted);
+            observed=planDiagnostic;
+            diagnostics.summary(request.runId(),planDiagnostic);
             if(plan.route()==Route.CLARIFY_OR_SCOPE) {
-                return JourneyWorkerPlan.clarificationRequired(toClarification(plan.clarification()));
+                return JourneyWorkerPlan.clarificationRequired(toClarification(plan.clarification())).withDiagnostics(planDiagnostic);
             }
             bindings.bind(binding, request.deadlineAt());
             String grant=plan.route().requiresLookup()?grants.issue(binding,request.deadlineAt()):null;
@@ -52,13 +70,53 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             requireBeforeDeadline(request);
             gate.approve(safe,plan,versions.current());
             var approved=binding.forExecution(grant);
+            phase="backendExecute"; phaseStarted=System.nanoTime();
             var result=client.execute(approved,context,capability);
             requireBeforeDeadline(request);
             if(!plan.versions().equals(versions.current()) || !plan.runId().equals(result.runId())
                     || !plan.planHash().equals(result.planHash()) || !plan.versions().equals(result.versions())) throw invalid();
-            return mapper.map(binding,result,candidates);
-        } catch(AiProposalException e) { throw e; }
-        catch(RuntimeException e) { throw unavailable(); }
+            var mapped = mapper.map(binding,result,candidates);
+            var data = result.stepSummary()==null ? planDiagnostic
+                    : new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(result.stepSummary(),result.failureCode(),versionMap);
+            return mapped.withDiagnostics(timed(data,phase,phaseStarted));
+        } catch(AiProposalException e) {
+            recordFailure(request,observed,versionMap,phase,phaseStarted,e);
+            throw e;
+        } catch(RuntimeException e) {
+            var unavailable=unavailable();
+            recordFailure(request,observed,versionMap,phase,phaseStarted,unavailable);
+            throw unavailable;
+        }
+    }
+
+    private static com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData timed(
+            com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData data,String phase,long started) {
+        var summary=new java.util.LinkedHashMap<String,Object>(data.summary());
+        var latencies=new java.util.LinkedHashMap<String,Object>();
+        if(summary.get("latenciesMs") instanceof Map<?,?> old) old.forEach((k,v)->latencies.put(k.toString(),v));
+        latencies.put(phase,Math.min(300_000d,Math.max(0d,(System.nanoTime()-started)/1_000_000d)));
+        summary.put("latenciesMs",latencies);
+        return new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,data.failureCode(),data.versions());
+    }
+    private void recordFailure(JourneyWorkerRequest request,
+            com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData observed,Map<String,Object> versions,
+            String phase,long started,AiProposalException failure) {
+        if(request==null || request.runId()==null) return;
+        try {
+            var data=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(observed==null?Map.of():observed.summary(),
+                    failure.degradedReason()==WorkerDegradedReason.AI_TIMEOUT?"AI_TIMEOUT":"PROVIDER_ERROR",versions);
+            diagnostics.summary(request.runId(),timed(data,phase,started));
+        } catch(RuntimeException diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
+    }
+
+    private static Map<String,Object> diagnosticVersions(Versions v) {
+        if(v==null) return Map.of();
+        var out=new java.util.LinkedHashMap<String,Object>();
+        if(v.corpusRevision()!=null) out.put("corpusRevision",v.corpusRevision());
+        if(v.configHash()!=null) out.put("configHash",v.configHash());
+        if(v.questionDictionaryVersion()!=null) out.put("questionDictionaryVersion",v.questionDictionaryVersion());
+        out.put("sourceRevocationSequence",v.sourceRevocationSequence());
+        return Map.copyOf(out);
     }
 
     private synchronized void reserve(UUID runId) {

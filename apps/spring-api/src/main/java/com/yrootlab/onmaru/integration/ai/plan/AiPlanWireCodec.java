@@ -23,8 +23,28 @@ public final class AiPlanWireCodec {
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
 
     public SafeQueryRequest readSafeQuery(byte[] body) { return read(body, SafeQueryRequest.class); }
-    public PlanProposal readPlan(byte[] body) { return read(body, PlanProposal.class); }
-    public ExecutionResult readResult(byte[] body) { return read(body, ExecutionResult.class); }
+    public PlanProposal readPlan(byte[] body) { return readDiagnostic(body, PlanProposal.class); }
+    public ExecutionResult readResult(byte[] body) { return readDiagnostic(body, ExecutionResult.class); }
+
+    private <T> T readDiagnostic(byte[] body, Class<T> type) {
+        try {
+            if (body.length > 262_144) throw invalid();
+            var root = (ObjectNode) mapper.readTree(body);
+            if (root.has("steps")) {
+                if (!root.get("steps").isNull()) throw invalid(); // plan v2 remains out of scope (#898).
+                root.remove("steps");
+            }
+            if (!root.has("stepSummary")) root.putNull("stepSummary");
+            if (!root.has("failureCode")) root.putNull("failureCode");
+            var value = mapper.treeToValue(root,type);
+            java.util.Map<String,Object> summary;
+            String failure;
+            if (value instanceof PlanProposal p) { summary=p.stepSummary(); failure=p.failureCode(); }
+            else { var r=(ExecutionResult)value; summary=r.stepSummary(); failure=r.failureCode(); }
+            new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,failure,java.util.Map.of());
+            return value;
+        } catch (Exception e) { throw invalid(); }
+    }
 
     public byte[] write(Object value) {
         try { return mapper.writeValueAsBytes(value); }
@@ -41,6 +61,7 @@ public final class AiPlanWireCodec {
     public String planHash(PlanProposal plan) {
         ObjectNode root = mapper.valueToTree(plan);
         root.remove("planHash"); root.remove("semanticQuery");
+        root.remove("stepSummary"); root.remove("failureCode");
         if (plan.semanticQuery() == null) root.putNull("semanticQueryHash");
         else root.put("semanticQueryHash", digest(plan.semanticQuery().getBytes(StandardCharsets.UTF_8)));
         return digest(write(sorted(root)));

@@ -205,3 +205,9 @@ REGION 목록은 published place의 canonical `region_id`와 공개 후기의 `c
 성공 응답은 배포 동일성 검증용 `buildGitSha`와 `published`, `observationCount`, `skippedCount`, `quarantinedCount`, `reasons`만 반환한다. region code, DataLab source code, source URL, credential, 원본 응답은 포함하지 않는다. scheduler·운영 endpoint·replica 전체에서 이미 수집 중이면 PostgreSQL advisory lock으로 `409 Conflict`, 인증 실패는 `401 Unauthorized`다. skip 또는 quarantine 결과는 새 revision을 게시하지 않으며 이전 `kto-datalab-visitor` active revision을 유지한다.
 
 되묻기 사유에는 AI의 `AMBIGUOUS_TARGET`, `CONFLICTING_CONDITIONS`, `UNSUPPORTED_SCOPE`, `SEMANTIC_LOSS`도 전달된다. FE는 갱신된 `journey.openapi.yaml`로 타입을 재생성하고 `response.clarification.question`을 표시한다.
+
+## 턴 반응 수집 (#892)
+
+`POST /api/v1/explorations/{explorationId}/turns/{turnId}/reactions`는 실제 소유자의 회원/게스트 인증과 기존 CSRF cookie/header 및 `Idempotency-Key`를 요구한다. `turnId`는 transcript의 clientTurnId다. body는 UUID `eventId`, enum `type`만 받으며 선택지 문구·자유입력 내용·칩 텍스트·회원 식별자는 받지 않는다. type은 `CLARIFICATION_CHOICE`, `CLARIFICATION_FREE_INPUT`, `CLARIFICATION_SKIP`, `CHIP_EDIT`, `CARD_CLICK`, `LIKE`, `DISLIKE`, `NO_RESPONSE_EXIT`다. 자유입력은 입력 발생 사실만 기록한다. 읽기용 guest-to-member grant가 이 쓰기 권한을 확대하지 않는다.
+
+202/no-store `{schemaVersion:"1.3",eventId,accepted:true}`를 반환한다. 같은 멱등 키/본문은 같은 응답을 반환하며 키 재사용/다른 본문은 409다. 같은 턴의 eventId/type 재전송은 한 행만 저장하고 다른 type 재사용은 400이다. 타인/삭제/만료 대화 또는 없는 턴은 404, 인증 부재 401, CSRF 위반 403이다. 별도 actor당 60회/분 budget을 적용하며 초과 시 기존 429 RATE_LIMITED envelope와 Retry-After를 반환한다. 재전송은 budget을 추가 소모하지 않으며 journey.ai 사용량과 무관하다.

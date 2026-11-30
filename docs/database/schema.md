@@ -265,3 +265,17 @@ Ref: audio_guides.(tid, tlid) > tour_spots.(tid, tlid)
 `operations_admission_reservations`는 일일 카운트 차감과 같은 트랜잭션에 최초 `window_start`, 실행과 동일한 예약 `id`/`run_id`, 활성 슬롯 보유 여부를 저장한다. 종료 시 예약 행 잠금과 카운터 행 잠금 아래 `settled_at`/`refunded` 기록과 반환을 함께 확정하므로 반복 통지와 워커·취소·sweeper 경합에서도 한 번만 정산된다. `CLARIFICATION_REQUIRED`, `NO_RESULTS`, 실패 및 취소는 반환하고 결과가 있는 완료는 차감을 유지한다. 창이 이미 바뀌었다면 이전 창 사용량을 현재 창에서 빼지 않는다. 종료 정산 실패는 미정산 예약과 durable run을 조회하여 재시도한다.
 
 V062는 기존 활성 실행을 `refund_eligible=false` 슬롯 전용 예약으로 보존한다. `expires_at`은 생성되지 않은 실행의 예약을 5분 후 회수하기 위한 시각이며, run INSERT guard와 회수 작업이 같은 예약 행을 잠가 늦은 실행 생성과 보상의 경합을 막는다. 전환·장애 영향은 [운영 절차](../operations/runbooks/journey-ai-usage-settlement.md)에 기록한다.
+
+### 턴 진단과 반응 (#892, V063)
+
+`journey_turn_diagnostics`는 내부 turn_id를 PK로 하고 run_id 인덱스로 조회한다. 안전 관문 전 질문은 NULL로 두며 PlanExecute의 SafeQueryFactory가 만든 safeQuery만 masked_query에 기록한다. 질문 원문, 오류 예외 본문, 반응 자유입력은 복사하지 않는다. member_id_hash는 회원 UUID와 일회성 무작위 salt를 SHA-256으로 해시하고 salt를 버려 턴 사이 연결을 막는다. 삭제는 이 해시를 역조회하지 않고 기존 exploration owner 관계를 이용한다. stage summary/latencies/versions는 제한된 projection만 저장하며 failure_code는 닫힌 코드다. 관리자 HTTP 조회·알림은 #893에서 다루며 현재는 내부 query port만 제공한다.
+
+신규 turn 생성 때 행을 준비하고 완료·되묻기·실패·취소·만료의 run 전이가 같은 트랜잭션에서 종료 상태를 확정한다. 결과 persist의 단계 요약은 board/turn_response와 같은 트랜잭션으로 갱신한다. 최근 90일 중 run이 아직 남아 있는 기존 turn/run metadata는 migration에서 backfill하되 개인정보 관문을 복원할 수 없는 과거 질문은 NULL, 과거 단계 요약은 빈 값으로 남긴다. 원문을 추측해서 채우지 않는다.
+
+`journey_turn_reactions`는 (turn_id,event_id)를 PK로 두고 event type/서버 시각만 저장한다. 두 테이블은 원본 turn 삭제에 cascade하고 대화 soft-delete 및 회원 DELETING 전이에 즉시 삭제한다. 탐색별 advisory transaction lock으로 진단 종료/반응 쓰기와 개인정보 삭제를 직렬화한다. 대화 삭제는 run→진단 lifecycle lock 순서를 유지한다. 90일보다 오래된 행은 매시간 최대 각 1,000개씩 SKIP LOCKED로 삭제하며 반복 실행해 잔여분을 정리한다.
+
+운영 로그 `journey_turn_diagnostics`와 `journey.turn.diagnostics.recorded{status}`는 종료 상태 3종만 라벨로 사용하며 질문·회원·turn/run ID를 넣지 않는다. 관측 flag 후 프로세스 종료 시 지표가 누락될 수 있으므로 이 지표는 운영 추세용이고 진단 테이블이 정본이다. 안전 관문 이전 실패/legacy 경로는 masked_query와 AI 단계 지연이 없을 수 있으며 누락값을 원문이나 임의 수치로 보충하지 않는다.
+
+BE의 plan/execute 경과 시간은 monotonic clock으로 기록하고 종료 전이는 마지막 BE stage/status 및 bounded DB wall-clock `backendTotal`을 보완한다. 과거 종료 턴의 경과 시간을 현재 시각으로 추정하지 않으며 backfill 지연은 비워 두고 신규 운영 지표에도 다시 집계하지 않는다. 신규 종료 지연은 0–300,000ms 범위로 한정하며 clock skew나 오래 지연된 종료에서는 이 한계가 적용된다.
+
+기존 기술 run TTL(기본 1시간)이 진단의 90일 보존을 줄이지 않도록 diagnostics.run_id는 FK 없이 UUID를 유지한다. 원본 run 정리 후에도 run_id 조회가 가능하며 탈퇴·대화 삭제는 turn/owner 관계로 삭제한다. 이미 기술 정리된 과거 run 정보는 복원하지 않는다.

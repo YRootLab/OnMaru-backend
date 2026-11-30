@@ -411,6 +411,110 @@
       ],
       "title": "Versions",
       "type": "object"
+    },
+    "StepSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "interpretationStatus": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decisionReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generationSkipReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "llmUsed": {
+          "type": "boolean"
+        },
+        "llmFallback": {
+          "type": "boolean"
+        },
+        "generated": {
+          "type": "boolean"
+        },
+        "filledSlots": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidencePassedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "candidateCounts": {
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "evidenceDroppedCounts": {
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "latenciesMs": {
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 300000
+          }
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   },
   "additionalProperties": false,
@@ -675,6 +779,38 @@
       "pattern": "^sha256:[a-f0-9]{64}$",
       "title": "Planhash",
       "type": "string"
+    },
+    "stepSummary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StepSummary"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failureCode": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "SAFETY_BLOCKED",
+            "OUT_OF_SCOPE",
+            "CLARIFY_NEEDED",
+            "QU_REJECTED",
+            "QU_FALLBACK",
+            "NO_CANDIDATES",
+            "EVIDENCE_DROPPED",
+            "GENERATION_SKIPPED",
+            "AI_TIMEOUT",
+            "PROVIDER_ERROR"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

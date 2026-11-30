@@ -561,3 +561,11 @@ git diff --check # 통과
 - 턴 조회에서 discovery_runs.clarification 복원, PRESERVE_MEANING 안내 수정, AI 사유 enum 및 계약 픽스처 추가.
 - ExplorationController 및 #891 사용량 반환 로직은 변경하지 않음. 공유 계약 파일은 #886 및 후속 되묻기 확장 병합 때 확인 필요.
 - 검증: 계약 검증 및 Spring 대상 테스트, Node hygiene 실행 결과는 PR에 기록. FE는 OpenAPI 타입 재생성 필요.
+
+## 2026-11-30 #892 진단 기록 및 반응 수집
+
+- feature/892-turn-diagnostics, 최신 origin/develop에서 분기. Issue #892는 OPEN/담당자·댓글·연결 PR 없음 확인.
+- 진단/반응/90일 보존·삭제 경계만 구현한다. #894/#895/#898과 AI #150 워커 영역은 수정하지 않는다. 설계/검증 계획: docs/superpowers/plans/2026-11-30-892-turn-diagnostics.md.
+
+- 재개 검증: develop c25bce52 유지, 중복 PR/담당자 없음. unit-contract와 bootJar, JDBC 종료·삭제 경합/반응·보존, 웹 CSRF·재전송, AI 진단 계약 회귀 통과. 최종 PR CI verify와 coordinator의 merge 전 증거 확인이 남는다.
+- 위험: 진단 지표는 관측 claim 이후 프로세스 종료 시 누락 가능한 보조 지표이며 DB가 원본이다. 기존 턴 backfill은 남아 있는 실행의 최근 90일 메타데이터만 기록하고 질문·과거 latency는 복원하지 않는다. 운영 배포는 하지 않는다.
