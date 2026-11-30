@@ -49,4 +49,9 @@ public final class OdiiCurationPolicy {
     private static String value(String value) {
         return value == null ? "" : value;
     }
+
+    // experiment-only: realistic leaf change, do not merge
+    private static String experimentNormalize(String value) {
+        return value == null ? "" : value.trim();
+    }
 }
