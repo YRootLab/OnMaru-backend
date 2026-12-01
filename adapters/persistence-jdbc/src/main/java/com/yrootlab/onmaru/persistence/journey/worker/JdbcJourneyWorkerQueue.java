@@ -69,29 +69,29 @@ public final class JdbcJourneyWorkerQueue implements JourneyWorkerQueue {
     public boolean acquire(java.sql.Connection c, UUID intentId, String owner, Instant now, Instant leaseUntil) throws SQLException {
         try (var s = c.prepareStatement("""
                 UPDATE onmaru.journey_queue_intents
-                   SET state='ENQUEUED', attempt=attempt+1, lease_until=?, updated_at=now()
+                   SET state='ENQUEUED', attempt=attempt+1, lease_until=?, lease_owner=?, updated_at=now()
                  WHERE id=? AND (state='RESERVED' OR (state='ENQUEUED' AND lease_until<=?))
                 """)) {
-            s.setObject(1, leaseUntil.atOffset(ZoneOffset.UTC)); s.setObject(2, intentId);
-            s.setObject(3, now.atOffset(ZoneOffset.UTC)); return s.executeUpdate() == 1;
+            s.setObject(1, leaseUntil.atOffset(ZoneOffset.UTC)); s.setString(2, owner); s.setObject(3, intentId);
+            s.setObject(4, now.atOffset(ZoneOffset.UTC)); return s.executeUpdate() == 1;
         }
     }
 
-    public boolean heartbeat(java.sql.Connection c, UUID intentId, Instant leaseUntil) throws SQLException {
-        try (var s = c.prepareStatement("UPDATE onmaru.journey_queue_intents SET lease_until=?,updated_at=now() WHERE id=? AND state='ENQUEUED'")) {
-            s.setObject(1, leaseUntil.atOffset(ZoneOffset.UTC)); s.setObject(2, intentId); return s.executeUpdate() == 1;
+    public boolean heartbeat(java.sql.Connection c, UUID intentId, String owner, Instant leaseUntil) throws SQLException {
+        try (var s = c.prepareStatement("UPDATE onmaru.journey_queue_intents SET lease_until=?,updated_at=now() WHERE id=? AND state='ENQUEUED' AND lease_owner=?")) {
+            s.setObject(1, leaseUntil.atOffset(ZoneOffset.UTC)); s.setObject(2, intentId); s.setString(3, owner); return s.executeUpdate() == 1;
         }
     }
 
-    public boolean consume(java.sql.Connection c, UUID intentId, UUID runId) throws SQLException {
-        try (var s = c.prepareStatement("UPDATE onmaru.journey_queue_intents SET state='CONSUMED',run_id=COALESCE(run_id,?),lease_until=NULL,updated_at=now() WHERE id=? AND state='ENQUEUED'")) {
-            s.setObject(1, runId); s.setObject(2, intentId); return s.executeUpdate() == 1;
+    public boolean consume(java.sql.Connection c, UUID intentId, UUID runId, String owner) throws SQLException {
+        try (var s = c.prepareStatement("UPDATE onmaru.journey_queue_intents SET state='CONSUMED',run_id=COALESCE(run_id,?),lease_until=NULL,lease_owner=NULL,updated_at=now() WHERE id=? AND state='ENQUEUED' AND lease_owner=?")) {
+            s.setObject(1, runId); s.setObject(2, intentId); s.setString(3, owner); return s.executeUpdate() == 1;
         }
     }
 
-    public boolean fail(java.sql.Connection c, UUID intentId) throws SQLException {
-        try (var s = c.prepareStatement("UPDATE onmaru.journey_queue_intents SET state='FAILED',lease_until=NULL,updated_at=now() WHERE id=? AND state='ENQUEUED'")) {
-            s.setObject(1, intentId); return s.executeUpdate() == 1;
+    public boolean fail(java.sql.Connection c, UUID intentId, String owner) throws SQLException {
+        try (var s = c.prepareStatement("UPDATE onmaru.journey_queue_intents SET state='FAILED',lease_until=NULL,lease_owner=NULL,updated_at=now() WHERE id=? AND state='ENQUEUED' AND lease_owner=?")) {
+            s.setObject(1, intentId); s.setString(2, owner); return s.executeUpdate() == 1;
         }
     }
 
