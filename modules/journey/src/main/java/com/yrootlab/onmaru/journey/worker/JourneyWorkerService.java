@@ -26,6 +26,7 @@ public final class JourneyWorkerService {
     private final JourneyWorkerTelemetry telemetry;
     private final JourneyRunEventSink eventSink;
     private final Clock clock;
+    private final CreditSettlementPort creditSettlement;
 
     public JourneyWorkerService(
             JourneyRunStore runStore,
@@ -35,7 +36,7 @@ public final class JourneyWorkerService {
             JourneyResultStore resultStore,
             JourneyWorkerTelemetry telemetry) {
         this(runStore, candidateProvider, aiProposalClient, baselinePlanner, resultStore, telemetry,
-                JourneyRunEventSink.noop(), Clock.systemUTC());
+                JourneyRunEventSink.noop(), Clock.systemUTC(), CreditSettlementPort.NOOP);
     }
 
     public JourneyWorkerService(
@@ -43,6 +44,14 @@ public final class JourneyWorkerService {
             AiProposalClient aiProposalClient, BaselinePlanner baselinePlanner,
             JourneyResultStore resultStore, JourneyWorkerTelemetry telemetry,
             JourneyRunEventSink eventSink, Clock clock) {
+        this(runStore, candidateProvider, aiProposalClient, baselinePlanner, resultStore, telemetry, eventSink, clock, CreditSettlementPort.NOOP);
+    }
+
+    public JourneyWorkerService(
+            JourneyRunStore runStore, JourneyCandidateProvider candidateProvider,
+            AiProposalClient aiProposalClient, BaselinePlanner baselinePlanner,
+            JourneyResultStore resultStore, JourneyWorkerTelemetry telemetry,
+            JourneyRunEventSink eventSink, Clock clock, CreditSettlementPort creditSettlement) {
         this.runStore = runStore;
         this.candidateProvider = candidateProvider;
         this.aiProposalClient = aiProposalClient;
@@ -51,6 +60,7 @@ public final class JourneyWorkerService {
         this.telemetry = telemetry;
         this.eventSink = eventSink;
         this.clock = clock;
+        this.creditSettlement = creditSettlement == null ? CreditSettlementPort.NOOP : creditSettlement;
     }
 
     public JourneyWorkerOutcome process(JourneyWorkerRequest request) {
@@ -125,6 +135,7 @@ public final class JourneyWorkerService {
                         degradedReason.name(),
                         retryAfterMs));
                 eventSink.terminal(request.runId(), "FAILED", null, degradedReason.name(), retryAfterMs);
+                creditSettlement.settle(request, null, false);
                 recordFailed(request, engine, degradedReason, retryAfterMs);
                 return JourneyWorkerOutcome.FAILED;
             }
@@ -166,6 +177,7 @@ public final class JourneyWorkerService {
                     degradedReason == null ? null : degradedReason.name(),
                     retryAfterMs));
             eventSink.terminal(request.runId(), "COMPLETED", plan.outcome(), null, retryAfterMs);
+            creditSettlement.settle(request, plan.outcome(), true);
             recordCompleted(request, engine, degradedReason);
             return engine == JourneyResultEngine.BASELINE
                     ? JourneyWorkerOutcome.COMPLETED_BASELINE
@@ -182,6 +194,7 @@ public final class JourneyWorkerService {
     }
 
     private JourneyWorkerOutcome cancelled(JourneyWorkerRequest request) {
+        creditSettlement.settle(request, null, false);
         telemetry.record(new WorkerTelemetryEvent(
                 "journey.worker.cancelled_or_expired",
                 Map.of("run.id", request.runId().toString())));
