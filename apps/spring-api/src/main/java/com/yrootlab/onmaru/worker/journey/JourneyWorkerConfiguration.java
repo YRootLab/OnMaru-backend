@@ -36,6 +36,8 @@ import com.yrootlab.onmaru.journey.worker.InMemoryJourneyCandidateProvider;
 import com.yrootlab.onmaru.persistence.catalog.journey.JdbcJourneyCandidateProvider;
 import com.yrootlab.onmaru.journey.worker.InMemoryJourneyWorkerQueue;
 import com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyWorkerQueue;
+import com.yrootlab.onmaru.journey.worker.JourneyIntentConsumer;
+import com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyIntentConsumer;
 import com.yrootlab.onmaru.journey.worker.JourneyCandidateProvider;
 import com.yrootlab.onmaru.journey.worker.JourneyResultStore;
 import com.yrootlab.onmaru.journey.worker.JourneyWorkerOutcome;
@@ -74,6 +76,13 @@ import java.util.Locale;
 class JourneyWorkerConfiguration {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JourneyWorkerConfiguration.class);
+
+    @Bean
+    @ConditionalOnBean(DataSource.class)
+    @ConditionalOnMissingBean(JourneyIntentConsumer.class)
+    JourneyIntentConsumer journeyIntentConsumer(DataSource dataSource, Clock clock) {
+        return new JdbcJourneyIntentConsumer(dataSource, clock);
+    }
     private static final String JOURNEY_AI_OPERATION = "journey.ai";
 
     /** Production queue: QUEUED rows in discovery_runs. Survives restarts and is shared by all instances. */

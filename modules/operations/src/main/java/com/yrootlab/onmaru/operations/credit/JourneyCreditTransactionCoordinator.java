@@ -1,6 +1,7 @@
 package com.yrootlab.onmaru.operations.credit;
 
 import java.util.UUID;
+import com.yrootlab.onmaru.operations.transaction.ConnectionScope;
 
 /**
  * Additive transaction boundary for admission + monthly credit + enqueue intent.
@@ -9,6 +10,12 @@ import java.util.UUID;
 public interface JourneyCreditTransactionCoordinator {
     AdmissionCreditReservation reserveAndLink(String memberId, String requestId, String idempotencyKey,
                                                UUID admissionReservationId);
+
+    /** Shared-connection seam; caller owns transaction begin/commit/rollback. */
+    default AdmissionCreditReservation reserveAndLink(ConnectionScope scope, String memberId, String requestId,
+                                                       String idempotencyKey, UUID admissionReservationId) {
+        throw new UnsupportedOperationException("shared connection coordinator not configured");
+    }
 
     void release(AdmissionCreditReservation reservation);
 
