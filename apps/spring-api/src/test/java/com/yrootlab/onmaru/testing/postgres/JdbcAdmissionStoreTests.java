@@ -132,8 +132,8 @@ class JdbcAdmissionStoreTests {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
-        "COMPLETED, INITIAL_BOARD, false", "COMPLETED, CLARIFICATION_REQUIRED, true",
-        "COMPLETED, NO_RESULTS, true", "FAILED, , true", "CANCELLED, , true"})
+        "COMPLETED, INITIAL_BOARD, false", "COMPLETED, CLARIFICATION_REQUIRED, false",
+        "COMPLETED, NO_RESULTS, false", "FAILED, , true", "CANCELLED, , true"})
     void replaysMissedTerminalNotificationAndKeepsSettlementDiagnostic(String status, String outcome, boolean refund) throws Exception {
         var run = java.util.UUID.randomUUID();
         var member = java.util.UUID.randomUUID();
