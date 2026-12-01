@@ -11,7 +11,8 @@ public record GroundingDetails(Map<String,Place> places,List<Claim> summaryClaim
     public enum Tier { A,B,C }
     public GroundingDetails {
         places=places==null?Map.of():Map.copyOf(places);summaryClaims=summaryClaims==null?List.of():List.copyOf(summaryClaims);
-        verificationScope=VerificationScope.STRUCTURAL_ONLY;unverifiedConditionsStatus=ConditionStatus.NOT_REPORTED;
+        verificationScope=VerificationScope.STRUCTURAL_ONLY;
+        unverifiedConditionsStatus=unverifiedConditionsStatus==null?ConditionStatus.NOT_REPORTED:unverifiedConditionsStatus;
         unverifiedConditions=unverifiedConditions==null?List.of():List.copyOf(unverifiedConditions);
         if(places.size()>5 || summaryClaims.size()>12 || unverifiedConditions.size()>20)throw new IllegalArgumentException("invalid grounding metadata");
         if(unverifiedConditions.stream().anyMatch(v->v==null||v.isBlank()||v.length()>200))throw new IllegalArgumentException("invalid condition");

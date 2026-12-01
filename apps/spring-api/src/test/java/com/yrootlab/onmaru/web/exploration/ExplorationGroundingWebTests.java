@@ -49,4 +49,12 @@ class ExplorationGroundingWebTests {
         when(explorations.listTurns(eq(member),eq(id),eq(20),isNull())).thenReturn(new ExplorationTurnPage(List.of(new ExplorationTurn(turn.turnId(),turn.query(),turn.createdAt(),turn.runId(),legacyResponse,turn.orderedRefs(),turn.placeReasons(),null)),null,false));
         mvc.perform(get("/api/v1/explorations/"+id+"/turns")).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].response.grounding.places['p-895'].claims[0].tier").value(org.hamcrest.Matchers.nullValue()));
     }
+
+    @Test void reportedEmptyConditionsRemainReportedInTurnResponse() {
+        var grounding = new GroundingDetails(Map.of(), List.of(), null,
+                GroundingDetails.ConditionStatus.REPORTED, List.of());
+        var response = new TurnResponse("COMPLETED", "PROPOSAL", "summary", null, null, null, null, grounding);
+        assertThat(response.grounding().unverifiedConditionsStatus()).isEqualTo(GroundingDetails.ConditionStatus.REPORTED);
+        assertThat(response.grounding().unverifiedConditions()).isEmpty();
+    }
 }
