@@ -723,7 +723,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
                 }
             }
             String summaryText = nullableText(root.get("summaryText"));
-            return new PersistedExplorationBoard(engine, degradedReason, outcome, orderedRefs, placeReasons, summaryText);
+            return new PersistedExplorationBoard(engine, degradedReason, outcome, orderedRefs, placeReasons, summaryText,parseGrounding(root.get("grounding")));
         } catch (JsonProcessingException ignored) {
             return null;
         }
@@ -886,7 +886,11 @@ public final class JdbcExplorationStore implements ExplorationStore {
             String runClarification) {
         if (json != null && !json.isBlank()) {
             try {
-                return objectMapper.readValue(json, TurnResponse.class);
+                var root=objectMapper.readTree(json);
+                var grounding=parseGrounding(root.get("grounding"));
+                if(root instanceof com.fasterxml.jackson.databind.node.ObjectNode object)object.remove("grounding");
+                var response=objectMapper.treeToValue(root,TurnResponse.class);
+                return new TurnResponse(response.status(),response.outcome(),response.summary(),response.board(),response.proposal(),response.clarification(),response.error(),grounding);
             } catch (JsonProcessingException ignored) {
             }
         }
@@ -910,6 +914,12 @@ public final class JdbcExplorationStore implements ExplorationStore {
             return TurnResponse.cancelled();
         }
         return TurnResponse.pending();
+    }
+
+    private com.yrootlab.onmaru.journey.exploration.GroundingDetails parseGrounding(JsonNode value) {
+        if(value==null||value.isNull())return com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported();
+        try{return objectMapper.treeToValue(value,com.yrootlab.onmaru.journey.exploration.GroundingDetails.class);}
+        catch(JsonProcessingException|IllegalArgumentException invalidMetadata){return com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported();}
     }
 
     private static String encodeCursor(Instant instant) {

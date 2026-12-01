@@ -47,8 +47,18 @@ public final class AiPlanWireCodec {
                 com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("wire_validation");
                 root.putNull("stepSummary");root.putNull("failureCode");
             }
+            if(type==ExecutionResult.class)validateReportedTiers(root);
             return mapper.treeToValue(root,type);
         } catch (Exception e) { throw invalid(); }
+    }
+
+    private void validateReportedTiers(JsonNode root) {
+        for(var item:root.path("evidence").path("evidence"))validateTier(item);
+        for(var place:root.path("proposal").path("places"))for(var claim:place.path("reasonClaims"))validateTier(claim);
+        for(var claim:root.path("proposal").path("summaryClaims"))validateTier(claim);
+    }
+    private void validateTier(JsonNode node) {
+        if(node.has("tier") && (!node.get("tier").isTextual() || !java.util.Set.of("A","B","C").contains(node.get("tier").textValue())))throw invalid();
     }
 
     public byte[] write(Object value) {

@@ -745,6 +745,7 @@ components:
       additionalProperties: false
       required: [title, querySummary, regionRef, candidates, legs, resources, relations, evidence]
       properties:
+        grounding: { $ref: '#/components/schemas/GroundingDetails' }
         title: { type: string, minLength: 1, maxLength: 100 }
         querySummary: { type: string, minLength: 1, maxLength: 500 }
         regionRef: { $ref: '#/components/schemas/RegionRef' }
@@ -855,6 +856,7 @@ components:
         runId: { type: [string, 'null'], format: uuid }
         response: { $ref: '#/components/schemas/TurnResponse' }
         orderedRefs: { type: array, items: { type: string }, uniqueItems: true, description: '이 턴이 추천한 공개 장소 id 목록. 응답 response.board가 비어 있으면 서버가 이 목록으로 카드를 채운다. 선택 필드.' }
+        placeReasons: { type: object, additionalProperties: { type: string, maxLength: 12000 }, description: '기존 serializer의 검증된 턴별 이유 map. 선택 필드이며 HTML이 아닌 text로 렌더링한다.' }
         degradedReason: { type: [string, 'null'], enum: [NO_CANDIDATES, NO_RELEVANT_CANDIDATES, null], description: '추천 장소가 없을 때의 사유. 검색 후보 0건은 NO_CANDIDATES, 후보는 있었으나 선정 0건은 NO_RELEVANT_CANDIDATES. 추천이 있으면 null.' }
     TurnResponse:
       type: object
@@ -880,6 +882,13 @@ components:
             outcome: { const: PROPOSAL }
             board: { type: 'null' }
             proposal: { $ref: '#/components/schemas/JourneyProposal' }
+            clarification: { type: 'null' }
+            error: { type: 'null' }
+        - properties:
+            status: { const: COMPLETED }
+            outcome: { const: PROPOSAL }
+            board: { $ref: '#/components/schemas/JourneyBoard' }
+            proposal: { type: 'null' }
             clarification: { type: 'null' }
             error: { type: 'null' }
         - properties:
@@ -913,11 +922,14 @@ components:
             clarification: { type: 'null' }
             error: { type: 'null' }
       description: >-
-        Immutable sanitized result captured for this turn. PENDING has all result members null;
+        Immutable sanitized result captured for this turn. PENDING has the original result payload members null;
         COMPLETED has a non-null outcome and optional matching board/proposal/clarification;
         FAILED has only error non-null; CANCELLED has no result payload.
+        PROPOSAL explicitly permits the original board=null/proposal-object variant OR the existing
+        hydrated transcript board-object/proposal=null variant; both-object and both-null remain invalid.
       required: [status, outcome, summary, board, proposal, clarification, error]
       properties:
+        grounding: { $ref: '#/components/schemas/GroundingDetails' }
         status: { type: string, enum: [PENDING, COMPLETED, FAILED, CANCELLED] }
         outcome: { type: [string, 'null'], enum: [INITIAL_BOARD, PROPOSAL, CLARIFICATION_REQUIRED, NO_RESULTS, null] }
         summary: { type: [string, 'null'], maxLength: 500, description: Plain text grounded summary; render as text, never as HTML. }
@@ -925,6 +937,53 @@ components:
         proposal: { anyOf: [ { $ref: '#/components/schemas/JourneyProposal' }, { type: 'null' } ] }
         clarification: { anyOf: [ { $ref: '#/components/schemas/RunClarification' }, { type: 'null' } ] }
         error: { anyOf: [ { $ref: '#/components/schemas/RunError' }, { type: 'null' } ] }
+    GroundingDetails:
+      type: object
+      additionalProperties: false
+      required: [places, summaryClaims, verificationScope, unverifiedConditionsStatus, unverifiedConditions]
+      description: >-
+        Optional additive attribution; old responses may omit it. Tiers are AI-reported and BE reference-structure
+        checked only, not independent semantic/source certification. Legacy absent tier is null, never inferred C.
+        NOT_REPORTED with [] means no condition report; it does NOT mean a confirmed empty list or all constraints satisfied.
+        Current AI contract does not report actual conditions, so REPORTED is never emitted (AI follow-up #165).
+      properties:
+        places:
+          type: object
+          maxProperties: 5
+          propertyNames: { pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+          additionalProperties: { $ref: '#/components/schemas/PlaceGrounding' }
+        summaryClaims: { type: array, maxItems: 12, items: { $ref: '#/components/schemas/GroundingClaim' } }
+        verificationScope: { const: STRUCTURAL_ONLY }
+        unverifiedConditionsStatus: { const: NOT_REPORTED }
+        unverifiedConditions: { type: array, maxItems: 0, items: { type: string } }
+    PlaceGrounding:
+      type: object
+      additionalProperties: false
+      required: [claims]
+      properties:
+        claims: { type: array, minItems: 1, maxItems: 12, items: { $ref: '#/components/schemas/GroundingClaim' } }
+    GroundingClaim:
+      type: object
+      additionalProperties: false
+      required: [claimId, kind, text, tier, reportedSources]
+      description: Total at most24 claims/6000 text characters. Explicit claim tier cannot exceed ANY referenced tier (A<B<C); unknown support cannot promote a claim.
+      properties:
+        claimId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        kind: { type: string, minLength: 1, maxLength: 64, description: 'Tiered claims use FACT/INTERPRETATION/PREFERENCE/CONNECTOR; legacy kinds remain unchanged with null tier.' }
+        text: { type: string, minLength: 1, maxLength: 1000, description: Render as text only. }
+        tier: { type: [string, 'null'], enum: [A, B, C, null] }
+        reportedSources: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/ReportedGroundingSource' } }
+    ReportedGroundingSource:
+      type: object
+      additionalProperties: false
+      required: [evidenceId, placeId, sourceId, sourceRevision, tier]
+      description: AI-reported source identifiers, not a guessed URL or independent source authenticity proof.
+      properties:
+        evidenceId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        placeId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        sourceId: { type: [string, 'null'], pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        sourceRevision: { type: [string, 'null'], pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        tier: { type: [string, 'null'], enum: [A, B, C, null] }
     RunError:
       type: object
       additionalProperties: false

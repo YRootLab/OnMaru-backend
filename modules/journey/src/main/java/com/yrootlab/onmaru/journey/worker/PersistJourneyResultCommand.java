@@ -14,7 +14,11 @@ public record PersistJourneyResultCommand(
         String outcome,
         Map<String, String> placeReasons,
         String summaryText,
-        String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
+        String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics,
+        com.yrootlab.onmaru.journey.exploration.GroundingDetails grounding) {
+    public PersistJourneyResultCommand(UUID runId,UUID explorationId,int baseVersion,JourneyResultEngine engine,WorkerDegradedReason degradedReason,List<String> refs,String outcome,Map<String,String> reasons,String summary,String resultReason,com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
+        this(runId,explorationId,baseVersion,engine,degradedReason,refs,outcome,reasons,summary,resultReason,diagnostics,com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported());
+    }
     public PersistJourneyResultCommand(UUID runId,UUID explorationId,int baseVersion,JourneyResultEngine engine,
             WorkerDegradedReason degradedReason,List<String> orderedRefs,String outcome,Map<String,String> placeReasons,
             String summaryText,String resultReason) {
@@ -23,6 +27,7 @@ public record PersistJourneyResultCommand(
 
 
     public PersistJourneyResultCommand {
+        grounding=grounding==null?com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported():grounding;
         orderedRefs = List.copyOf(orderedRefs);
         placeReasons = placeReasons == null ? Map.of() : Map.copyOf(placeReasons);
     }
