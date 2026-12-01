@@ -572,6 +572,24 @@
       "checksum": "journey-diagnostic-operations-v064-20261201",
       "sha256": "8ed4053e0ef36c9bfa8b6c5e22b3b14d30ca9b26f389c380050071804a03dc89",
       "description": "운영자 진단 집계 및 개인정보 없는 로컬 알림 outbox"
+    },
+    {
+      "version": "065",
+      "reservedFor": "MONTHLY_AI_CREDIT_LEDGER",
+      "issueNumber": 897,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V065__897_monthly_ai_credit_ledger.sql",
+      "checksum": "monthly-ai-credit-ledger-v065-20261201",
+      "sha256": "933764b3d6cfd2a54300c1ab8ff47cf1afd83730fc6fe77fc8e4cbc801ab78c3",
+      "description": "월 20회 KST 크레딧 원장 및 멱등 예약"
+    },
+    {
+      "version": "066",
+      "reservedFor": "ADMISSION_MONTHLY_LEDGER_MAPPING",
+      "issueNumber": 897,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V066__897_admission_monthly_mapping.sql",
+      "checksum": "admission-monthly-ledger-mapping-v066-20261201",
+      "sha256": "f69d9a8a3e0be488b878d754f648bc872f5aa858846172940cffa8b1f78c9f5c",
+      "description": "기존 AI 예약과 월간 원장 단일 매핑"
     }
   ]
 }
