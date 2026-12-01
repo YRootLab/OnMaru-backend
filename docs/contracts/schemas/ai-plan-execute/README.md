@@ -29,6 +29,12 @@ Schema는 shape를, `DefaultPlanAuthorityGate`는 run/version/hash/filter author
 
 진단 전용 metadata가 이 제한을 위반하면 두 진단 필드만 버리고 고정 stage 로그를 남긴다. 본래 plan/execute JSON·크기·중복키·권한/hash/버전 검증은 유지하며 이 fail-open에 포함하지 않는다. 원문 fallback 또는 임의 metadata 저장은 하지 않는다.
 
+## #898 계획 v2 단계 권한 경계
+
+BE는 `PlanProposal.steps[]`를 선택적으로 읽고 `ONMARU_ENABLE_PLAN_V2`가 `true`일 때만 실행 권한 검증을 수행한다. 기본값은 `false`이며, 비활성화 상태에서는 v1 계획과 `steps: null`만 허용한다. 활성화 시 단계는 최대 4개, 도구는 `resolve_place`·`search_places`·`similar_places`·`nearby`·`get_place_facts` 중 하나여야 하고, `step-N` 식별자·선행 단계·원 요청과 동일한 `filterHash`·1..50 후보 상한을 검증한다. `planHash`와 `versions` 검증은 기존 authority gate를 그대로 사용한다.
+
+이 구현은 단계 도구를 실행하지 않고 AI #133/PR149의 wire 계약에 대한 BE 권한 경계만 제공한다. #895 grounding 메타데이터와는 별도 패키지·변경 집합이다.
+
 ## #895 근거 등급 계약
 
 `EvidenceSet.schema.json`과 `ValidatedProposal.schema.json`은 AI develop commit [`047d83be3ce7b2eb1f8f5e7056ecdee8c70e832d`](https://github.com/YRootLab/onmaru-ai-engine/tree/047d83be3ce7b2eb1f8f5e7056ecdee8c70e832d/src/onmaru_ai/contracts/schemas)에서 고정했다. tier 도입은 [AI#128 / PR143](https://github.com/YRootLab/onmaru-ai-engine/pull/143), merge `b380fea569c57ae7683a5c882d7b6ae8cebb22d8`다. 등급 산정/verified fact의 exact text·kind·support_type 정책은 AI generation validator의 책임이다. BE는 기존 run/hash/version/filter/public eligibility/근거 allowlist와 명시 tier의 참조별 상한(A<B<C)을 검사하며, 출처 본문/의미의 진위를 독립 인증하지 않는다.

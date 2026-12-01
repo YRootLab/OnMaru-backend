@@ -101,6 +101,63 @@ class PlanAuthorityGateTests {
     }
 
     @Test
+    void keepsV1CompatibleAndValidatesV2StepsOnlyWhenExplicitlyEnabled() throws Exception {
+        var fixture = fixture("sql_only");
+        var request = codec.readSafeQuery(mapper.writeValueAsBytes(fixture.path("context").get("request")));
+        var v1 = codec.readPlan(mapper.writeValueAsBytes(fixture.get("payload")));
+        assertThat(v1.steps()).isNull();
+        assertThat(gate.approve(request, v1, request.versions()).plan()).isEqualTo(v1);
+
+        ObjectNode candidate = (ObjectNode) fixture.get("payload").deepCopy();
+        var steps = candidate.putArray("steps");
+        var step = steps.addObject().put("stepId", "step-1").put("tool", "search_places")
+                .put("filterHash", request.authorityBounds().filters().filterHash()).put("maxCandidates", 30);
+        step.set("arguments", mapper.createObjectNode());
+        step.set("dependsOn", mapper.createArrayNode());
+        var previous = System.getProperty("ONMARU_ENABLE_PLAN_V2");
+        try {
+            System.setProperty("ONMARU_ENABLE_PLAN_V2", "true");
+            var unsigned = codec.readPlan(mapper.writeValueAsBytes(candidate));
+            candidate.put("planHash", codec.planHash(unsigned));
+            System.setProperty("ONMARU_ENABLE_PLAN_V2", "false");
+            assertThatThrownBy(() -> codec.readPlan(mapper.writeValueAsBytes(candidate)))
+                    .isInstanceOf(AiProposalException.class);
+            System.setProperty("ONMARU_ENABLE_PLAN_V2", "true");
+            var enabled = codec.readPlan(mapper.writeValueAsBytes(candidate));
+            assertThat(gate.approve(request, enabled, request.versions()).plan().steps()).hasSize(1);
+
+            ObjectNode badTool = candidate.deepCopy();
+            ((ObjectNode) badTool.path("steps").get(0)).put("tool", "delete_places");
+            assertThatThrownBy(() -> gate.approve(request, rehashed(badTool), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            for (String field : List.of("filterHash")) {
+                var missingHash = candidate.deepCopy();
+                ((ObjectNode) missingHash.path("steps").get(0)).remove(field);
+                assertThatThrownBy(() -> gate.approve(request, rehashed(missingHash), request.versions()))
+                        .isInstanceOf(AiProposalException.class);
+            }
+            var nullHash = candidate.deepCopy();
+            ((ObjectNode) nullHash.path("steps").get(0)).putNull("filterHash");
+            assertThatThrownBy(() -> gate.approve(request, rehashed(nullHash), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var mismatchedHash = candidate.deepCopy();
+            ((ObjectNode) mismatchedHash.path("steps").get(0)).put("filterHash", "sha256:" + "f".repeat(64));
+            assertThatThrownBy(() -> gate.approve(request, rehashed(mismatchedHash), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var malformedHash = candidate.deepCopy();
+            ((ObjectNode) malformedHash.path("steps").get(0)).put("filterHash", "not-a-digest");
+            assertThatThrownBy(() -> gate.approve(request, rehashed(malformedHash), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            ObjectNode tooMany = candidate.deepCopy();
+            for (int i = 2; i <= 5; i++) tooMany.withArray("steps").addObject().put("stepId", "step-" + i).put("tool", "search_places");
+            assertThatThrownBy(() -> gate.approve(request, rehashed(tooMany), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+        } finally {
+            if (previous == null) System.clearProperty("ONMARU_ENABLE_PLAN_V2"); else System.setProperty("ONMARU_ENABLE_PLAN_V2", previous);
+        }
+    }
+
+    @Test
     void approvesPinnedRecommendationWithUnboundedNullPlaceIdsAndAllFiveRoutes() throws Exception {
         var fixture = fixture("hybrid");
         var baseRequest = (ObjectNode) fixture.path("context").get("request").deepCopy();

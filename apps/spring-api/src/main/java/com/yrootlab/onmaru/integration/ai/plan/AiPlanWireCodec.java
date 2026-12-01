@@ -30,9 +30,10 @@ public final class AiPlanWireCodec {
         try {
             if (body.length > 262_144) throw invalid();
             var root = (ObjectNode) mapper.readTree(body);
-            if (root.has("steps")) {
-                if (!root.get("steps").isNull()) throw invalid(); // plan v2 remains out of scope (#898).
-                root.remove("steps");
+            if (type == PlanProposal.class) {
+                if (!root.has("steps")) root.putNull("steps");
+                if (!root.get("steps").isNull() && !planV2Enabled()) validatePlanV2Disabled();
+                if (!root.get("steps").isNull()) normalizePlanSteps(root.get("steps"));
             }
             if (!root.has("stepSummary")) root.putNull("stepSummary");
             if (!root.has("failureCode")) root.putNull("failureCode");
@@ -50,6 +51,23 @@ public final class AiPlanWireCodec {
             if(type==ExecutionResult.class)validateReportedTiers(root);
             return mapper.treeToValue(root,type);
         } catch (Exception e) { throw invalid(); }
+    }
+
+    static boolean planV2Enabled() {
+        return Boolean.parseBoolean(System.getProperty("ONMARU_ENABLE_PLAN_V2",
+                System.getenv().getOrDefault("ONMARU_ENABLE_PLAN_V2", "false")));
+    }
+    private static void validatePlanV2Disabled() { throw invalid(); }
+    private static void normalizePlanSteps(JsonNode steps) {
+        if (!steps.isArray()) throw invalid();
+        for (JsonNode item : steps) {
+            if (!item.isObject()) throw invalid();
+            ObjectNode step = (ObjectNode) item;
+            if (!step.has("arguments")) step.set("arguments", JsonNodeFactory.instance.objectNode());
+            if (!step.has("filterHash")) step.putNull("filterHash");
+            if (!step.has("dependsOn")) step.set("dependsOn", JsonNodeFactory.instance.arrayNode());
+            if (!step.has("maxCandidates")) step.put("maxCandidates", 30);
+        }
     }
 
     private void validateReportedTiers(JsonNode root) {
@@ -76,6 +94,7 @@ public final class AiPlanWireCodec {
     public String planHash(PlanProposal plan) {
         ObjectNode root = mapper.valueToTree(plan);
         root.remove("planHash"); root.remove("semanticQuery");
+        if (plan.steps() == null) root.remove("steps");
         root.remove("stepSummary"); root.remove("failureCode");
         if (plan.semanticQuery() == null) root.putNull("semanticQueryHash");
         else root.put("semanticQueryHash", digest(plan.semanticQuery().getBytes(StandardCharsets.UTF_8)));
