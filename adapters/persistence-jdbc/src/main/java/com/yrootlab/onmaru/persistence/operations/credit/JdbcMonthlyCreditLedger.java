@@ -37,5 +37,10 @@ public final class JdbcMonthlyCreditLedger implements MonthlyCreditLedger {
     @Override public Balance balance(String memberId){var p=MonthlyCreditLedger.period(clock);try(var c=dataSource.getConnection()){return new Balance(memberId,p,remaining(c,memberId,p),p.plusMonths(1));}catch(SQLException e){throw new IllegalStateException("credit balance failure",e);}}
     private int remaining(java.sql.Connection c,String m,LocalDate p)throws SQLException{ensurePeriod(c,m,p);try(var q=c.prepareStatement("SELECT charged_count FROM onmaru.journey_ai_credit_period WHERE member_id=? AND period=?")){q.setString(1,m);q.setObject(2,p);try(var r=q.executeQuery()){r.next();return Math.max(0,MONTHLY_LIMIT-r.getInt(1));}}}
     private void ensurePeriod(java.sql.Connection c,String m,LocalDate p)throws SQLException{try(var q=c.prepareStatement("INSERT INTO onmaru.journey_ai_credit_period(member_id,period,charged_count,reserved_count) VALUES(?,?,0,0) ON CONFLICT DO NOTHING")){q.setString(1,m);q.setObject(2,p);q.executeUpdate();}}
+    @Override public Settlement settleByRequest(String memberId, String requestId, boolean assistantResponseReturned) {
+        try (var c=dataSource.getConnection(); var q=c.prepareStatement("SELECT id FROM onmaru.journey_ai_credit_ledger WHERE member_id=? AND request_id=? ORDER BY created_at DESC LIMIT 1")) {
+            q.setString(1,memberId); q.setString(2,requestId); try(var r=q.executeQuery()){ if(!r.next()) throw new IllegalArgumentException("unknown credit request"); return settle(r.getObject(1,UUID.class),assistantResponseReturned); }
+        } catch(SQLException e){ throw new IllegalStateException("credit request lookup failure",e); }
+    }
     public static final class CreditLimitExceededException extends RuntimeException {}
 }

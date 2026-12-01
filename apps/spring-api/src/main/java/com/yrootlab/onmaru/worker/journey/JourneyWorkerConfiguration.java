@@ -28,6 +28,9 @@ import com.yrootlab.onmaru.scheduling.run.JourneyRunSweeper;
 import com.yrootlab.onmaru.journey.worker.AiProposalClient;
 import com.yrootlab.onmaru.journey.worker.BaselinePlanner;
 import com.yrootlab.onmaru.journey.worker.DefaultBaselinePlanner;
+import com.yrootlab.onmaru.journey.worker.CreditSettlementPort;
+import com.yrootlab.onmaru.operations.credit.MonthlyCreditLedger;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import com.yrootlab.onmaru.journey.worker.FallbackJourneyCandidateProvider;
 import com.yrootlab.onmaru.journey.worker.InMemoryJourneyCandidateProvider;
 import com.yrootlab.onmaru.persistence.catalog.journey.JdbcJourneyCandidateProvider;
@@ -109,6 +112,12 @@ class JourneyWorkerConfiguration {
     @ConditionalOnBean(DataSource.class)
     JourneyResultStore journeyResultStore(DataSource dataSource, Clock clock) {
         return new JdbcJourneyResultStore(dataSource, clock);
+    }
+
+    @Bean
+    @ConditionalOnBean(MonthlyCreditLedger.class)
+    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger) {
+        return new JdbcCreditSettlementPort(ledger);
     }
 
     @Bean

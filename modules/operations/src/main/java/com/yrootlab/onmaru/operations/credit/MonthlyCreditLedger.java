@@ -19,6 +19,11 @@ public interface MonthlyCreditLedger {
 
     Settlement settle(UUID reservationId, boolean assistantResponseReturned);
 
+    /** Idempotent lookup used by async workers; implementations must preserve request-key uniqueness. */
+    default Settlement settleByRequest(String memberId, String requestId, boolean assistantResponseReturned) {
+        throw new UnsupportedOperationException("request settlement lookup is not configured");
+    }
+
     Balance balance(String memberId);
 
     record Reservation(UUID id, String memberId, LocalDate period, int remainingMonthlyCredits, boolean reused) {
