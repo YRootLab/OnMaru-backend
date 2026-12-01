@@ -10,13 +10,17 @@ public record JourneyWorkerPlan(
         Map<String, String> placeReasons,
         String summaryText,
         ExplorationClarification clarification,
-        String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
+        String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics,
+        com.yrootlab.onmaru.journey.exploration.GroundingDetails grounding) {
+    public JourneyWorkerPlan(List<String> refs,String outcome,Map<String,String> reasons,String summary,ExplorationClarification clarification,String resultReason,com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
+        this(refs,outcome,reasons,summary,clarification,resultReason,diagnostics,com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported());
+    }
     public JourneyWorkerPlan(List<String> orderedRefs, String outcome, Map<String,String> placeReasons,
             String summaryText, ExplorationClarification clarification, String resultReason) {
         this(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,null);
     }
     public JourneyWorkerPlan withDiagnostics(com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData data) {
-        return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,data);
+        return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,data,grounding);
     }
 
 
@@ -29,7 +33,10 @@ public record JourneyWorkerPlan(
         this(orderedRefs, outcome, placeReasons, summaryText, clarification, null);
     }
 
+    public JourneyWorkerPlan withGrounding(com.yrootlab.onmaru.journey.exploration.GroundingDetails value) {return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,diagnostics,value);}
+
     public JourneyWorkerPlan {
+        grounding=grounding==null?com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported():grounding;
         orderedRefs = List.copyOf(orderedRefs);
         placeReasons = placeReasons == null ? Map.of() : Map.copyOf(placeReasons);
     }

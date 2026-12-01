@@ -12,6 +12,7 @@ import java.util.StringJoiner;
 
 public final class JdbcJourneyResultStore implements JourneyResultStore {
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON=new com.fasterxml.jackson.databind.ObjectMapper();
     private final DataSource dataSource;
     private final Clock clock;
 
@@ -127,7 +128,7 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
         return "{\"status\":\"COMPLETED\""
                 + ",\"outcome\":\"" + jsonEscape(command.outcome()) + "\""
                 + ",\"summary\":" + summary
-                + ",\"board\":null,\"proposal\":null,\"clarification\":null,\"error\":null}";
+                + ",\"board\":null,\"proposal\":null,\"clarification\":null,\"error\":null,\"grounding\":" + groundingJson(command) + "}";
     }
 
     private PersistJourneyResultResult classifyDiscard(
@@ -164,8 +165,14 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
         if (command.summaryText() != null && !command.summaryText().isBlank()) {
             json.append(",\"summaryText\":\"").append(jsonEscape(command.summaryText())).append('"');
         }
+        json.append(",\"grounding\":").append(groundingJson(command));
         json.append('}');
         return json.toString();
+    }
+
+    private String groundingJson(PersistJourneyResultCommand command) {
+        try{return JSON.writeValueAsString(command.grounding());}
+        catch(com.fasterxml.jackson.core.JsonProcessingException invalidMetadata){throw new IllegalArgumentException("invalid grounding metadata");}
     }
 
     private String placeReasonsJson(java.util.Map<String, String> placeReasons) {

@@ -28,3 +28,11 @@ Schema는 shape를, `DefaultPlanAuthorityGate`는 run/version/hash/filter author
 단계 요약은 개인정보 없는 코드/boolean/카운트/지연 projection만 저장한다. 알 수 없는 코드·slot·카운터 키는 `OTHER`로 정규화하며 AI versions 하위의 임의 문자열은 버리고 BE가 확인한 버전을 사용한다. 카운터/지연은 32개 이하, 슬롯은 32개 이하, 카운트는 0–1,000,000, 지연은 finite 0–300,000ms로 제한한다. 이는 권한 검증을 완화하지 않으며 진단 JSON을 공개 응답으로 노출하지 않는다.
 
 진단 전용 metadata가 이 제한을 위반하면 두 진단 필드만 버리고 고정 stage 로그를 남긴다. 본래 plan/execute JSON·크기·중복키·권한/hash/버전 검증은 유지하며 이 fail-open에 포함하지 않는다. 원문 fallback 또는 임의 metadata 저장은 하지 않는다.
+
+## #895 근거 등급 계약
+
+`EvidenceSet.schema.json`과 `ValidatedProposal.schema.json`은 AI develop commit [`047d83be3ce7b2eb1f8f5e7056ecdee8c70e832d`](https://github.com/YRootLab/onmaru-ai-engine/tree/047d83be3ce7b2eb1f8f5e7056ecdee8c70e832d/src/onmaru_ai/contracts/schemas)에서 고정했다. tier 도입은 [AI#128 / PR143](https://github.com/YRootLab/onmaru-ai-engine/pull/143), merge `b380fea569c57ae7683a5c882d7b6ae8cebb22d8`다. 등급 산정/verified fact의 exact text·kind·support_type 정책은 AI generation validator의 책임이다. BE는 기존 run/hash/version/filter/public eligibility/근거 allowlist와 명시 tier의 참조별 상한(A<B<C)을 검사하며, 출처 본문/의미의 진위를 독립 인증하지 않는다.
+
+AI schema의 optional tier에는 default C annotation이 있지만 BE는 transported legacy payload의 **누락 tier를 C로 보충하지 않는다**. 누락은 nullable metadata로 보존하고, 명시 tier가 있으면 enum과 각 참조의 명시 지원 상한을 검사한다. 복수 참조는 가장 약한 명시 등급보다 승격할 수 없다. 명시 claim tier와 누락 evidence tier의 혼합은 승격 근거가 없어 거부하며, 둘 다 없는 legacy는 기존 이유/출력을 유지한다. source/claim A에서는 FACT만 허용하지만 내부 CANONICAL_VALUE/support_type이 wire에 없으므로 이것이 위치·분류 의미 독립검증은 아니다. B의 역사/관계 배제도 wire의 claim kind만으로 독립 판정하지 않는다. 문자열 semantic heuristic을 넣지 않는다.
+
+publication metadata는 `verificationScope=STRUCTURAL_ONLY`, `reportedSources` 명칭을 사용한다. `unverifiedConditionsStatus=NOT_REPORTED` + `[]`는 보고 부재이며 확인된 빈목록/모든 조건 충족이 아니다. 현재 AI wire에 목록이 없어 REPORTED는 발행하지 않는다. 실제 조건 보고/support type/provenance 증명은 [AI#165](https://github.com/YRootLab/onmaru-ai-engine/issues/165) 후속이며 BE#895 AC3 완료로 간주하지 않는다.

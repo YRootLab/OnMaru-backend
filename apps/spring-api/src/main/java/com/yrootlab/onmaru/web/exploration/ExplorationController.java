@@ -209,16 +209,15 @@ public final class ExplorationController {
     private com.yrootlab.onmaru.journey.exploration.ExplorationTurn hydrateTurnBoard(
             com.yrootlab.onmaru.journey.exploration.ExplorationTurn turn) {
         var response = turn.response();
-        if (response == null || response.board() != null || turn.orderedRefs().isEmpty()) {
+        if (response == null || turn.orderedRefs().isEmpty() || response.board()!=null && response.grounding().places().isEmpty() && response.grounding().summaryClaims().isEmpty()) {
             return turn;
         }
-        var board = snapshotHydrator.boardForTurnRefs(turn.orderedRefs(), turn.placeReasons());
-        if (board == null) {
-            return turn;
-        }
+        var board = snapshotHydrator.boardForTurnRefs(turn.orderedRefs(), turn.placeReasons(),response.grounding());
+        var grounding=board==null?response.grounding().visibleTo(java.util.Set.of()):
+                (com.yrootlab.onmaru.journey.exploration.GroundingDetails)board.get("grounding");
         var filled = new com.yrootlab.onmaru.journey.exploration.TurnResponse(
-                response.status(), response.outcome(), response.summary(), board,
-                response.proposal(), response.clarification(), response.error());
+                response.status(), response.outcome(), response.summary(), response.board()!=null?response.board():board,
+                response.proposal(), response.clarification(), response.error(),grounding);
         return new com.yrootlab.onmaru.journey.exploration.ExplorationTurn(
                 turn.turnId(), turn.query(), turn.createdAt(), turn.runId(), filled,
                 turn.orderedRefs(), turn.placeReasons(), turn.degradedReason());

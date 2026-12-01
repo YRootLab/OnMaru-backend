@@ -141,7 +141,7 @@ public final class JourneyWorkerService {
                         plan.outcome(),
                         plan.placeReasons(),
                         plan.summaryText(),
-                        plan.resultReason(), plan.diagnostics()));
+                        plan.resultReason(), plan.diagnostics(),plan.grounding()));
                 if (persistResult != PersistJourneyResultResult.PERSISTED) {
                     recordLateDiscard(request, persistResult);
                     return JourneyWorkerOutcome.DISCARDED_LATE_RESULT;

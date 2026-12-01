@@ -34,6 +34,24 @@ class ExplorationSnapshotHydratorTests {
         hydrator = new ExplorationSnapshotHydrator(new PlaceDetailQueryService(placeDetailStore, (memberId, placeId) -> false));
     }
 
+    @Test void groundingStaysReportedOnlyAndHiddenPlaceClaimsAreNotExposed() throws Exception {
+        placeDetailStore.add(publicPlace("p-jeonju-1","전주 한옥마을","HANOK_VILLAGE"));
+        placeDetailStore.add(PlaceProjection.hidden("p-hidden-3"));
+        var a=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e1","p-jeonju-1","src-1","rev-1",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A);
+        var hidden=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e2","p-hidden-3","src-2","rev-1",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.C);
+        var visibleClaim=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1","FACT","카탈로그 근거 문장",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A,List.of(a));
+        var hiddenClaim=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c2","FACT","숨겨진 장소 문장",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.C,List.of(hidden));
+        var grounding=new com.yrootlab.onmaru.journey.exploration.GroundingDetails(Map.of("p-jeonju-1",new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(visibleClaim)),"p-hidden-3",new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(hiddenClaim))),List.of(new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("summary-hidden","FACT","숨겨진 요약",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.C,List.of(hidden))),null,null,List.of());
+        var board=hydrator.boardForTurnRefs(List.of("p-jeonju-1","p-hidden-3"),Map.of("p-jeonju-1","기존 이유"),grounding);
+        var published=(com.yrootlab.onmaru.journey.exploration.GroundingDetails)board.get("grounding");
+        assertThat(published.places()).containsOnlyKeys("p-jeonju-1");assertThat(published.summaryClaims()).isEmpty();
+        assertThat(published.unverifiedConditionsStatus().name()).isEqualTo("NOT_REPORTED");assertThat(published.unverifiedConditions()).isEmpty();
+        var json=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(published);
+        assertThat(json).contains("STRUCTURAL_ONLY","reportedSources").doesNotContain("숨겨진 장소","p-hidden");
+        var legacy=com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported();
+        assertThat(legacy.places()).isEmpty();
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void turnBoardHydratesStoredRefsWithReasonsRegionResourceAndSkipsHiddenPlaces() {

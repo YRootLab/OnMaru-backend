@@ -7,6 +7,7 @@ import com.yrootlab.onmaru.journey.exploration.ExplorationRunOutcome;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
 import com.yrootlab.onmaru.journey.exploration.ExplorationSnapshot;
 import com.yrootlab.onmaru.journey.exploration.PersistedExplorationBoard;
+import com.yrootlab.onmaru.journey.exploration.GroundingDetails;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -163,7 +164,8 @@ final class ExplorationSnapshotHydrator {
                 "legs", List.of(),
                 "resources", List.copyOf(resources),
                 "relations", List.copyOf(relations),
-                "evidence", List.copyOf(evidence));
+                "evidence", List.copyOf(evidence),
+                "grounding", persisted.grounding().visibleTo(places.stream().map(CanonicalPlaceDetail::placeId).collect(java.util.stream.Collectors.toSet())));
     }
 
     private Object placeResource(CanonicalPlaceDetail place) {
@@ -238,6 +240,9 @@ final class ExplorationSnapshotHydrator {
      * cards after later runs overwrite the exploration board. Returns null when no ref resolves to a public place.
      */
     Map<String, Object> boardForTurnRefs(List<String> refs, Map<String, String> placeReasons) {
+        return boardForTurnRefs(refs,placeReasons,GroundingDetails.notReported());
+    }
+    Map<String, Object> boardForTurnRefs(List<String> refs, Map<String, String> placeReasons,GroundingDetails grounding) {
         if (refs == null || refs.isEmpty()) {
             return null;
         }
@@ -283,7 +288,8 @@ final class ExplorationSnapshotHydrator {
                 "legs", List.of(),
                 "resources", resources,
                 "relations", List.of(),
-                "evidence", List.of());
+                "evidence", List.of(),
+                "grounding", grounding.visibleTo(places.stream().map(CanonicalPlaceDetail::placeId).collect(java.util.stream.Collectors.toSet())));
     }
 
     private static Map<String, Object> orderedMap(Object... entries) {
