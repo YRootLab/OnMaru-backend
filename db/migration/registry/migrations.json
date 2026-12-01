@@ -590,6 +590,14 @@
       "checksum": "admission-monthly-ledger-mapping-v066-20261201",
       "sha256": "f69d9a8a3e0be488b878d754f648bc872f5aa858846172940cffa8b1f78c9f5c",
       "description": "기존 AI 예약과 월간 원장 단일 매핑"
+    },
+    {
+      "version": "067",
+      "reservedFor": "JOURNEY_QUEUE_INTENTS",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V067__911_journey_queue_intents.sql",
+      "checksum": "journey-queue-intents-v067-20261202",
+      "sha256": "PLACEHOLDER"
     }
   ]
 }
