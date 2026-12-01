@@ -2,6 +2,9 @@ package com.yrootlab.onmaru.persistence.operations;
 
 import com.yrootlab.onmaru.operations.admission.AdmissionStore;
 import com.yrootlab.onmaru.persistence.operations.admission.JdbcAdmissionStore;
+import com.yrootlab.onmaru.operations.credit.MonthlyCreditLedger;
+import com.yrootlab.onmaru.persistence.operations.credit.JdbcMonthlyCreditLedger;
+import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -17,5 +20,12 @@ public class AdmissionPersistenceConfiguration {
     @ConditionalOnMissingBean(AdmissionStore.class)
     AdmissionStore jdbcAdmissionStore(DataSource dataSource) {
         return new JdbcAdmissionStore(dataSource);
+    }
+
+    @Bean
+    @ConditionalOnBean(DataSource.class)
+    @ConditionalOnMissingBean(MonthlyCreditLedger.class)
+    MonthlyCreditLedger jdbcMonthlyCreditLedger(DataSource dataSource, Clock clock) {
+        return new JdbcMonthlyCreditLedger(dataSource, clock);
     }
 }
