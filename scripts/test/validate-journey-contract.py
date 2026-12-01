@@ -133,12 +133,19 @@ def validate_turn_grounding_invariants(definitions: dict[str, Any]) -> None:
     for item in [base, hydrated]:
         validate_value(item, schema, definitions, "TurnResponse PROPOSAL supported variant")
     invalid = [{**hydrated, "proposal": proposal}, {**base, "proposal": None}]
-    for status in ["REPORTED", "UNKNOWN"]:
+    reported_empty = copy.deepcopy(hydrated)
+    reported_empty["grounding"]["unverifiedConditionsStatus"] = "REPORTED"
+    reported_empty["grounding"]["unverifiedConditions"] = []
+    validate_value(reported_empty, schema, definitions, "grounding REPORTED empty is distinct")
+    for status in ["UNKNOWN"]:
         item = copy.deepcopy(hydrated)
         item["grounding"]["unverifiedConditionsStatus"] = status
         invalid.append(item)
     item = copy.deepcopy(hydrated)
     item["grounding"]["unverifiedConditions"] = ["invented condition"]
+    invalid.append(item)
+    item = copy.deepcopy(hydrated)
+    item["grounding"]["places"][next(iter(item["grounding"]["places"]))]["claims"][0]["supportType"] = "UNKNOWN"
     invalid.append(item)
     for tier in ["D", "UNKNOWN"]:
         item = copy.deepcopy(hydrated)

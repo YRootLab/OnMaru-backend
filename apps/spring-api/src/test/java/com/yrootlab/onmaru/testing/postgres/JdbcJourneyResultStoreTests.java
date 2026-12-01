@@ -96,7 +96,7 @@ class JdbcJourneyResultStoreTests {
         }
         assertThat(dao.find(explorationId).orElseThrow().board().grounding().places()).isEmpty();
         var legacy=dao.listTurns(explorationId,20,null).items().getFirst().response();
-        assertThat(legacy.summary()).isEqualTo("보존할 요약");assertThat(legacy.grounding().unverifiedConditionsStatus().name()).isEqualTo("NOT_REPORTED");
+        assertThat(legacy.summary()).isEqualTo("보존할 요약");assertThat(legacy.grounding().unverifiedConditionsStatus().name()).isEqualTo("REPORTED");assertThat(legacy.grounding().unverifiedConditions()).isEmpty();
         var actor=com.yrootlab.onmaru.journey.exploration.ExplorationActor.member(memberId);
         var service=new com.yrootlab.onmaru.journey.exploration.ExplorationService(dao,r->{},java.time.Clock.systemUTC());
         org.assertj.core.api.Assertions.assertThatThrownBy(()->service.listTurns(com.yrootlab.onmaru.journey.exploration.ExplorationActor.member(UUID.randomUUID()),explorationId,20,null)).isInstanceOf(com.yrootlab.onmaru.journey.exploration.ExplorationNotFoundException.class);

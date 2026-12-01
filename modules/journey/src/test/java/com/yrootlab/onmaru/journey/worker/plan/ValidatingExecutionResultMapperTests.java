@@ -55,6 +55,19 @@ class ValidatingExecutionResultMapperTests {
         assertThat(mixed.grounding().places().get("place-1").claims().getFirst().tier()).isNull();
         claim.put("tier",null);assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(legacyClaim)),evidence));
     }
+    @Test void mapperPreservesReportedEmptyConditionsAndSupportType() {
+        var claim = new HashMap<String,Object>(tierPlace("FACT", "A", List.of("e1")));
+        var reason = new HashMap<String,Object>((Map<String,Object>) ((List<?>) claim.get("reasonClaims")).getFirst());
+        reason.put("supportType", "CANONICAL_VALUE");
+        claim.put("reasonClaims", List.of(reason));
+        var proposal = proposal(List.of("place-1"),"GENERATED",List.of(claim));
+        proposal.put("unverifiedConditionsStatus", "REPORTED");
+        proposal.put("unverifiedConditions", List.of());
+        var mapped=mapper.map(binding(filters(null,List.of())),result(proposal,evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))),candidates);
+        assertThat(mapped.grounding().unverifiedConditionsStatus()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.ConditionStatus.REPORTED);
+        assertThat(mapped.grounding().unverifiedConditions()).isEmpty();
+        assertThat(mapped.grounding().places().get("place-1").claims().getFirst().supportType()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.SupportType.CANONICAL_VALUE);
+    }
     @Test void summaryCannotCiteEvidenceOfAPlaceNotPublishedInThisResult() {
         var p=proposal(List.of("place-1"),"GENERATED",List.of(place("place-1","c1","e1")));
         p.put("summaryClaims",List.of(Map.of("claimId","summary","text","근거 문장","kind","FACT","evidenceIds",List.of("e2"))));

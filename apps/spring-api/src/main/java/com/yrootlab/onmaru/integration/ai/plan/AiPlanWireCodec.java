@@ -74,9 +74,16 @@ public final class AiPlanWireCodec {
         for(var item:root.path("evidence").path("evidence"))validateTier(item);
         for(var place:root.path("proposal").path("places"))for(var claim:place.path("reasonClaims"))validateTier(claim);
         for(var claim:root.path("proposal").path("summaryClaims"))validateTier(claim);
+        var proposal=root.path("proposal");
+        var status=proposal.get("unverifiedConditionsStatus");
+        var conditions=proposal.get("unverifiedConditions");
+        if(status!=null && !status.isNull() && (!status.isTextual() || !java.util.Set.of("NOT_REPORTED","REPORTED").contains(status.textValue())))throw invalid();
+        if(conditions!=null && !conditions.isNull() && (!conditions.isArray() || conditions.size()>20))throw invalid();
+        if(status!=null && status.isTextual() && "NOT_REPORTED".equals(status.textValue()) && conditions!=null && conditions.isArray() && !conditions.isEmpty())throw invalid();
     }
     private void validateTier(JsonNode node) {
         if(node.has("tier") && (!node.get("tier").isTextual() || !java.util.Set.of("A","B","C").contains(node.get("tier").textValue())))throw invalid();
+        if(node.has("supportType") && !node.get("supportType").isNull() && (!node.get("supportType").isTextual() || !java.util.Set.of("CANONICAL_VALUE","HISTORICAL_FACT","VERIFIED_RELATION","CONDITIONAL_PREFERENCE","INTERPRETATION").contains(node.get("supportType").textValue())))throw invalid();
     }
 
     public byte[] write(Object value) {

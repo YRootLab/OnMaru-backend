@@ -6,13 +6,17 @@ import java.util.*;
 public record GroundingDetails(Map<String,Place> places,List<Claim> summaryClaims,
         VerificationScope verificationScope,ConditionStatus unverifiedConditionsStatus,List<String> unverifiedConditions) {
     public enum VerificationScope { STRUCTURAL_ONLY }
-    public enum ConditionStatus { NOT_REPORTED }
+    public enum ConditionStatus { NOT_REPORTED, REPORTED }
+    public enum SupportType { CANONICAL_VALUE, HISTORICAL_FACT, VERIFIED_RELATION, CONDITIONAL_PREFERENCE, INTERPRETATION }
     public enum Tier { A,B,C }
     public GroundingDetails {
         places=places==null?Map.of():Map.copyOf(places);summaryClaims=summaryClaims==null?List.of():List.copyOf(summaryClaims);
-        verificationScope=VerificationScope.STRUCTURAL_ONLY;unverifiedConditionsStatus=ConditionStatus.NOT_REPORTED;
+        verificationScope=VerificationScope.STRUCTURAL_ONLY;
+        unverifiedConditionsStatus=unverifiedConditionsStatus==null?ConditionStatus.NOT_REPORTED:unverifiedConditionsStatus;
         unverifiedConditions=unverifiedConditions==null?List.of():List.copyOf(unverifiedConditions);
-        if(places.size()>5 || summaryClaims.size()>12 || !unverifiedConditions.isEmpty())throw new IllegalArgumentException("invalid grounding metadata");
+        if(places.size()>5 || summaryClaims.size()>12 || unverifiedConditions.size()>20)throw new IllegalArgumentException("invalid grounding metadata");
+        if(unverifiedConditions.stream().anyMatch(v->v==null||v.isBlank()||v.length()>200))throw new IllegalArgumentException("invalid condition");
+        if(unverifiedConditionsStatus==ConditionStatus.NOT_REPORTED && !unverifiedConditions.isEmpty())throw new IllegalArgumentException("unreported conditions must be empty");
         for(var entry:places.entrySet()) {
             identifier(entry.getKey());
             if(entry.getValue().claims().stream().flatMap(c->c.reportedSources().stream()).anyMatch(source->!entry.getKey().equals(source.placeId())))throw new IllegalArgumentException("grounding place mismatch");
@@ -32,7 +36,8 @@ public record GroundingDetails(Map<String,Place> places,List<Claim> summaryClaim
     public record Place(List<Claim> claims) {
         public Place {claims=List.copyOf(claims);if(claims.isEmpty()||claims.size()>12)throw new IllegalArgumentException("invalid claim count");}
     }
-    public record Claim(String claimId,String kind,String text,Tier tier,List<ReportedSource> reportedSources) {
+    public record Claim(String claimId,String kind,String text,Tier tier,SupportType supportType,List<ReportedSource> reportedSources) {
+        public Claim(String claimId,String kind,String text,Tier tier,List<ReportedSource> reportedSources) { this(claimId,kind,text,tier,null,reportedSources); }
         public Claim {identifier(claimId);if(kind==null||kind.isBlank()||kind.length()>64||text==null||text.isBlank()||text.length()>1000)throw new IllegalArgumentException("invalid claim");reportedSources=List.copyOf(reportedSources);if(reportedSources.isEmpty()||reportedSources.size()>3)throw new IllegalArgumentException("invalid evidence count");
             if(reportedSources.stream().map(ReportedSource::evidenceId).distinct().count()!=reportedSources.size())throw new IllegalArgumentException("duplicate evidence");
             for(var source:reportedSources) {
