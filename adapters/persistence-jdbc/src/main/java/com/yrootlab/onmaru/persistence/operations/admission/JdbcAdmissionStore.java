@@ -24,15 +24,23 @@ public final class JdbcAdmissionStore implements AdmissionStore {
 
     /** Links the existing #891 reservation to one monthly ledger row; unique DB indexes make retries safe. */
     public void linkMonthlyLedger(java.util.UUID reservationId, java.util.UUID monthlyLedgerId, String requestId) {
-        try (var c = dataSource.getConnection(); var s = c.prepareStatement("""
+        try (var c = dataSource.getConnection()) {
+            linkMonthlyLedger(c, reservationId, monthlyLedgerId, requestId);
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    /** Connection-aware core; caller owns commit/rollback. */
+    public void linkMonthlyLedger(Connection connection, java.util.UUID reservationId,
+                                  java.util.UUID monthlyLedgerId, String requestId) throws SQLException {
+        try (var s = connection.prepareStatement("""
                 UPDATE onmaru.operations_admission_reservations
                    SET monthly_ledger_id = ?, request_id = ?
                  WHERE id = ? AND settled_at IS NULL
                 """)) {
             s.setObject(1, monthlyLedgerId); s.setString(2, requestId); s.setObject(3, reservationId);
             if (s.executeUpdate() == 0) throw new IllegalStateException("admission reservation is missing or settled");
-        } catch (SQLException e) {
-            throw databaseFailure(e);
         }
     }
 

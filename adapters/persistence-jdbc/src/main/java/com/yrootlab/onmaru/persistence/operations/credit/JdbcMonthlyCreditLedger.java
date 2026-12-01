@@ -13,6 +13,32 @@ public final class JdbcMonthlyCreditLedger implements MonthlyCreditLedger {
     private final Clock clock;
     public JdbcMonthlyCreditLedger(DataSource dataSource, Clock clock) { this.dataSource = dataSource; this.clock = clock; }
 
+    /** Connection-aware reserve core. Caller owns transaction boundaries. */
+    public Reservation reserve(java.sql.Connection c, String memberId, String requestId, String idempotencyKey) throws SQLException {
+        var period = MonthlyCreditLedger.period(clock);
+        try (var q = c.prepareStatement("SELECT id FROM onmaru.journey_ai_credit_ledger WHERE member_id=? AND idempotency_key=? AND period=? FOR UPDATE")) {
+            q.setString(1, memberId); q.setString(2, idempotencyKey); q.setObject(3, period);
+            try (var r = q.executeQuery()) {
+                if (r.next()) return new Reservation(r.getObject(1, UUID.class), memberId, period, remaining(c, memberId, period), true);
+            }
+        }
+        ensurePeriod(c, memberId, period);
+        int used;
+        try (var q = c.prepareStatement("SELECT charged_count,reserved_count FROM onmaru.journey_ai_credit_period WHERE member_id=? AND period=? FOR UPDATE")) {
+            q.setString(1, memberId); q.setObject(2, period);
+            try (var r = q.executeQuery()) { r.next(); used = r.getInt(1) + r.getInt(2); }
+        }
+        if (used >= MONTHLY_LIMIT) throw new CreditLimitExceededException();
+        var id = UUID.randomUUID();
+        try (var u = c.prepareStatement("UPDATE onmaru.journey_ai_credit_period SET reserved_count=reserved_count+1 WHERE member_id=? AND period=?")) {
+            u.setString(1, memberId); u.setObject(2, period); u.executeUpdate();
+        }
+        try (var i = c.prepareStatement("INSERT INTO onmaru.journey_ai_credit_ledger(id,member_id,period,request_id,idempotency_key,state,created_at,updated_at) VALUES (?,?,?,?,?,'RESERVED',now(),now())")) {
+            i.setObject(1, id); i.setString(2, memberId); i.setObject(3, period); i.setString(4, requestId); i.setString(5, idempotencyKey); i.executeUpdate();
+        }
+        return new Reservation(id, memberId, period, MONTHLY_LIMIT - used - 1, false);
+    }
+
     @Override public Reservation reserve(String memberId, String requestId, String idempotencyKey) {
         var period = MonthlyCreditLedger.period(clock);
         try (var c = dataSource.getConnection()) {
