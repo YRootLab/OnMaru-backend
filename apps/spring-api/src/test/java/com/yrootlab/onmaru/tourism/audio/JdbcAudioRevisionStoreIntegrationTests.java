@@ -22,14 +22,9 @@ import com.yrootlab.onmaru.observability.InMemoryTelemetrySink;
 import com.yrootlab.onmaru.web.audio.OdiiStoryConfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.catalog.application.sync.SyncRunLease;
-import com.yrootlab.onmaru.testing.postgres.PostgresTestDatabase;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,30 +54,16 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class JdbcAudioRevisionStoreIntegrationTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
     private static final String DATASET = "odii-audio";
     private static final Instant NOW = Instant.parse("2026-09-16T03:00:00Z");
 
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
 
     @BeforeAll
     static void startPostgres() throws Exception {
-        postgres.start();
-        resetAndMigrate();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
     }
 
     @Test
@@ -456,26 +437,12 @@ class JdbcAudioRevisionStoreIntegrationTests {
         }
     }
 
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = dataSource().getConnection()) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
-    }
-
     private static DataSource dataSource() {
         return new DriverManagerDataSource(jdbcUrl(), USERNAME, PASSWORD);
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(), postgres.getMappedPort(POSTGRES_PORT), DATABASE);
+        return databaseUrl;
     }
 
     private record DriverManagerDataSource(String url, String username, String password) implements DataSource {
