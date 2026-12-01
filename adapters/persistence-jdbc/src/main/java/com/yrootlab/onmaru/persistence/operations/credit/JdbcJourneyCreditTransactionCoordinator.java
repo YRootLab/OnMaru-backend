@@ -23,6 +23,28 @@ public final class JdbcJourneyCreditTransactionCoordinator implements JourneyCre
     @Override public AdmissionCreditReservation reserveAndLink(ConnectionScope scope,String memberId,String requestId,String idempotencyKey,UUID admissionReservationId){
         return scope.execute(c -> reserveAndLinkOnConnection(c, memberId, requestId, idempotencyKey, admissionReservationId));
     }
+    @Override public AdmissionCreditReservation reserveAndLinkAndEnqueue(ConnectionScope scope, String memberId,
+            String requestId, String idempotencyKey, UUID admissionReservationId, RunCreationPayload payload) {
+        if (payload == null || payload.explorationId() == null || payload.actorKey() == null
+                || payload.createdAt() == null || payload.deadlineAt() == null || payload.engine() == null
+                || payload.requestHash() == null || payload.requestHash().length() > 128 || payload.generation() <= 0)
+            throw new IllegalArgumentException("complete queue-intent payload required");
+        return scope.execute(c -> {
+            var reservation = reserveAndLinkOnConnection(c, memberId, requestId, idempotencyKey, admissionReservationId);
+            try (var s = c.prepareStatement("""
+                INSERT INTO onmaru.journey_queue_intents
+                 (id,member_id,request_id,idempotency_key,monthly_ledger_id,state,attempt,exploration_id,actor_key,base_version,requested_created_at,requested_deadline_at,generation,engine,request_hash,created_at,updated_at)
+                VALUES (?,?,?,?,?,'RESERVED',0,?,?,?,?,?,?,?,?,now(),now())
+                ON CONFLICT (member_id,idempotency_key) DO NOTHING""")) {
+                s.setObject(1, UUID.randomUUID()); s.setString(2, memberId); s.setString(3, requestId);
+                s.setString(4, idempotencyKey); s.setObject(5, reservation.monthlyLedgerId());
+                s.setObject(6, payload.explorationId()); s.setString(7, payload.actorKey()); s.setInt(8, payload.baseVersion());
+                s.setObject(9, payload.createdAt().atOffset(java.time.ZoneOffset.UTC)); s.setObject(10, payload.deadlineAt().atOffset(java.time.ZoneOffset.UTC));
+                s.setInt(11, payload.generation()); s.setString(12, payload.engine()); s.setString(13, payload.requestHash()); s.executeUpdate();
+            } catch (java.sql.SQLException e) { throw new IllegalStateException("queue intent insert failed", e); }
+            return reservation;
+        });
+    }
     private AdmissionCreditReservation reserveAndLinkOnConnection(java.sql.Connection c,String memberId,String requestId,String idempotencyKey,UUID admissionReservationId) {
         var period=MonthlyCreditLedger.period(clock);
         try{

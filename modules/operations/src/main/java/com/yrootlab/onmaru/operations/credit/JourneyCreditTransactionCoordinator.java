@@ -17,10 +17,19 @@ public interface JourneyCreditTransactionCoordinator {
         throw new UnsupportedOperationException("shared connection coordinator not configured");
     }
 
+    default AdmissionCreditReservation reserveAndLinkAndEnqueue(ConnectionScope scope, String memberId,
+            String requestId, String idempotencyKey, UUID admissionReservationId, RunCreationPayload payload) {
+        throw new UnsupportedOperationException("queue-intent coordinator not configured");
+    }
+
     void release(AdmissionCreditReservation reservation);
 
     void commit(AdmissionCreditReservation reservation, boolean assistantResponseReturned);
 
     record AdmissionCreditReservation(UUID admissionReservationId, UUID monthlyLedgerId,
                                       String memberId, String requestId) {}
+
+    record RunCreationPayload(UUID explorationId, String actorKey, int baseVersion,
+                              java.time.Instant createdAt, java.time.Instant deadlineAt,
+                              int generation, String engine, String requestHash) {}
 }
