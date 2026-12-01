@@ -130,6 +130,24 @@ class PlanAuthorityGateTests {
             ((ObjectNode) badTool.path("steps").get(0)).put("tool", "delete_places");
             assertThatThrownBy(() -> gate.approve(request, rehashed(badTool), request.versions()))
                     .isInstanceOf(AiProposalException.class);
+            for (String field : List.of("filterHash")) {
+                var missingHash = candidate.deepCopy();
+                ((ObjectNode) missingHash.path("steps").get(0)).remove(field);
+                assertThatThrownBy(() -> gate.approve(request, rehashed(missingHash), request.versions()))
+                        .isInstanceOf(AiProposalException.class);
+            }
+            var nullHash = candidate.deepCopy();
+            ((ObjectNode) nullHash.path("steps").get(0)).putNull("filterHash");
+            assertThatThrownBy(() -> gate.approve(request, rehashed(nullHash), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var mismatchedHash = candidate.deepCopy();
+            ((ObjectNode) mismatchedHash.path("steps").get(0)).put("filterHash", "sha256:" + "f".repeat(64));
+            assertThatThrownBy(() -> gate.approve(request, rehashed(mismatchedHash), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var malformedHash = candidate.deepCopy();
+            ((ObjectNode) malformedHash.path("steps").get(0)).put("filterHash", "not-a-digest");
+            assertThatThrownBy(() -> gate.approve(request, rehashed(malformedHash), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
             ObjectNode tooMany = candidate.deepCopy();
             for (int i = 2; i <= 5; i++) tooMany.withArray("steps").addObject().put("stepId", "step-" + i).put("tool", "search_places");
             assertThatThrownBy(() -> gate.approve(request, rehashed(tooMany), request.versions()))

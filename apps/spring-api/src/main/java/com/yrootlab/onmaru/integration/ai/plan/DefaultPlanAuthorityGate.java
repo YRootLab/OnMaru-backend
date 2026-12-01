@@ -101,12 +101,12 @@ public final class DefaultPlanAuthorityGate implements PlanAuthorityGate {
             require(step != null && step.stepId() != null && step.stepId().matches("step-[0-9]+") && ids.add(step.stepId()));
             require(allowed.contains(step.tool()));
             require(step.maxCandidates() >= 1 && step.maxCandidates() <= 50);
-            require(step.filterHash() == null || DIGEST.matcher(step.filterHash()).matches());
+            require(step.filterHash() != null && DIGEST.matcher(step.filterHash()).matches());
             unique(step.dependsOn());
             for (var dep : step.dependsOn()) require(ids.contains(dep));
         }
         for (var step : plan.steps()) {
-            require(step.filterHash() == null || step.filterHash().equals(request.authorityBounds().filters().filterHash()));
+            require(step.filterHash().equals(request.authorityBounds().filters().filterHash()));
         }
     }
     private static void nullableIdentifiers(List<String> values, int maximum) {
