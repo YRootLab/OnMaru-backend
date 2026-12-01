@@ -41,18 +41,38 @@ public final class AiJourneyContracts {
         public RetrievalExpression { positiveConceptCodes = List.copyOf(positiveConceptCodes); negativeConceptCodes = List.copyOf(negativeConceptCodes); publicEntityIds = List.copyOf(publicEntityIds); }
     }
     public record Clarification(String reason, String questionCode) { }
+    public record PlanStep(String stepId, String tool, Map<String,Object> arguments,
+                           String filterHash, List<String> dependsOn, int maxCandidates) {
+        public PlanStep {
+            arguments = arguments == null ? Map.of() : Map.copyOf(arguments);
+            dependsOn = dependsOn == null ? List.of() : List.copyOf(dependsOn);
+        }
+        public PlanStep(String stepId, String tool, Map<String,Object> arguments,
+                        String filterHash, List<String> dependsOn) {
+            this(stepId, tool, arguments, filterHash, dependsOn, 30);
+        }
+    }
     public record PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
                                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
                                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
                                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
-                               Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode) {
+                               Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode,
+                               List<PlanStep> steps) {
         public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
                 RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
                 RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
                 Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
                 Clarification clarification, String planHash) {
             this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
-                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,null,null);
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,null,null,null);
+        }
+        public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
+                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
+                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
+                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
+                Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode) {
+            this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,stepSummary,failureCode,null);
         }
         public PlanProposal { reasonCodes = List.copyOf(reasonCodes); requestedCanonicalFields = List.copyOf(requestedCanonicalFields); }
     }
