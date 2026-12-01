@@ -94,11 +94,12 @@ public final class JdbcJourneyWorkerQueue implements JourneyWorkerQueue {
     /** Claims the intent, creates one run from its closed payload, and consumes it atomically. */
     public UUID consumeAndCreateRun(java.sql.Connection c, UUID intentId, String owner) throws SQLException {
         UUID runId;
-        try (var q = c.prepareStatement("SELECT exploration_id,actor_key,base_version,requested_created_at,requested_deadline_at,generation,engine,request_hash FROM onmaru.journey_queue_intents WHERE id=? AND state='ENQUEUED' AND lease_owner=? FOR UPDATE")) {
+        try (var q = c.prepareStatement("SELECT exploration_id,actor_key,base_version,requested_created_at,requested_deadline_at,generation,engine,request_hash,payload_version FROM onmaru.journey_queue_intents WHERE id=? AND state='ENQUEUED' AND lease_owner=? FOR UPDATE")) {
             q.setObject(1, intentId); q.setString(2, owner);
             try (var r = q.executeQuery()) {
                 if (!r.next()) return null;
-                if (r.getObject(1) == null || r.getString(2) == null || r.getObject(4) == null || r.getObject(5) == null || r.getString(7) == null || r.getString(8) == null)
+                if (r.getObject(1) == null || r.getString(2) == null || r.getObject(4) == null || r.getObject(5) == null || r.getString(7) == null || r.getString(8) == null
+                        || r.getInt(9) != 1 || r.getString(8).length() > 128)
                     throw new IllegalStateException("invalid V069 run payload");
                 runId = UUID.randomUUID();
                 try (var i = c.prepareStatement("""
