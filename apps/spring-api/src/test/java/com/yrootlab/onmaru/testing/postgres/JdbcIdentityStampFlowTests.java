@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.identity.oauth.CompleteOAuthLoginCommand;
 import com.yrootlab.onmaru.identity.oauth.ExternalIdentity;
 import com.yrootlab.onmaru.identity.oauth.OAuthLoginService;
@@ -15,14 +16,9 @@ import com.yrootlab.onmaru.persistence.stamp.JdbcStampStore;
 import com.yrootlab.onmaru.stamp.VerifiedPlace;
 import com.yrootlab.onmaru.stamp.ranking.StampRankingIdentity;
 import com.yrootlab.onmaru.stamp.ranking.StampRankingNicknameType;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 import java.time.Clock;
@@ -37,25 +33,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcIdentityStampFlowTests {
+    private static String databaseUrl;
 
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+
     private static final Instant NOW = Instant.parse("2026-09-27T03:00:00Z");
-
-    @BeforeAll
-    static void startPostgres() {
-        POSTGRES.start();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        POSTGRES.stop();
-    }
 
     @Test
     void oauthLoginCreatesCanonicalMemberUsedByCheckInAndRankingWithoutMemberPreseed() throws Exception {
@@ -282,15 +263,12 @@ class JdbcIdentityStampFlowTests {
     }
 
     private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure().dataSource(jdbcUrl(), "onmaru_test", "onmaru_test")
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
+        
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/onmaru_test";
+        return databaseUrl;
     }
 }
