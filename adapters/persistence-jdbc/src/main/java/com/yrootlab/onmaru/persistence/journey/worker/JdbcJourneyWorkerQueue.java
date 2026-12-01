@@ -65,6 +65,56 @@ public final class JdbcJourneyWorkerQueue implements JourneyWorkerQueue {
         }
     }
 
+    /** Closed, non-sensitive run payload used by the V069 consumer. */
+    public record RunPayload(UUID explorationId, String actorKey, int baseVersion,
+                             Instant createdAt, Instant deadlineAt, int generation,
+                             String engine, String requestHash) {}
+
+    public void enqueue(java.sql.Connection c, UUID intentId, String memberId, String requestId,
+                        String idempotencyKey, UUID monthlyLedgerId, RunPayload p) throws SQLException {
+        if (p == null || p.explorationId() == null || p.actorKey() == null || p.requestHash() == null
+                || p.deadlineAt() == null || p.createdAt() == null || p.engine() == null || p.generation() <= 0) {
+            throw new IllegalArgumentException("complete V069 run payload required");
+        }
+        try (var s = c.prepareStatement("""
+                INSERT INTO onmaru.journey_queue_intents
+                 (id,member_id,request_id,idempotency_key,monthly_ledger_id,state,attempt,
+                  exploration_id,actor_key,base_version,requested_created_at,requested_deadline_at,generation,engine,request_hash,created_at,updated_at)
+                VALUES (?,?,?,?,?,'RESERVED',0,?,?,?,?,?,?,?,?,now(),now())
+                ON CONFLICT (member_id,idempotency_key) DO NOTHING
+                """)) {
+            s.setObject(1, intentId); s.setString(2, memberId); s.setString(3, requestId);
+            s.setString(4, idempotencyKey); s.setObject(5, monthlyLedgerId);
+            s.setObject(6, p.explorationId()); s.setString(7, p.actorKey()); s.setInt(8, p.baseVersion());
+            s.setObject(9, p.createdAt().atOffset(ZoneOffset.UTC)); s.setObject(10, p.deadlineAt().atOffset(ZoneOffset.UTC));
+            s.setInt(11, p.generation()); s.setString(12, p.engine()); s.setString(13, p.requestHash()); s.executeUpdate();
+        }
+    }
+
+    /** Claims the intent, creates one run from its closed payload, and consumes it atomically. */
+    public UUID consumeAndCreateRun(java.sql.Connection c, UUID intentId, String owner) throws SQLException {
+        UUID runId;
+        try (var q = c.prepareStatement("SELECT exploration_id,actor_key,base_version,requested_created_at,requested_deadline_at,generation,engine,request_hash FROM onmaru.journey_queue_intents WHERE id=? AND state='ENQUEUED' AND lease_owner=? FOR UPDATE")) {
+            q.setObject(1, intentId); q.setString(2, owner);
+            try (var r = q.executeQuery()) {
+                if (!r.next()) return null;
+                if (r.getObject(1) == null || r.getString(2) == null || r.getObject(4) == null || r.getObject(5) == null || r.getString(7) == null || r.getString(8) == null)
+                    throw new IllegalStateException("invalid V069 run payload");
+                runId = UUID.randomUUID();
+                try (var i = c.prepareStatement("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,created_at,deadline_at,generation,engine)
+                    VALUES (?,?,?,?, 'QUEUED',?,?,?,?)
+                    """)) {
+                    i.setObject(1, runId); i.setObject(2, r.getObject(1)); i.setString(3, r.getString(2));
+                    i.setInt(4, r.getInt(3)); i.setObject(5, r.getObject(4)); i.setObject(6, r.getObject(5));
+                    i.setInt(7, r.getInt(6)); i.setString(8, r.getString(7)); i.executeUpdate();
+                }
+            }
+        }
+        if (!consume(c, intentId, runId, owner)) throw new IllegalStateException("intent consume CAS failed");
+        return runId;
+    }
+
     /** Atomically claims an intent lease. Returns false when another worker owns it. */
     public boolean acquire(java.sql.Connection c, UUID intentId, String owner, Instant now, Instant leaseUntil) throws SQLException {
         try (var s = c.prepareStatement("""
