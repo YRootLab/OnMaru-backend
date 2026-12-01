@@ -178,13 +178,15 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
         }
         String summaryText = summaryTexts.isEmpty() ? null : String.join(" ", summaryTexts);
 
+        var conditionStatus = conditionStatus(proposal.get("unverifiedConditionsStatus"));
+        var conditions = conditionList(proposal.get("unverifiedConditions"));
         return new JourneyWorkerPlan(
                 placeIds,
                 placeIds.isEmpty() ? "NO_RESULTS" : "PROPOSAL",
                 placeReasons,
                 summaryText,
                 null,
-                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding));
+                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding,conditionStatus,conditions));
     }
 
     private static GroundingDetails.Claim validateClaim(Map<String, Object> claim, String expectedPlaceId,
@@ -200,7 +202,7 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
                 || evidenceIds.size() != new HashSet<>(evidenceIds).size()) {
             throw invalid();
         }
-        var tier=tier(claim);var kind=text(claim,"kind");var sources=new ArrayList<GroundingDetails.ReportedSource>();
+        var tier=tier(claim);var kind=text(claim,"kind");var support=supportType(claim);var sources=new ArrayList<GroundingDetails.ReportedSource>();
         for (String evidenceId : evidenceIds) {
             var source=evidence.byId().get(evidenceId);
             if(source==null || !published.contains(source.placeId()) || expectedPlaceId!=null&&!expectedPlaceId.equals(source.placeId())) throw invalid();
@@ -210,12 +212,28 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
             if(tier==GroundingDetails.Tier.A || source.tier()==GroundingDetails.Tier.A) require("FACT".equals(kind));
             sources.add(source);
         }
-        try{return new GroundingDetails.Claim(text(claim,"claimId"),kind,text(claim,"text"),tier,sources);}
+        try{return new GroundingDetails.Claim(text(claim,"claimId"),kind,text(claim,"text"),tier,support,sources);}
         catch(IllegalArgumentException invalidMetadata){throw invalid();}
     }
-    private static GroundingDetails details(Map<String,GroundingDetails.Place> places,List<GroundingDetails.Claim> summaries) {
-        try{return new GroundingDetails(places,summaries,GroundingDetails.VerificationScope.STRUCTURAL_ONLY,GroundingDetails.ConditionStatus.NOT_REPORTED,List.of());}
+    private static GroundingDetails details(Map<String,GroundingDetails.Place> places,List<GroundingDetails.Claim> summaries,GroundingDetails.ConditionStatus status,List<String> conditions) {
+        try{return new GroundingDetails(places,summaries,GroundingDetails.VerificationScope.STRUCTURAL_ONLY,status,conditions);}
         catch(IllegalArgumentException invalidMetadata){throw invalid();}
+    }
+    private static GroundingDetails.SupportType supportType(Map<String,Object> item) {
+        if(!item.containsKey("supportType") || item.get("supportType")==null)return null;
+        if(!(item.get("supportType") instanceof String value))throw invalid();
+        try{return GroundingDetails.SupportType.valueOf(value);}catch(IllegalArgumentException e){throw invalid();}
+    }
+    private static GroundingDetails.ConditionStatus conditionStatus(Object value) {
+        if(value==null)return GroundingDetails.ConditionStatus.NOT_REPORTED;
+        if(!(value instanceof String s))throw invalid();
+        try{return GroundingDetails.ConditionStatus.valueOf(s);}catch(IllegalArgumentException e){throw invalid();}
+    }
+    private static List<String> conditionList(Object value) {
+        if(value==null)return List.of();
+        var values=strings(list(value));
+        if(values.size()>20 || values.stream().anyMatch(v->v.isBlank()||v.length()>200))throw invalid();
+        return values;
     }
     private static GroundingDetails.Tier tier(Map<String,Object> item) {
         if(!item.containsKey("tier"))return null;
