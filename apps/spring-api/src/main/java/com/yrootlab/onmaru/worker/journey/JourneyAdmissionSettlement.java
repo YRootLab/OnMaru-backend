@@ -20,7 +20,9 @@ public final class JourneyAdmissionSettlement {
     }
 
     public static boolean refundable(String status, String outcome) {
-        return !"COMPLETED".equals(status) || "CLARIFICATION_REQUIRED".equals(outcome) || "NO_RESULTS".equals(outcome);
+        // A terminal assistant response is billable, including clarification and no-results.
+        // Only runs that did not return an assistant response release the reservation.
+        return !"COMPLETED".equals(status);
     }
 
     @Scheduled(fixedDelayString = "${onmaru.journey.run.sweep-delay-ms:1000}")
