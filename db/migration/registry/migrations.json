@@ -597,7 +597,7 @@
       "issueNumber": 911,
       "path": "apps/spring-api/src/main/resources/db/migration/baseline/V067__911_journey_queue_intents.sql",
       "checksum": "journey-queue-intents-v067-20261202",
-      "sha256": "PLACEHOLDER"
+      "sha256": "a81f66e732ac648f98d588c2e3d3bd97e4fa13fc8ebb6db17a3ce33e866af259"
     }
   ]
 }
