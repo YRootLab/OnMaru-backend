@@ -242,9 +242,11 @@ public final class ExplorationController {
             @CookieValue(name = ExplorationActorResolver.GUEST_COOKIE, required = false) String guestToken) {
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
         var snapshot = explorationService.get(actor, explorationId);
+        var reader = creditProjectionReader.getIfAvailable();
+        var credit = reader == null || snapshot.run() == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId)));
+                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId), credit));
     }
 
     @Operation(

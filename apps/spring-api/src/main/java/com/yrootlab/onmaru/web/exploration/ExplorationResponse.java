@@ -55,11 +55,19 @@ record ExplorationResponse(
             ExplorationSnapshot snapshot,
             ExplorationSnapshotHydrator.HydratedSnapshot hydrated,
             JourneyActionState actions) {
+        return from(snapshot, hydrated, actions, null);
+    }
+
+    static ExplorationResponse from(
+            ExplorationSnapshot snapshot,
+            ExplorationSnapshotHydrator.HydratedSnapshot hydrated,
+            JourneyActionState actions,
+            CreditProjection credit) {
         return new ExplorationResponse(
                 "1.2", snapshot.explorationId(), snapshot.stateVersion(), hydrated.board(),
                 List.copyOf(actions.pinnedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()),
                 List.copyOf(actions.excludedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()), hydrated.unavailableRefs(),
-                hydrated.execution(), RunResponse.from(snapshot), null, null, List.of(), snapshot.updatedAt());
+                hydrated.execution(), RunResponse.from(snapshot), credit, null, List.of(), snapshot.updatedAt());
     }
 
     record RunResponse(

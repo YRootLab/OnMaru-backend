@@ -545,6 +545,15 @@ components:
         runUrl: { type: string }
         eventsUrl: { type: string }
         snapshotUrl: { type: string }
+        credit: { oneOf: [ { $ref: '#/components/schemas/CreditProjection' }, { type: 'null' } ] }
+    CreditProjection:
+      type: object
+      required: [runId, remainingMonthlyCredits, period, nextResetDate]
+      properties:
+        runId: { type: string, format: uuid }
+        remainingMonthlyCredits: { type: integer, minimum: 0, maximum: 20 }
+        period: { type: string, format: date }
+        nextResetDate: { type: string, format: date }
     RunSnapshot:
       type: object
       additionalProperties: false
@@ -849,6 +858,7 @@ components:
         unavailableRefs: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
         execution: { $ref: '#/components/schemas/JourneyExecution' }
         latestRun: { anyOf: [ { $ref: '#/components/schemas/RunSnapshot' }, { type: 'null' } ] }
+        credit: { oneOf: [ { $ref: '#/components/schemas/CreditProjection' }, { type: 'null' } ] }
         pendingProposal: { anyOf: [ { $ref: '#/components/schemas/JourneyProposal' }, { type: 'null' } ] }
         recentHistory: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/JourneyHistoryItem' } }
         updatedAt: { type: string, format: date-time }
