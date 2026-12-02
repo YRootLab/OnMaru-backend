@@ -8,6 +8,8 @@ import com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator
 import com.yrootlab.onmaru.persistence.operations.credit.JdbcJourneyCreditTransactionCoordinator;
 import com.yrootlab.onmaru.operations.credit.JourneyRunCreditProjectionReader;
 import com.yrootlab.onmaru.persistence.operations.credit.JdbcJourneyRunCreditProjectionReader;
+import com.yrootlab.onmaru.operations.transaction.TransactionCoordinator;
+import com.yrootlab.onmaru.persistence.operations.transaction.JdbcTransactionCoordinator;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -18,6 +20,13 @@ import javax.sql.DataSource;
 
 @Configuration
 public class AdmissionPersistenceConfiguration {
+
+    @Bean
+    @ConditionalOnBean(DataSource.class)
+    @ConditionalOnMissingBean(TransactionCoordinator.class)
+    TransactionCoordinator jdbcTransactionCoordinator(DataSource dataSource) {
+        return new JdbcTransactionCoordinator(dataSource);
+    }
 
     @Bean
     @ConditionalOnBean(DataSource.class)
