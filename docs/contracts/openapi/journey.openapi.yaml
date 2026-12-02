@@ -12,6 +12,19 @@ security:
   - OnMaruSession: []
   - OnMaruGuest: []
 paths:
+  /me/journey-credits:
+    get:
+      operationId: getJourneyCreditBalance
+      summary: Get the authenticated member's monthly AI journey credit balance
+      security:
+        - OnMaruSession: []
+      responses:
+        '200':
+          description: Current KST monthly balance
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/JourneyCreditBalance' } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { description: Monthly credit ledger is temporarily unavailable }
   /explorations:
     get:
       operationId: listExplorations
@@ -416,6 +429,13 @@ components:
     RetryAfter:
       schema: { type: string, pattern: '^[1-9][0-9]*$' }
   schemas:
+    JourneyCreditBalance:
+      type: object
+      required: [period, remainingMonthlyCredits, nextResetDate]
+      properties:
+        period: { type: string, format: date, description: First day of the current KST month }
+        remainingMonthlyCredits: { type: integer, minimum: 0, maximum: 20 }
+        nextResetDate: { type: string, format: date }
     JourneyReactionRequest:
       type: object
       additionalProperties: false
