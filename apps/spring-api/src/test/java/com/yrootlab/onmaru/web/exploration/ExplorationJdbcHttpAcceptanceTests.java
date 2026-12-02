@@ -85,7 +85,7 @@ class ExplorationJdbcHttpAcceptanceTests {
 
             var ids = jdbc.queryForMap("SELECT e.id AS exploration_id, r.id AS run_id FROM onmaru.discovery_explorations e JOIN onmaru.discovery_runs r ON r.exploration_id=e.id WHERE e.owner_member_id::text=? ORDER BY r.created_at DESC LIMIT 1", memberId.toString());
             var ledger = jdbc.queryForObject("SELECT id FROM onmaru.journey_ai_credit_ledger WHERE member_id::text=? AND state='RESERVED'", UUID.class, memberId.toString());
-            var admission = jdbc.queryForObject("SELECT id FROM onmaru.operations_admission_reservations WHERE member_id::text=? AND settled_at IS NULL", UUID.class, memberId.toString());
+            var admission = jdbc.queryForObject("SELECT id FROM onmaru.operations_admission_reservations WHERE run_id=? AND settled_at IS NULL", UUID.class, ids.get("run_id"));
             creditCoordinator.commit(new com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator.AdmissionCreditReservation(
                     admission, ledger, memberId.toString(), key), true);
             mockMvc.perform(get("/api/v1/explorations/" + ids.get("exploration_id"))
