@@ -79,6 +79,23 @@ class ValidatingExecutionResultMapperTests {
     }
     private Map<String,Object> tierEvidence(String id,String chunk,String tier) {var item=new HashMap<>(ev(id,chunk,"place-1"));item.put("tier",tier);return item;}
 
+    @Test void mapsTypedNeedStateOnlyFromValidatedPlanAndRequiresSingleRegion() {
+        var filters = new Filters("sha256:" + "d".repeat(64), true, null, List.of("kr-11"), null, List.of(), List.of());
+        var frame = new QuestionFrame("SEARCH", List.of(), List.of("concept:temple", "concept:quiet"));
+        var original = binding(filters).plan();
+        var approved = new ApprovedPlanBinding(new PlanProposal(original.schemaVersion(), original.planVersion(), runId,
+                original.route(), original.retrievalMode(), original.reasonCodes(), frame, original.retrievalExpression(),
+                original.requestedCanonicalFields(), filters, original.semanticQuery(), versions, original.limits(),
+                original.clarification(), PLAN_HASH));
+        var mapped = mapper.map(approved, result(proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1"))),
+                evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")))), candidates);
+        assertThat(mapped.needState()).containsEntry("where", List.of("kr-11")).containsEntry("what", List.of("concept:temple", "concept:quiet"));
+        var multi = new Filters("sha256:" + "d".repeat(64), true, null, List.of("kr-11", "kr-26"), null, List.of(), List.of());
+        var multiPlan = new ApprovedPlanBinding(new PlanProposal(original.schemaVersion(), original.planVersion(), runId, original.route(), original.retrievalMode(), original.reasonCodes(), frame, original.retrievalExpression(), original.requestedCanonicalFields(), multi, original.semanticQuery(), versions, original.limits(), original.clarification(), PLAN_HASH));
+        var multiMapped = mapper.map(multiPlan, result(proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1"))), evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")))), candidates);
+        assertThat(multiMapped.needState()).doesNotContainKey("where").containsEntry("what", List.of("concept:temple", "concept:quiet"));
+    }
+
     @Test
     void mapsGeneratedProposalToOrderedApprovedBoard() {
         JourneyWorkerPlan plan = mapper.map(binding(filters(null, List.of())), result(proposal(

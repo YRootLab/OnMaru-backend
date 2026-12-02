@@ -113,6 +113,7 @@ tasks.register<Test>("jdbcAcceptanceTest") {
     // gate, not only a Flyway schema check. Keep the caller-owned transaction and
     // worker projection journeys in this isolated task as well.
     include("**/testing/transaction/*Tests.class")
+    include("**/testing/postgres/JdbcExplorationStoreIntegrationTests.class")
     reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/jdbcAcceptanceTest"))
     reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/jdbcAcceptanceTest"))
     shouldRunAfter(tasks.named("testClasses"))

@@ -11,7 +11,9 @@ public record JourneyWorkerPlan(
         String summaryText,
         ExplorationClarification clarification,
         String resultReason, com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics,
-        com.yrootlab.onmaru.journey.exploration.GroundingDetails grounding) {
+        com.yrootlab.onmaru.journey.exploration.GroundingDetails grounding,
+        Map<String, List<String>> needState) {
+    public JourneyWorkerPlan(List<String> refs,String outcome,Map<String,String> reasons,String summary,ExplorationClarification clarification,String resultReason,com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics,com.yrootlab.onmaru.journey.exploration.GroundingDetails grounding) { this(refs,outcome,reasons,summary,clarification,resultReason,diagnostics,grounding,Map.of()); }
     public JourneyWorkerPlan(List<String> refs,String outcome,Map<String,String> reasons,String summary,ExplorationClarification clarification,String resultReason,com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData diagnostics) {
         this(refs,outcome,reasons,summary,clarification,resultReason,diagnostics,com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported());
     }
@@ -20,7 +22,7 @@ public record JourneyWorkerPlan(
         this(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,null);
     }
     public JourneyWorkerPlan withDiagnostics(com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData data) {
-        return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,data,grounding);
+        return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,data,grounding,needState);
     }
 
 
@@ -33,12 +35,14 @@ public record JourneyWorkerPlan(
         this(orderedRefs, outcome, placeReasons, summaryText, clarification, null);
     }
 
-    public JourneyWorkerPlan withGrounding(com.yrootlab.onmaru.journey.exploration.GroundingDetails value) {return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,diagnostics,value);}
+    public JourneyWorkerPlan withGrounding(com.yrootlab.onmaru.journey.exploration.GroundingDetails value) {return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,diagnostics,value,needState);}
+    public JourneyWorkerPlan withNeedState(Map<String,List<String>> value) {return new JourneyWorkerPlan(orderedRefs,outcome,placeReasons,summaryText,clarification,resultReason,diagnostics,grounding,value);}
 
     public JourneyWorkerPlan {
         grounding=grounding==null?com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported():grounding;
         orderedRefs = List.copyOf(orderedRefs);
         placeReasons = placeReasons == null ? Map.of() : Map.copyOf(placeReasons);
+        needState = needState == null ? Map.of() : Map.copyOf(needState);
     }
 
     public JourneyWorkerPlan(List<String> orderedRefs, String outcome) {
