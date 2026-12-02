@@ -134,7 +134,7 @@ public final class ExplorationController {
                 resolved.actor().type() + ":" + resolved.actor().subject(),
                 "POST",
                 "/api/v1/explorations",
-                IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), () -> {
+                IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), RunAcceptedResponse.class, () -> {
             try {
                 var snapshot = explorationCreateFacade.create(resolved.actor(), command,
                         key.value().toString(), key.value().toString(), null);
@@ -358,7 +358,7 @@ public final class ExplorationController {
                 actor.type() + ":" + actor.subject(),
                 "POST",
                 path,
-                IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), () -> {
+                IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), RunAcceptedResponse.class, () -> {
             try {
                 var snapshot = explorationCreateFacade.createTurn(actor, explorationId, command,
                         key.value().toString(), key.value().toString(), null);

@@ -75,6 +75,9 @@ class ExplorationJdbcHttpAcceptanceTests {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.discovery_explorations", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.discovery_runs", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.web_idempotency_receipts", Integer.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE settled_at IS NULL", Integer.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_ai_credit_ledger WHERE state='RESERVED'", Integer.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_queue_intents", Integer.class)).isEqualTo(1);
         } finally { pool.shutdownNow(); }
     }
 
