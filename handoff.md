@@ -551,9 +551,9 @@ git diff --check # 통과
 
 ## 2026-12-02 #867 CI 표시명·Plan Compiler 설명
 
-- 브랜치 `feature/867-ci-plan-compiler-names`, Issue #867. 별도 worktree에서 작업하며 원래 develop-2 worktree의 미커밋 보고서/문서는 건드리지 않았다.
+- 브랜치 `feature/867-ci-plan-compiler-names`, Issue #867, PR #920 (`develop` 대상, OPEN). 별도 worktree에서 작업하며 원래 develop-2 worktree의 미커밋 보고서/문서는 건드리지 않았다.
 - `.github/workflows/ci.yml` job/step 표시명을 영어 개념 + 한국어 목적 형식으로 변경했다. workflow 이름 `CI`, 내부 job ID/needs/output 키는 유지했다. required job `verify`의 이름도 유지하고 내부 step만 `Required Verdict · 필수 검사 결과 판정`으로 바꿨다.
 - selector와 required verdict 스크립트, 관련 Node test 파일을 `checks`/`required-checks`/`backend-test-coverage` 용어로 rename하고 import 및 workflow 참조를 바꿨다. benchmark README는 `Java lane`을 과거 명칭으로 표시했다.
 - `docs/planning/ci-affected-test-optimization/ci-plan-compiler.md`에 Change Set → Module Mapping → Dependency Analysis → Test Plan Compilation → Safety Fallback → Test Execution → Evidence Collection → Required Verdict 흐름과 현재 구현/미구현 경계를 기록했다.
 - 이 변경은 CI 명칭과 설명, 문서만 다룬다. affected test plan은 여전히 shadow이며 required Gradle job은 전체 모듈/Spring suite를 실행한다. 새 최적화 성과를 주장하지 않는다.
-- 정적 검증과 `git diff --check` 예정. Node/Python/Gradle test는 실행하지 않았다. 다음 단계는 diff/정적 설정 검증 후 PR 준비이며, branch parser와 required `verify` 이름을 재확인한다.
+- YAML parse, 변경 JS `node --check`, branch issue parser, `git diff --check`, `prd-all-in-one-builder` package validator 통과. Node/Python/Gradle test는 실행하지 않았다. PR CI pending.

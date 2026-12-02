@@ -5,7 +5,7 @@
 | 구분 | Engineering Initiative |
 | 패키지 경로 | `docs/engineering/ci-plan-compiler/` |
 | 문서 상태 | In Review · 표시명 변경은 구현 diff, 영향 테스트 compiler는 설계/후속 작업 |
-| 관련 Issue / PR | Issue [#867](https://github.com/YRootLab/OnMaru-backend/issues/867); 현재 branch `feature/867-ci-plan-compiler-names`; PR 미생성 |
+| 관련 Issue / PR | Issue [#867](https://github.com/YRootLab/OnMaru-backend/issues/867); PR [#920](https://github.com/YRootLab/OnMaru-backend/pull/920) |
 | 갱신일 | 2026-12-02 |
 
 ## 핵심 요약
