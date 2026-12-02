@@ -67,6 +67,7 @@ public final class ExplorationController {
     private static final String JOURNEY_AI_OPERATION = "journey.ai";
 
     private final ExplorationService explorationService;
+    private final ExplorationCreateFacade explorationCreateFacade;
     private final ExplorationActorResolver actorResolver;
     private final IdempotencyService idempotencyService;
     private final AdmissionService admissionService;
@@ -78,6 +79,7 @@ public final class ExplorationController {
 
     ExplorationController(
             ExplorationService explorationService,
+            ExplorationCreateFacade explorationCreateFacade,
             ExplorationActorResolver actorResolver,
             IdempotencyService idempotencyService,
             AdmissionService admissionService,
@@ -87,6 +89,7 @@ public final class ExplorationController {
             ExplorationSnapshotHydrator snapshotHydrator,
             ObjectProvider<JourneyRunCancellationService> cancellationService) {
         this.explorationService = explorationService;
+        this.explorationCreateFacade = explorationCreateFacade;
         this.actorResolver = actorResolver;
         this.idempotencyService = idempotencyService;
         this.admissionService = admissionService;
@@ -133,8 +136,8 @@ public final class ExplorationController {
                 reservationId = admitAiRun(resolved.actor());
             }
             try {
-                var snapshot = explorationService.create(resolved.actor(), command,
-                        reservationId == null ? UUID.randomUUID() : reservationId);
+                var snapshot = explorationCreateFacade.create(resolved.actor(), command,
+                        key.value().toString(), key.value().toString(), reservationId);
                 actorResolver.linkExploration(resolved, snapshot.explorationId());
                 return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
             } catch (RuntimeException exception) {
@@ -360,8 +363,8 @@ public final class ExplorationController {
                 reservationId = admitAiRun(actor);
             }
             try {
-                var snapshot = explorationService.createTurn(actor, explorationId, command,
-                        reservationId == null ? UUID.randomUUID() : reservationId);
+                var snapshot = explorationCreateFacade.createTurn(actor, explorationId, command,
+                        key.value().toString(), key.value().toString(), reservationId);
                 return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
             } catch (RuntimeException exception) {
                 if (reservationId != null) {

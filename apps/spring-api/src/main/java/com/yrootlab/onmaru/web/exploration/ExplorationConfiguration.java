@@ -10,6 +10,8 @@ import com.yrootlab.onmaru.journey.exploration.InMemoryExplorationStore;
 import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationRegionCatalog;
 import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationStore;
 import com.yrootlab.onmaru.journey.actions.JourneyActionService;
+import com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator;
+import com.yrootlab.onmaru.operations.transaction.TransactionCoordinator;
 import com.yrootlab.onmaru.identity.guest.GuestGrantService;
 import com.yrootlab.onmaru.identity.guest.MemberExplorationAccess;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -23,6 +25,13 @@ import java.time.Clock;
 
 @Configuration
 class ExplorationConfiguration {
+
+    @Bean
+    ExplorationCreateFacade explorationCreateFacade(ExplorationService service,
+                                                    TransactionCoordinator transactions,
+                                                    JourneyCreditTransactionCoordinator credits) {
+        return new ExplorationCreateFacade(service, transactions, credits);
+    }
 
     @Bean
     InMemoryExplorationStore inMemoryExplorationStore() {
