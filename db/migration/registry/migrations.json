@@ -625,6 +625,15 @@
       "checksum": "clarification-loop-contract-v070-20261202",
       "sha256": "3552c9988a09e659e796877b7bd957bbdbb7601fea833af4fdfb064af457f6f5",
       "description": "Durable clarification contract, answer compatibility, and loop round"
+    },
+    {
+      "version": "071",
+      "reservedFor": "JOURNEY_CONVERSATION_CONTEXT",
+      "issueNumber": 896,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V071__896_conversation_context.sql",
+      "checksum": "conversation-context-v071-20261202",
+      "sha256": "01748bdc16f1c0f8670d3636aa4dbd98685b1bf27bd231b6b988a730358993ee",
+      "description": "Bounded typed need state, shown places, and per-turn conversation context"
     }
   ]
 }

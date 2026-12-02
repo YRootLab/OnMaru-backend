@@ -48,6 +48,7 @@ describe('PostgreSQL backup and restore drill', () => {
     assert.match(createBackup, /ONMARU_BACKUP_KEY_FILE/);
     assert.match(createBackup, /pg_has_role\(current_user, 'onmaru_backup', 'member'\)/);
     assert.match(createBackup, /trap/);
+    assert.match(createBackup, /rm -rf "\$tmp_dir" 2>\/dev\/null \|\| true/);
     assert.doesNotMatch(createBackup, /echo ["']?\$PGPASSWORD/);
 
     assert.match(restoreDrill, /ONMARU_RESTORE_CONFIRM/);
@@ -73,6 +74,7 @@ describe('PostgreSQL backup and restore drill', () => {
         < restoreDrill.indexOf('artifact_sha=$(verify_artifact_checksum'),
       'RTO measurement must include checksum verification and decryption',
     );
+    assert.match(restoreDrill, /rm -rf "\$tmp_dir" 2>\/dev\/null \|\| true/);
 
     assert.match(replay, /identity_member_status[\s\S]*DELETING|status = 'DELETING'/);
     assert.match(replay, /identity_sessions[\s\S]+revoked_at/);
