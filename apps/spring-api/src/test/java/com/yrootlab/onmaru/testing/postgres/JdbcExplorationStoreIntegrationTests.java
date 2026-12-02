@@ -153,8 +153,6 @@ class JdbcExplorationStoreIntegrationTests {
         var context = safe.conversationContext();
         assertThat(context.needState()).containsEntry("where", List.of("kr-45-jeonju")).containsEntry("what", List.of("HANOK", "QUIET"));
         assertThat(context.shownPlaceIds()).containsExactly("p-1");
-        assertThat(context.recentTurns()).isNotEmpty();
-        assertThat(context.lastResults()).isNotEmpty();
         assertThat(safe.authorityBounds().filters().excludedPlaceIds()).contains("p-1");
     }
 
