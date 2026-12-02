@@ -82,11 +82,15 @@ class JdbcJourneyResultStoreTests {
         var claim=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1","FACT","위치 근거",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A,List.of(source));
         return new com.yrootlab.onmaru.journey.exploration.GroundingDetails(Map.of("place:001",new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(claim))),List.of(),null,null,List.of());
     }
-    private PersistJourneyResultCommand groundedCommand() {return new PersistJourneyResultCommand(runId,explorationId,0,JourneyResultEngine.LLM,null,List.of("place:001"),"PROPOSAL",Map.of("place:001","기존 이유"),"보존할 요약",null,null,grounding());}
+    private PersistJourneyResultCommand groundedCommand() {return new PersistJourneyResultCommand(runId,explorationId,0,JourneyResultEngine.LLM,null,List.of("place:001"),"PROPOSAL",Map.of("place:001","기존 이유"),"보존할 요약",null,null,grounding(),Map.of("region",List.of("jeonju")));}
     @Test void groundingCommitsWithBoardAndTurnAndLegacyMalformedMetadataNeverBecomesCertified() throws Exception {
         insertTurnForRun();assertThat(store.persist(groundedCommand())).isEqualTo(PersistJourneyResultResult.PERSISTED);
         var dao=new com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationStore(dataSource,new com.fasterxml.jackson.databind.ObjectMapper());
         assertThat(dao.find(explorationId).orElseThrow().board().grounding()).isEqualTo(grounding());
+        assertThat(queryString("SELECT shown_place_ids->>0 FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'"))
+                .isEqualTo("place:001");
+        assertThat(queryString("SELECT need_state->>'region' FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'"))
+                .isEqualTo("[\"jeonju\"]");
         var response=dao.listTurns(explorationId,20,null).items().getFirst().response();
         assertThat(response.grounding()).isEqualTo(grounding());assertThat(response.summary()).isEqualTo("보존할 요약");
         assertThat(queryString("SELECT turn_response->'grounding'->>'unverifiedConditionsStatus' FROM onmaru.discovery_turns WHERE run_id='"+runId+"'")).isEqualTo("NOT_REPORTED");
@@ -141,6 +145,8 @@ class JdbcJourneyResultStoreTests {
                 FROM onmaru.discovery_explorations
                 WHERE id = '%s'
                 """.formatted(explorationId))).isEqualTo(1);
+        assertThat(queryString("SELECT shown_place_ids::text FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'"))
+                .isEqualTo("[]");
     }
 
     @Test
