@@ -18,3 +18,5 @@ CREATE INDEX IF NOT EXISTS journey_queue_intents_exploration_idx
 CREATE UNIQUE INDEX IF NOT EXISTS journey_queue_intents_request_hash_uq
     ON onmaru.journey_queue_intents(member_id, request_hash)
     WHERE request_hash IS NOT NULL;
+INSERT INTO onmaru_registry.migration_version_reservations(version,reserved_for,issue_number,description)
+VALUES ('069','JOURNEY_QUEUE_INTENT_RUN_PAYLOAD',911,'queue intent run payload 및 request hash');
