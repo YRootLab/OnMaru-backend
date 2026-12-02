@@ -15,6 +15,7 @@ import com.yrootlab.onmaru.integration.ai.plan.AiPlanWireCodec;
 import com.yrootlab.onmaru.integration.ai.plan.ConfigurableCurrentVersions;
 import com.yrootlab.onmaru.integration.ai.plan.AiPlanVersionsProperties;
 import com.yrootlab.onmaru.journey.worker.*;
+import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.LastResultPlace;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -152,8 +153,10 @@ class JdbcExplorationStoreIntegrationTests {
         var safe = safeFactory.create(req, new CandidatePayload("catalog", List.of()));
         var context = safe.conversationContext();
         assertThat(context.needState()).containsEntry("where", List.of("kr-45-jeonju")).containsEntry("what", List.of("HANOK", "QUIET"));
+        assertThat(context.lastResults()).containsExactly(new LastResultPlace("p-1", null, null, null));
         assertThat(context.shownPlaceIds()).containsExactly("p-1");
         assertThat(safe.authorityBounds().filters().excludedPlaceIds()).contains("p-1");
+        assertThat(new ObjectMapper().writeValueAsString(safe)).doesNotContain("전주 한옥 산책");
     }
 
     @Test

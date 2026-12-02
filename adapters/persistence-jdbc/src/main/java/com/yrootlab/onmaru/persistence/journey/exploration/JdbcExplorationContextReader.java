@@ -2,6 +2,7 @@ package com.yrootlab.onmaru.persistence.journey.exploration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.LastResultPlace;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationContextReader;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationSafeContext;
 
@@ -50,8 +51,13 @@ public final class JdbcExplorationContextReader implements ExplorationContextRea
                 List<String> pinned = readRefIds(rs.getString("pinned_json"));
                 List<String> excluded = readRefIds(rs.getString("excluded_json"));
                 List<String> lastConfirmed = readOrderedRefs(rs.getString("board_json"));
+                List<LastResultPlace> lastResults = lastConfirmed.stream()
+                        .limit(10)
+                        .map(placeId -> new LastResultPlace(placeId, null, null, null))
+                        .toList();
                 return new ExplorationSafeContext(pinned, excluded, lastConfirmed,
-                        readStringMap(rs.getString("need_state_json")), List.of(), List.of(), readArray(rs.getString("shown_json")), 0);
+                        readStringMap(rs.getString("need_state_json")), List.of(), lastResults,
+                        readArray(rs.getString("shown_json")), 0);
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("failed to read exploration context", exception);
