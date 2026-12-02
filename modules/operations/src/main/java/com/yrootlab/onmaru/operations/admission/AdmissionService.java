@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import com.yrootlab.onmaru.operations.transaction.ConnectionScope;
 
 public final class AdmissionService {
 
@@ -60,6 +61,21 @@ public final class AdmissionService {
         var start = windowStart(now, window, budget.windowAnchor());
         var scope = new AdmissionScope(request.operation(), request.subject().type(), request.subject().key());
         var decision = store.reserve(scope, start, budget.limit(), budget.activeLimit(),
+                Duration.between(now, start.plus(window)), ACTIVE_RETRY_AFTER, reservationId);
+        observationSink.recordDecision(scope, decision);
+        return decision;
+    }
+
+    public AdmissionDecision reserve(ConnectionScope connection, AdmissionRequest request, AdmissionPolicy policy,
+                                     java.util.UUID reservationId) {
+        java.util.Objects.requireNonNull(connection, "connection");
+        java.util.Objects.requireNonNull(reservationId, "reservationId");
+        var budget = policy.budgetFor(request.operation(), request.subject().type());
+        var window = budget.window() == null ? policy.window() : budget.window();
+        var now = clock.instant();
+        var start = windowStart(now, window, budget.windowAnchor());
+        var scope = new AdmissionScope(request.operation(), request.subject().type(), request.subject().key());
+        var decision = store.reserve(connection, scope, start, budget.limit(), budget.activeLimit(),
                 Duration.between(now, start.plus(window)), ACTIVE_RETRY_AFTER, reservationId);
         observationSink.recordDecision(scope, decision);
         return decision;

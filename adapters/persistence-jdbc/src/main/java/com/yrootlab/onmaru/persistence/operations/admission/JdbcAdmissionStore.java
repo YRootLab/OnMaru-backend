@@ -4,6 +4,7 @@ import com.yrootlab.onmaru.operations.admission.AdmissionDecision;
 import com.yrootlab.onmaru.operations.admission.AdmissionRejectionReason;
 import com.yrootlab.onmaru.operations.admission.AdmissionScope;
 import com.yrootlab.onmaru.operations.admission.AdmissionStore;
+import com.yrootlab.onmaru.operations.transaction.ConnectionScope;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -101,6 +102,13 @@ public final class JdbcAdmissionStore implements AdmissionStore {
         return reserveCounter(scope, windowStart, limit, activeLimit, retryAfter, activeRetryAfter, id);
     }
 
+    @Override
+    public AdmissionDecision reserve(ConnectionScope owner, AdmissionScope scope, Instant windowStart,
+            int limit, int activeLimit, Duration retryAfter, Duration activeRetryAfter, java.util.UUID id) {
+        return owner.execute(connection -> reserveCounter(connection, scope, windowStart, limit, activeLimit,
+                retryAfter, activeRetryAfter, id));
+    }
+
     private AdmissionDecision reserveCounter(AdmissionScope scope, Instant windowStart, int limit, int activeLimit,
             Duration retryAfter, Duration activeRetryAfter, java.util.UUID id) {
         var scopeKey = scopeKey(scope);
@@ -151,6 +159,42 @@ public final class JdbcAdmissionStore implements AdmissionStore {
         } catch (SQLException exception) {
             throw databaseFailure(exception);
         }
+    }
+
+    private AdmissionDecision reserveCounter(Connection connection, AdmissionScope scope, Instant windowStart,
+            int limit, int activeLimit, Duration retryAfter, Duration activeRetryAfter, java.util.UUID id) {
+        try {
+            var scopeKey = scopeKey(scope);
+            ensureCounterRow(connection, scopeKey, windowStart);
+            var counter = lockCounter(connection, scopeKey);
+            var consumed = counter.windowStart().equals(windowStart) ? counter.consumed() : 0;
+            var activeCount = counter.activeCount();
+            AdmissionDecision decision;
+            int nextConsumed = consumed;
+            int nextActive = activeCount;
+            if (consumed >= limit) decision = AdmissionDecision.rejected(retryAfter);
+            else if (activeLimit > 0 && activeCount >= activeLimit)
+                decision = AdmissionDecision.rejected(activeRetryAfter, AdmissionRejectionReason.ACTIVE_LIMIT);
+            else {
+                nextConsumed++;
+                nextActive += activeLimit > 0 ? 1 : 0;
+                decision = AdmissionDecision.allow();
+            }
+            if (id != null && decision.allowed()) {
+                try (var statement = connection.prepareStatement("""
+                        INSERT INTO onmaru.operations_admission_reservations
+                            (id, scope_key, window_start, active_slot, run_id)
+                        VALUES (?, ?, ?, ?, ?)
+                        """)) {
+                    statement.setObject(1, id); statement.setString(2, scopeKey);
+                    statement.setObject(3, utc(windowStart)); statement.setBoolean(4, activeLimit > 0);
+                    statement.setObject(5, id); statement.executeUpdate();
+                }
+            }
+            updateCounter(connection, scopeKey, windowStart, nextConsumed, nextActive);
+            insertAudit(connection, scope, scopeKey, windowStart, limit, nextConsumed, nextActive, decision);
+            return decision;
+        } catch (SQLException e) { throw databaseFailure(e); }
     }
 
     @Override

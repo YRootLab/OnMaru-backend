@@ -25,34 +25,34 @@ final class ExplorationCreateFacade {
     }
     ExplorationSnapshot create(ExplorationActor actor, CreateExplorationCommand command,
                                String requestId, String key, UUID admissionId) {
-        var reservation = reserveIfNeeded(actor, service.willCreateAiRun(actor, command), admissionId);
         try { return transactions.inTransaction(scope -> {
+            var reservation = reserveIfNeeded(scope, actor, service.willCreateAiRun(actor, command), admissionId);
             var result = service.create(actor, command, reservation == null ? UUID.randomUUID() : reservation);
             link(scope, actor, result, requestId, key, reservation);
             return result;
-        }); } catch (RuntimeException failure) { settle(reservation); throw failure; }
+        }); } catch (RuntimeException failure) { throw failure; }
     }
     ExplorationSnapshot createTurn(ExplorationActor actor, UUID explorationId,
                                    CreateExplorationTurnCommand command,
                                    String requestId, String key, UUID admissionId) {
-        var reservation = reserveIfNeeded(actor, service.willCreateTurnAiRun(actor, explorationId, command), admissionId);
         try { return transactions.inTransaction(scope -> {
+            var reservation = reserveIfNeeded(scope, actor, service.willCreateTurnAiRun(actor, explorationId, command), admissionId);
             var result = service.createTurn(actor, explorationId, command, reservation == null ? UUID.randomUUID() : reservation);
             link(scope, actor, result, requestId, key, reservation);
             return result;
-        }); } catch (RuntimeException failure) { settle(reservation); throw failure; }
+        }); } catch (RuntimeException failure) { throw failure; }
     }
-    private UUID reserveIfNeeded(ExplorationActor actor, boolean needed, UUID ignored) {
+    private UUID reserveIfNeeded(com.yrootlab.onmaru.operations.transaction.ConnectionScope scope,
+                                 ExplorationActor actor, boolean needed, UUID ignored) {
         if (!needed) return null;
         if (actor.type() == ExplorationActorType.GUEST) throw new ExplorationAuthenticationRequiredException();
         var id = UUID.randomUUID();
-        var decision = admission.reserve(new AdmissionRequest("journey.ai",
+        var decision = admission.reserve(scope, new AdmissionRequest("journey.ai",
                 new AdmissionSubject(actor.type() == ExplorationActorType.MEMBER ? SubjectType.MEMBER : SubjectType.GUEST, actor.subject())),
                 policyResolver.resolve(actor, clock.instant()), id);
         if (!decision.allowed()) throw new ExplorationQuotaExceededException(decision.retryAfter());
         return id;
     }
-    private void settle(UUID reservation) { if (reservation != null) admission.settle(reservation, true); }
     private void link(com.yrootlab.onmaru.operations.transaction.ConnectionScope scope,
                       ExplorationActor actor, ExplorationSnapshot result, String requestId,
                       String key, UUID admissionId) {
