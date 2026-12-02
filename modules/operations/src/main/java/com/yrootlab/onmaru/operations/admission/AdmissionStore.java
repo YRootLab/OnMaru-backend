@@ -18,11 +18,11 @@ public interface AdmissionStore {
     AdmissionDecision reserve(AdmissionScope scope, Instant windowStart, int limit, int activeLimit,
             Duration retryAfter, Duration activeRetryAfter, java.util.UUID reservationId);
 
-    /** Caller-owned transaction variant. The default preserves compatibility for non-JDBC stores. */
+    /** Caller-owned transaction variant. Non-transactional stores retain their compatibility behavior. */
     default AdmissionDecision reserve(ConnectionScope connection, AdmissionScope scope, Instant windowStart,
             int limit, int activeLimit, Duration retryAfter, Duration activeRetryAfter,
             java.util.UUID reservationId) {
-        throw new UnsupportedOperationException("shared connection admission store not configured");
+        return reserve(scope, windowStart, limit, activeLimit, retryAfter, activeRetryAfter, reservationId);
     }
 
     boolean settle(java.util.UUID reservationId, boolean refund);
