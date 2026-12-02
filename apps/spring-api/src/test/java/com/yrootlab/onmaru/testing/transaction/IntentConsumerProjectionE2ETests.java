@@ -2,6 +2,7 @@ package com.yrootlab.onmaru.testing.transaction;
 
 import com.yrootlab.onmaru.journey.worker.JourneyIntentConsumer;
 import com.yrootlab.onmaru.operations.credit.JourneyRunCreditProjectionReader;
+import com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator;
 import com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyWorkerQueue;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -23,6 +24,7 @@ class IntentConsumerProjectionE2ETests {
             JdbcJourneyWorkerQueue queue = context.getBean(JdbcJourneyWorkerQueue.class);
             JourneyIntentConsumer consumer = context.getBean(JourneyIntentConsumer.class);
             JourneyRunCreditProjectionReader projection = context.getBean(JourneyRunCreditProjectionReader.class);
+            JourneyCreditTransactionCoordinator credits = context.getBean(JourneyCreditTransactionCoordinator.class);
             UUID guestId = UUID.randomUUID();
             UUID explorationId = UUID.randomUUID();
             UUID intentId = UUID.randomUUID();
@@ -59,9 +61,36 @@ class IntentConsumerProjectionE2ETests {
 
             UUID runId = consumer.acquireAndCreateRun(intentId, "fixture-worker");
             assertThat(runId).isNotNull();
+            // A retry after the worker already consumed the intent must be a no-op,
+            // never create a second billable run.
+            assertThat(consumer.acquireAndCreateRun(intentId, "retry-worker")).isNull();
+            try (var connection = dataSource.getConnection();
+                 var statement = connection.prepareStatement(
+                         "SELECT count(*) FROM onmaru.discovery_runs WHERE id=?")) {
+                statement.setObject(1, runId);
+                try (var rows = statement.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getInt(1)).isEqualTo(1);
+                }
+            }
             var creditProjection = projection.findByRunId(runId).orElseThrow();
             assertThat(creditProjection.runId()).isEqualTo(runId);
             assertThat(creditProjection.remainingMonthlyCredits()).isEqualTo(20);
+            assertThat(projection.findByRunId(UUID.randomUUID())).isEmpty();
+
+            var reservation = new JourneyCreditTransactionCoordinator.AdmissionCreditReservation(
+                    UUID.randomUUID(), ledgerId, memberId, "request-" + intentId);
+            credits.commit(reservation, true);
+            credits.commit(reservation, true);
+            try (var connection = dataSource.getConnection();
+                 var statement = connection.prepareStatement(
+                         "SELECT state FROM onmaru.journey_ai_credit_ledger WHERE id=?")) {
+                statement.setObject(1, ledgerId);
+                try (var rows = statement.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getString(1)).isEqualTo("CHARGED");
+                }
+            }
         }
     }
 }
