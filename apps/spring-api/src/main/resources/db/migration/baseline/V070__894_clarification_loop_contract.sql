@@ -1,4 +1,3 @@
--- onmaru-checksum: clarification-loop-contract-v067-20261202
 -- onmaru-checksum: clarification-loop-contract-v070-20261202
 -- #894: durable clarification contract and answer provenance.
 ALTER TABLE onmaru.discovery_turns ADD COLUMN IF NOT EXISTS clarification jsonb, ADD COLUMN IF NOT EXISTS decision varchar(32), ADD COLUMN IF NOT EXISTS loop_round integer NOT NULL DEFAULT 0;
