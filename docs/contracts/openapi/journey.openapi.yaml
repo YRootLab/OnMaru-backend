@@ -24,7 +24,7 @@ paths:
           headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
           content: { application/json: { schema: { $ref: '#/components/schemas/JourneyCreditBalance' } } }
         '401': { $ref: '#/components/responses/Error' }
-        '503': { description: Monthly credit ledger is temporarily unavailable }
+        '503': { $ref: '#/components/responses/Error' }
   /explorations:
     get:
       operationId: listExplorations
