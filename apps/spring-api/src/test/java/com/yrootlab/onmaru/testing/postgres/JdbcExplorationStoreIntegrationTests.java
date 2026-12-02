@@ -8,6 +8,14 @@ import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
 import com.yrootlab.onmaru.journey.exploration.ExplorationState;
 import com.yrootlab.onmaru.journey.exploration.StoredExplorationTurn;
 import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationStore;
+import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationContextReader;
+import com.yrootlab.onmaru.persistence.journey.worker.JdbcJourneyResultStore;
+import com.yrootlab.onmaru.integration.ai.plan.DefaultSafeQueryFactory;
+import com.yrootlab.onmaru.integration.ai.plan.AiPlanWireCodec;
+import com.yrootlab.onmaru.integration.ai.plan.ConfigurableCurrentVersions;
+import com.yrootlab.onmaru.integration.ai.plan.AiPlanVersionsProperties;
+import com.yrootlab.onmaru.journey.worker.*;
+import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.LastResultPlace;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -120,6 +128,35 @@ class JdbcExplorationStoreIntegrationTests {
         assertThat(list.items()).hasSize(1);
         assertThat(list.items().get(0).explorationId()).isEqualTo(explorationId);
         assertThat(list.items().get(0).lastUserQueryPreview()).contains("전주 한옥마을");
+    }
+
+    @Test
+    void persistedValidatedNeedStateFeedsSecondTurnAndAlternativeExcludesShownPlaces() throws Exception {
+        var memberId = UUID.randomUUID(); insertMember(memberId);
+        var explorationId = UUID.randomUUID(); var runId = UUID.randomUUID(); var now = Instant.now();
+        var actor = ExplorationActor.member(memberId);
+        store.create(new ExplorationState(explorationId, actor, 0, "kr-45-jeonju",
+                new ExplorationRun(runId, ExplorationRunStatus.RUNNING, "LLM", "PERSISTING", null, null, now, now, now.plusSeconds(60)), now), UUID.randomUUID(), "전주 한옥 산책", now);
+        try (var c = dataSource.getConnection(); var s = c.createStatement()) {
+            s.execute("UPDATE onmaru.discovery_turns SET run_id='" + runId + "' WHERE exploration_id='" + explorationId + "'");
+        }
+        var source = new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e1", "p-1", "src", "rev", com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A);
+        var claim = new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1", "FACT", "근거", com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A, List.of(source));
+        var grounding = new com.yrootlab.onmaru.journey.exploration.GroundingDetails(java.util.Map.of("p-1", new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(claim))), List.of(), null, null, List.of());
+        var needState = java.util.Map.of("where", List.of("kr-45-jeonju"), "what", List.of("HANOK", "QUIET"));
+        var command = new PersistJourneyResultCommand(runId, explorationId, 0, JourneyResultEngine.LLM, null,
+                List.of("p-1"), "PROPOSAL", java.util.Map.of("p-1", "근거 이유"), "추천 요약", null, null, grounding, needState);
+        assertThat(new JdbcJourneyResultStore(dataSource).persist(command)).isEqualTo(PersistJourneyResultResult.PERSISTED);
+        var reader = new JdbcExplorationContextReader(dataSource, new ObjectMapper());
+        var safeFactory = new DefaultSafeQueryFactory(reader, new ConfigurableCurrentVersions(AiPlanVersionsProperties.defaults()), new AiPlanWireCodec());
+        var req = new JourneyWorkerRequest(UUID.randomUUID(), explorationId, "MEMBER:" + memberId, 1, "catalog", "kr-45-jeonju", "다른 데 추천해줘", 2, "req", "trace", now.plusSeconds(30));
+        var safe = safeFactory.create(req, new CandidatePayload("catalog", List.of()));
+        var context = safe.conversationContext();
+        assertThat(context.needState()).containsEntry("where", List.of("kr-45-jeonju")).containsEntry("what", List.of("HANOK", "QUIET"));
+        assertThat(context.lastResults()).containsExactly(new LastResultPlace("p-1", null, null, null));
+        assertThat(context.shownPlaceIds()).containsExactly("p-1");
+        assertThat(safe.authorityBounds().filters().excludedPlaceIds()).contains("p-1");
+        assertThat(new ObjectMapper().writeValueAsString(safe)).doesNotContain("전주 한옥 산책");
     }
 
     @Test

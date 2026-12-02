@@ -2,6 +2,7 @@ package com.yrootlab.onmaru.integration.ai.plan;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.node.*;
 import com.yrootlab.onmaru.journey.worker.AiProposalException;
 import com.yrootlab.onmaru.journey.worker.WorkerDegradedReason;
@@ -22,7 +23,14 @@ public final class AiPlanWireCodec {
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
 
-    public SafeQueryRequest readSafeQuery(byte[] body) { return read(body, SafeQueryRequest.class); }
+    public SafeQueryRequest readSafeQuery(byte[] body) {
+        try {
+            if (body.length > 262_144) throw invalid();
+            return mapper.readerFor(SafeQueryRequest.class)
+                    .without(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+                    .readValue(body);
+        } catch (Exception e) { throw invalid(); }
+    }
     public PlanProposal readPlan(byte[] body) { return readDiagnostic(body, PlanProposal.class); }
     public ExecutionResult readResult(byte[] body) { return readDiagnostic(body, ExecutionResult.class); }
 
@@ -87,7 +95,12 @@ public final class AiPlanWireCodec {
     }
 
     public byte[] write(Object value) {
-        try { return mapper.writeValueAsBytes(value); }
+        try {
+            var writer = value instanceof SafeQueryRequest
+                    ? mapper.copy().setSerializationInclusion(JsonInclude.Include.NON_NULL)
+                    : mapper;
+            return writer.writeValueAsBytes(value);
+        }
         catch (Exception e) { throw invalid(); }
     }
 
@@ -105,7 +118,8 @@ public final class AiPlanWireCodec {
         root.remove("stepSummary"); root.remove("failureCode");
         if (plan.semanticQuery() == null) root.putNull("semanticQueryHash");
         else root.put("semanticQueryHash", digest(plan.semanticQuery().getBytes(StandardCharsets.UTF_8)));
-        return digest(write(sorted(root)));
+        try { return digest(mapper.writeValueAsBytes(sorted(root))); }
+        catch (Exception e) { throw invalid(); }
     }
 
     private JsonNode sorted(JsonNode node) {

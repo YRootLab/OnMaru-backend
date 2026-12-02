@@ -299,3 +299,6 @@ V064의 `discovery_turns_created_id_idx(created_at DESC,id DESC)`는 전역 접�
 새 물리 열/DDL 없이 기존 `discovery_explorations.board`와 `discovery_turns.turn_response`의 optional `grounding`에 같은 결과 transaction으로 저장한다. `places[placeId].claims`/summaryClaims의 tier와 reportedSources는 AI 보고 등급·출처의 구조 검사 결과이며 source 진위/의미의 독립 인증이 아니다. 기존 JSONB의 필드 부재/누락 tier는 NOT_REPORTED/nullable로 복원하며 C로 승격하지 않는다. 손상된 optional grounding은 기존 이유/summary/상태를 지우지 않고 metadata만 NOT_REPORTED로 처리한다. read hydration은 현재 공개 장소에 한해 새 metadata를 전달한다. 삭제/소유권은 기존 ExplorationService 경계를 그대로 따른다.
 
 기존 reason/응답7필드와 저장 삭제 정책은 유지한다. NOT_REPORTED+[]는 조건 보고 부재이며 확인된 빈 목록/조건 충족이 아니다. 실제 조건보고·support_type/provenance 증명은 AI#165의 미완료 계약이다. JSONB shape 확장만이므로 migration version/registry 추가는 없고 현재 V064를 변경하지 않는다.
+### #896 대화 맥락
+
+`discovery_explorations.need_state`는 구조화된 니즈 슬롯의 JSON object, `shown_place_ids`는 이미 노출한 장소 ID의 JSON array다. `discovery_turns.need_state`에는 해당 턴의 슬롯 snapshot을 저장하며, SafeQueryRequest에는 원문 대화 대신 최대 5개 typed turn summary, 최대 10개 lastResults, shownPlaceIds와 loop만 optional `conversationContext`로 전달한다.

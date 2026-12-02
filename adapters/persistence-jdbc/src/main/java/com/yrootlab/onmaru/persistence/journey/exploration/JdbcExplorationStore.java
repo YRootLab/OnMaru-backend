@@ -95,6 +95,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                             e.board::text AS board_json,
                             e.pinned_refs::text AS pinned_json,
                             e.excluded_refs::text AS excluded_json,
+                            e.need_state::text AS need_state_json,
+                            e.shown_place_ids::text AS shown_json,
                             latest_turn.region_code AS region_code,
                             e.expires_at, e.deleted_at, e.created_at, e.updated_at,
                             r.id AS run_id, r.status AS run_status, r.engine AS run_engine,
@@ -138,6 +140,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
              var statement = connection.prepareStatement("""
                      SELECT t.client_turn_id, t.base_version, t.query, t.region_code,
                             t.clarification_id, t.clarification, t.created_at,
+                            t.need_state::text AS turn_need_state_json,
                             r.id AS run_id, r.status AS run_status, r.engine AS run_engine,
                             r.stage AS run_stage, r.outcome AS run_outcome,
                             r.clarification::text AS run_clarification, r.loop_round AS run_loop_round,
@@ -503,9 +506,9 @@ public final class JdbcExplorationStore implements ExplorationStore {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO onmaru.discovery_explorations (
                     id, owner_member_id, owner_guest_id, state_version,
-                    pinned_refs, excluded_refs, expires_at, created_at, updated_at,
+                    pinned_refs, excluded_refs, need_state, shown_place_ids, expires_at, created_at, updated_at,
                     title, last_user_query_preview
-                ) VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?)
                 """)) {
             statement.setObject(1, state.id());
             if (state.owner().type() == ExplorationActorType.MEMBER) {
@@ -518,15 +521,17 @@ public final class JdbcExplorationStore implements ExplorationStore {
             statement.setInt(4, state.stateVersion());
             statement.setString(5, serializeRefs(state.pinnedRefs()));
             statement.setString(6, serializeRefs(state.excludedRefs()));
+            statement.setString(7, serializeJson(state.needState()));
+            statement.setString(8, serializeJson(state.shownPlaceIds()));
             if (expiresAt != null) {
-                statement.setTimestamp(7, Timestamp.from(expiresAt));
+                statement.setTimestamp(9, Timestamp.from(expiresAt));
             } else {
-                statement.setNull(7, Types.TIMESTAMP);
+                statement.setNull(9, Types.TIMESTAMP);
             }
-            statement.setTimestamp(8, Timestamp.from(createdAt));
-            statement.setTimestamp(9, Timestamp.from(state.updatedAt()));
-            statement.setString(10, title);
-            statement.setString(11, preview);
+            statement.setTimestamp(10, Timestamp.from(createdAt));
+            statement.setTimestamp(11, Timestamp.from(state.updatedAt()));
+            statement.setString(12, title);
+            statement.setString(13, preview);
             statement.executeUpdate();
         }
     }
@@ -589,8 +594,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO onmaru.discovery_turns (
                     id, exploration_id, client_turn_id, query, base_version, region_code,
-                    clarification_id, clarification, decision, loop_round, run_id, created_at
-                ) VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)
+                    clarification_id, clarification, decision, loop_round, run_id, created_at, need_state
+                ) VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?::jsonb)
                 """)) {
             statement.setObject(1, explorationId);
             statement.setObject(2, turn.clientTurnId());
@@ -607,6 +612,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
                 statement.setNull(10, Types.OTHER);
             }
             statement.setTimestamp(11, Timestamp.from(turn.createdAt()));
+            statement.setString(12, serializeJson(turn.needState()));
             statement.executeUpdate();
         }
     }
@@ -739,9 +745,12 @@ public final class JdbcExplorationStore implements ExplorationStore {
             );
         }
 
-        return new ExplorationState(
-                id, actor, stateVersion, regionCode, run, updatedAt, board, pinnedRefs, excludedRefs);
+        return new ExplorationState(id, actor, stateVersion, regionCode, run, updatedAt, board, pinnedRefs, excludedRefs,
+                parseStringMap(rs.getString("need_state_json")), parseStringArray(rs.getString("shown_json")));
     }
+
+    private java.util.Map<String,List<String>> parseStringMap(String json) { try { if (json == null) return Map.of(); JsonNode n=objectMapper.readTree(json); if(!n.isObject()) return Map.of(); var m=new HashMap<String,List<String>>(); n.fields().forEachRemaining(e->{if(e.getValue().isArray()){var l=new ArrayList<String>();e.getValue().forEach(v->{if(v.isTextual())l.add(v.asText());});m.put(e.getKey(),List.copyOf(l));}}); return Map.copyOf(m);} catch(Exception e){return Map.of();} }
+    private List<String> parseStringArray(String json) { try { if(json==null)return List.of(); JsonNode n=objectMapper.readTree(json); if(!n.isArray())return List.of(); var l=new ArrayList<String>(); n.forEach(v->{if(v.isTextual())l.add(v.asText());}); return List.copyOf(l);} catch(Exception e){return List.of();} }
 
     private PersistedExplorationBoard parseBoard(String boardJson) {
         if (boardJson == null || boardJson.isBlank()) {
@@ -790,6 +799,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
             throw new IllegalStateException("Failed to serialize resource refs", exception);
         }
     }
+    private String serializeJson(Object value) { try { return objectMapper.writeValueAsString(value); } catch (JsonProcessingException e) { throw new IllegalStateException("Failed to serialize context", e); } }
 
     private List<ResourceRef> parseRefs(String json) {
         if (json == null || json.isBlank()) {
@@ -890,7 +900,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
 
         return new StoredExplorationTurn(clientTurnId, baseVersion, query, regionCode, clarificationId,
                 value(answer, "slot"), value(answer, "optionId"), value(answer, "choiceId"), value(answer, "text"),
-                Boolean.TRUE.equals(answer.get("skip")), run, createdAt);
+                Boolean.TRUE.equals(answer.get("skip")), run, createdAt, parseStringMap(rs.getString("turn_need_state_json")));
     }
 
     private Map<?, ?> readAnswer(String json) {

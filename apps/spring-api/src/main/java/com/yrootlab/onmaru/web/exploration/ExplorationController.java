@@ -13,6 +13,7 @@ import com.yrootlab.onmaru.journey.exploration.ExplorationNotFoundException;
 import com.yrootlab.onmaru.journey.exploration.ExplorationService;
 import com.yrootlab.onmaru.journey.exploration.ExplorationSnapshot;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
+import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationContextReader;
 import com.yrootlab.onmaru.journey.actions.ActionType;
 import com.yrootlab.onmaru.journey.actions.JourneyAction;
 import com.yrootlab.onmaru.journey.actions.ProposalAction;
@@ -78,6 +79,7 @@ public final class ExplorationController {
     private final ExplorationSnapshotHydrator snapshotHydrator;
     private final ObjectProvider<JourneyRunCancellationService> cancellationService;
     private final ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader;
+    private final ObjectProvider<ExplorationContextReader> explorationContextReader;
 
     ExplorationController(
             ExplorationService explorationService,
@@ -90,7 +92,8 @@ public final class ExplorationController {
             Clock clock,
             ExplorationSnapshotHydrator snapshotHydrator,
             ObjectProvider<JourneyRunCancellationService> cancellationService,
-            ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader) {
+            ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader,
+            ObjectProvider<ExplorationContextReader> explorationContextReader) {
         this.explorationService = explorationService;
         this.explorationCreateFacade = explorationCreateFacade;
         this.actorResolver = actorResolver;
@@ -102,6 +105,7 @@ public final class ExplorationController {
         this.snapshotHydrator = snapshotHydrator;
         this.cancellationService = cancellationService;
         this.creditProjectionReader = creditProjectionReader;
+        this.explorationContextReader = explorationContextReader;
     }
 
     @Operation(
@@ -244,9 +248,13 @@ public final class ExplorationController {
         var snapshot = explorationService.get(actor, explorationId);
         var reader = creditProjectionReader.getIfAvailable();
         var credit = reader == null || snapshot.run() == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null);
+        var contextReader = explorationContextReader.getIfAvailable();
+        var context = ExplorationResponse.NeedStateResponse.isEligible(snapshot) && contextReader != null
+                ? contextReader.read(explorationId)
+                : null;
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId), credit));
+                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId), credit, context));
     }
 
     @Operation(
