@@ -2,6 +2,7 @@ package com.yrootlab.onmaru.integration.ai.plan;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.node.*;
 import com.yrootlab.onmaru.journey.worker.AiProposalException;
 import com.yrootlab.onmaru.journey.worker.WorkerDegradedReason;
@@ -22,7 +23,14 @@ public final class AiPlanWireCodec {
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
 
-    public SafeQueryRequest readSafeQuery(byte[] body) { return read(body, SafeQueryRequest.class); }
+    public SafeQueryRequest readSafeQuery(byte[] body) {
+        try {
+            if (body.length > 262_144) throw invalid();
+            return mapper.readerFor(SafeQueryRequest.class)
+                    .without(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+                    .readValue(body);
+        } catch (Exception e) { throw invalid(); }
+    }
     public PlanProposal readPlan(byte[] body) { return readDiagnostic(body, PlanProposal.class); }
     public ExecutionResult readResult(byte[] body) { return readDiagnostic(body, ExecutionResult.class); }
 
@@ -30,9 +38,10 @@ public final class AiPlanWireCodec {
         try {
             if (body.length > 262_144) throw invalid();
             var root = (ObjectNode) mapper.readTree(body);
-            if (root.has("steps")) {
-                if (!root.get("steps").isNull()) throw invalid(); // plan v2 remains out of scope (#898).
-                root.remove("steps");
+            if (type == PlanProposal.class) {
+                if (!root.has("steps")) root.putNull("steps");
+                if (!root.get("steps").isNull() && !planV2Enabled()) validatePlanV2Disabled();
+                if (!root.get("steps").isNull()) normalizePlanSteps(root.get("steps"));
             }
             if (!root.has("stepSummary")) root.putNull("stepSummary");
             if (!root.has("failureCode")) root.putNull("failureCode");
@@ -47,12 +56,51 @@ public final class AiPlanWireCodec {
                 com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("wire_validation");
                 root.putNull("stepSummary");root.putNull("failureCode");
             }
+            if(type==ExecutionResult.class)validateReportedTiers(root);
             return mapper.treeToValue(root,type);
         } catch (Exception e) { throw invalid(); }
     }
 
+    static boolean planV2Enabled() {
+        return Boolean.parseBoolean(System.getProperty("ONMARU_ENABLE_PLAN_V2",
+                System.getenv().getOrDefault("ONMARU_ENABLE_PLAN_V2", "false")));
+    }
+    private static void validatePlanV2Disabled() { throw invalid(); }
+    private static void normalizePlanSteps(JsonNode steps) {
+        if (!steps.isArray()) throw invalid();
+        for (JsonNode item : steps) {
+            if (!item.isObject()) throw invalid();
+            ObjectNode step = (ObjectNode) item;
+            if (!step.has("arguments")) step.set("arguments", JsonNodeFactory.instance.objectNode());
+            if (!step.has("filterHash")) step.putNull("filterHash");
+            if (!step.has("dependsOn")) step.set("dependsOn", JsonNodeFactory.instance.arrayNode());
+            if (!step.has("maxCandidates")) step.put("maxCandidates", 30);
+        }
+    }
+
+    private void validateReportedTiers(JsonNode root) {
+        for(var item:root.path("evidence").path("evidence"))validateTier(item);
+        for(var place:root.path("proposal").path("places"))for(var claim:place.path("reasonClaims"))validateTier(claim);
+        for(var claim:root.path("proposal").path("summaryClaims"))validateTier(claim);
+        var proposal=root.path("proposal");
+        var status=proposal.get("unverifiedConditionsStatus");
+        var conditions=proposal.get("unverifiedConditions");
+        if(status!=null && !status.isNull() && (!status.isTextual() || !java.util.Set.of("NOT_REPORTED","REPORTED").contains(status.textValue())))throw invalid();
+        if(conditions!=null && !conditions.isNull() && (!conditions.isArray() || conditions.size()>20))throw invalid();
+        if(status!=null && status.isTextual() && "NOT_REPORTED".equals(status.textValue()) && conditions!=null && conditions.isArray() && !conditions.isEmpty())throw invalid();
+    }
+    private void validateTier(JsonNode node) {
+        if(node.has("tier") && (!node.get("tier").isTextual() || !java.util.Set.of("A","B","C").contains(node.get("tier").textValue())))throw invalid();
+        if(node.has("supportType") && !node.get("supportType").isNull() && (!node.get("supportType").isTextual() || !java.util.Set.of("CANONICAL_VALUE","HISTORICAL_FACT","VERIFIED_RELATION","CONDITIONAL_PREFERENCE","INTERPRETATION").contains(node.get("supportType").textValue())))throw invalid();
+    }
+
     public byte[] write(Object value) {
-        try { return mapper.writeValueAsBytes(value); }
+        try {
+            var writer = value instanceof SafeQueryRequest
+                    ? mapper.copy().setSerializationInclusion(JsonInclude.Include.NON_NULL)
+                    : mapper;
+            return writer.writeValueAsBytes(value);
+        }
         catch (Exception e) { throw invalid(); }
     }
 
@@ -66,10 +114,12 @@ public final class AiPlanWireCodec {
     public String planHash(PlanProposal plan) {
         ObjectNode root = mapper.valueToTree(plan);
         root.remove("planHash"); root.remove("semanticQuery");
+        if (plan.steps() == null) root.remove("steps");
         root.remove("stepSummary"); root.remove("failureCode");
         if (plan.semanticQuery() == null) root.putNull("semanticQueryHash");
         else root.put("semanticQueryHash", digest(plan.semanticQuery().getBytes(StandardCharsets.UTF_8)));
-        return digest(write(sorted(root)));
+        try { return digest(mapper.writeValueAsBytes(sorted(root))); }
+        catch (Exception e) { throw invalid(); }
     }
 
     private JsonNode sorted(JsonNode node) {

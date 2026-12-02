@@ -215,3 +215,11 @@ REGION 목록은 published place의 canonical `region_id`와 공개 후기의 `c
 ## 관리자 탐색 관측 (#893)
 
 `/api/v1/admin/journey-diagnostics`의 실패함/daily/evaluation-candidate GET은 기존 관리자 access JWT의 ADMIN 역할만 허용한다. EDITOR403/일반 사용자401, 모든 응답 no-store. export는 safeQuery 경로의 maskedQuery/failureCode만 반환하고 원문/식별자/hash/AI payload는 제외한다. [OpenAPI](openapi/journey-diagnostic-ops.openapi.yaml)와 [분모·알림 운영 경계](../operations/runbooks/journey-diagnostic-operations.md)를 따른다. 라벨이 필요한 지표는 NOT_MEASURED이며 proxy는 별도 이름으로 반환한다.
+
+## 근거 등급 metadata (#895)
+
+TurnResponse와 JourneyBoard의 optional `grounding`은 기존 이유·응답 필드를 유지하는 additive 확장이다. places[placeId].claims의 tier/reportedSources 및 summaryClaims를 전달하고 tier가 없던 legacy는null로 보존한다. verificationScope=STRUCTURAL_ONLY는 AI가 보고한 근거의 참조/상한 검사 범위이며 의미·source 진위를 독립 확인했다는 뜻이 아니다. A<B<C의 참조별 상한과 A의FACT 제약은 검사하되 wire에 없는 support_type/사용자 조건을 추정하지 않는다.
+
+`unverifiedConditionsStatus=NOT_REPORTED`와 `unverifiedConditions=[]`는 보고없음이며 모든 조건 충족/확인된 빈목록이 아니다. 현재REPORTED는 발행하지 않고 실제 목록 계약은 [AI#165](https://github.com/YRootLab/onmaru-ai-engine/issues/165)로 남긴다. #895는 부분 구현으로OPEN 유지 대상이다.
+
+기존 transcript serializer의 placeReasons를 optional map으로 문서화했다. PROPOSAL TurnResponse는 기존 board=null/proposal-object와 기존 hydration의 board-object/proposal=null을 각각 명시variant로 허용한다. 둘다object/둘다null의 무조건 허용은 추가하지 않는다. 공개카드 최대3과 runtime/AI 최대5의 선행 상한 드리프트는 [BE#906](https://github.com/YRootLab/OnMaru-backend/issues/906)에서 결정하며 이 PR에서 max를 늘리지 않는다. 운영 OpenAPI 동기화는 #886의 별도 범위이고 배포하지 않는다.

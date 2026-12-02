@@ -12,6 +12,7 @@ import java.util.StringJoiner;
 
 public final class JdbcJourneyResultStore implements JourneyResultStore {
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON=new com.fasterxml.jackson.databind.ObjectMapper();
     private final DataSource dataSource;
     private final Clock clock;
 
@@ -74,6 +75,14 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
         try (var statement = connection.prepareStatement("""
                      UPDATE onmaru.discovery_explorations exploration
                      SET board = ?::jsonb,
+                         need_state = CASE WHEN ? THEN ?::jsonb ELSE exploration.need_state END,
+                         shown_place_ids = CASE WHEN ? THEN (
+                           SELECT to_jsonb(array_agg(value ORDER BY ord)) FROM (
+                             SELECT value, min(ord) AS ord FROM jsonb_array_elements_text(
+                               COALESCE(exploration.shown_place_ids, '[]'::jsonb) || ?::jsonb) WITH ORDINALITY AS x(value, ord)
+                             GROUP BY value ORDER BY min(ord) LIMIT 10
+                           ) dedup
+                         ) ELSE exploration.shown_place_ids END,
                          state_version = state_version + 1,
                          updated_at = CURRENT_TIMESTAMP
                      WHERE exploration.id = ?
@@ -88,13 +97,21 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                        )
                      """)) {
             statement.setString(1, boardJson(command));
-            statement.setObject(2, command.explorationId());
-            statement.setInt(3, command.baseVersion());
-            statement.setObject(4, command.runId());
-            statement.setTimestamp(5, Timestamp.from(clock.instant()));
+            boolean validated = command.engine() == com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM
+                    && command.degradedReason() == null && !command.grounding().places().isEmpty();
+            statement.setBoolean(2, validated);
+            statement.setString(3, needStateJson(command));
+            statement.setBoolean(4, validated);
+            statement.setString(5, refsJson(command));
+            statement.setObject(6, command.explorationId());
+            statement.setInt(7, command.baseVersion());
+            statement.setObject(8, command.runId());
+            statement.setTimestamp(9, Timestamp.from(clock.instant()));
             return statement.executeUpdate() == 1;
         }
     }
+
+    private String needStateJson(PersistJourneyResultCommand command) { try { return JSON.writeValueAsString(command.needState()); } catch (Exception e) { throw new IllegalArgumentException("invalid need state", e); } }
 
     /**
      * Stores the completed turn's public response next to the turn row.
@@ -108,14 +125,19 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                      SET turn_response = ?::jsonb,
                          ordered_refs = ?::jsonb,
                          place_reasons = ?::jsonb,
-                         result_reason = ?
+                         result_reason = ?,
+                         need_state = CASE WHEN ? THEN ?::jsonb ELSE need_state END
                      WHERE run_id = ?
                      """)) {
             statement.setString(1, turnResponseJson(command));
             statement.setString(2, refsJson(command));
             statement.setString(3, placeReasonsJson(command.placeReasons()));
             statement.setString(4, command.resultReason());
-            statement.setObject(5, command.runId());
+            boolean validated = command.engine() == com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM
+                    && command.degradedReason() == null && !command.grounding().places().isEmpty();
+            statement.setBoolean(5, validated);
+            statement.setString(6, needStateJson(command));
+            statement.setObject(7, command.runId());
             statement.executeUpdate();
         }
     }
@@ -127,7 +149,7 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
         return "{\"status\":\"COMPLETED\""
                 + ",\"outcome\":\"" + jsonEscape(command.outcome()) + "\""
                 + ",\"summary\":" + summary
-                + ",\"board\":null,\"proposal\":null,\"clarification\":null,\"error\":null}";
+                + ",\"board\":null,\"proposal\":null,\"clarification\":null,\"error\":null,\"grounding\":" + groundingJson(command) + "}";
     }
 
     private PersistJourneyResultResult classifyDiscard(
@@ -164,8 +186,14 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
         if (command.summaryText() != null && !command.summaryText().isBlank()) {
             json.append(",\"summaryText\":\"").append(jsonEscape(command.summaryText())).append('"');
         }
+        json.append(",\"grounding\":").append(groundingJson(command));
         json.append('}');
         return json.toString();
+    }
+
+    private String groundingJson(PersistJourneyResultCommand command) {
+        try{return JSON.writeValueAsString(command.grounding());}
+        catch(com.fasterxml.jackson.core.JsonProcessingException invalidMetadata){throw new IllegalArgumentException("invalid grounding metadata");}
     }
 
     private String placeReasonsJson(java.util.Map<String, String> placeReasons) {

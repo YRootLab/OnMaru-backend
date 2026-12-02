@@ -4,6 +4,7 @@
 > 관련 Issue: [#867](https://github.com/YRootLab/OnMaru-backend/issues/867)
 > 작성일: 2026-11-19
 > 대상: OnMaru Backend Java/Spring Boot 멀티모듈 CI
+> 사용자용 파이프라인 명칭·구현 현황·8단계 시각화: [CI Plan Compiler PRD 패키지](../../engineering/ci-plan-compiler/README.md)
 
 > 2026-11-20 검증 보강: 아래의 「실험과 승격 계약을 검증 결과로 보정한다」가 기존 표본 수·digest 동일성·cache 비교·gate 표현보다 우선한다. 이는 구현 완료나 실측 성과를 뜻하지 않는다.
 
@@ -83,7 +84,7 @@ flowchart TD
 
 ## 이 개선은 CI를 더 많이 병렬화하는 작업이 아니라 불필요한 실행을 제거하는 작업이다
 
-OnMaru Backend는 Gradle 멀티모듈 구조를 사용하지만, 현재 Pull Request CI는 Java 변경이 하나라도 있으면 변경과 무관한 모듈까지 넓게 검증한다. 실제 Java 검증은 최근 실행에서 약 9분 21초부터 17분 25초까지 걸렸으며, 다른 검증 lane이 대부분 1분 이내에 끝나는 것과 비교하면 전체 Pull Request 피드백 시간을 사실상 Java lane 하나가 결정하고 있다.
+OnMaru Backend는 Gradle 멀티모듈 구조를 사용하지만, 현재 Pull Request CI는 backend 코드 변경이 하나라도 있으면 변경과 무관한 모듈까지 넓게 검증한다. 백엔드 검증 job은 최근 실행에서 약 9분 21초부터 17분 25초까지 걸렸으며, 다른 검증 job이 대부분 1분 이내에 끝나는 것과 비교하면 전체 Pull Request 피드백 시간을 사실상 `Backend Tests · 백엔드 전체 회귀 테스트`가 결정하고 있다. 당시 run과 측정치는 원래 job identity를 보존한다.
 
 멀티모듈로 코드를 나누었다는 사실만으로 CI가 변경 영향을 자동으로 이해하지는 않는다. Gradle은 요청받은 task의 의존 관계는 계산하지만, Git diff를 읽어서 어떤 task만 실행해야 하는지는 결정하지 않는다. 여기에 Gradle Build Cache가 비활성화되어 있고 GitHub-hosted runner가 매번 깨끗한 환경에서 시작하므로, 이전 실행에서 얻은 test task 산출물도 다음 실행에서 재사용되지 않는다. 그 결과 현재 구조는 모듈 경계의 개발상 이점은 얻지만, CI 실행 비용을 줄이는 이점은 거의 얻지 못한다.
 
@@ -93,7 +94,7 @@ OnMaru Backend는 Gradle 멀티모듈 구조를 사용하지만, 현재 Pull Req
 
 ## 현재 구조에서는 모듈이 나뉘어 있어도 검증 단위가 하나로 뭉친다
 
-현재 CI의 Java lane은 Java 관련 경로의 변경 여부만 구분한다. 변경이 감지되면 모듈별 변경 범위와 무관하게 전체 모듈 테스트, Spring API 테스트, 애플리케이션 패키징까지 넓게 수행한다. 이것은 검증 누락에는 보수적이지만, 작은 비즈니스 규칙 변경도 전체 Spring Context와 Testcontainers 기반 PostgreSQL 테스트를 반복하게 만든다.
+현재 Change Analysis는 backend 관련 경로의 변경 여부만 구분한다. 변경이 감지되면 모듈별 변경 범위와 무관하게 전체 모듈 테스트, Spring API 테스트, 애플리케이션 패키징까지 넓게 수행한다. 이것은 검증 누락에는 보수적이지만, 작은 비즈니스 규칙 변경도 전체 Spring Context와 Testcontainers 기반 PostgreSQL 테스트를 반복하게 만든다.
 
 저장소에는 234개의 테스트 파일이 있으며, 그중 `@SpringBootTest` 사용은 40개, `@AutoConfigureMockMvc` 사용은 37개, Testcontainers 사용은 47개다. 반면 `@WebMvcTest`, `@DataJpaTest`, `@JdbcTest`, `@JsonTest`와 같은 Spring slice annotation은 현재 사용되지 않는다. 특히 Web Boundary 테스트는 이름만 보면 웹 계층 테스트이지만 실제 실행 방식은 `@SpringBootTest + @AutoConfigureMockMvc`이므로 애플리케이션 전체 Context를 올리는 통합 테스트에 가깝다.
 
@@ -234,40 +235,60 @@ OnMaru는 이미 `OnMaru-backend-ci-toolkit`의 고정 commit `7ecbb89aae771604d
 
 Toolkit 고정 commit은 실험 도중 임의로 올리지 않는다. Toolkit 자체 업데이트와 CI 최적화 후보를 동시에 바꾸면 어느 변화가 결과를 만들었는지 분리할 수 없기 때문이다. 새로운 Toolkit 기능이 필요하면 별도 PR로 추가하고, 새 commit을 검증한 뒤 baseline과 candidate 양쪽에 같은 ref를 적용한다.
 
-### 화면에는 구체적인 한국어 이름을 쓰고 측정에는 안정적인 논리 ID를 쓴다
+### Actions에는 영문 용어와 한국어 설명을 함께 표시한다
 
-현재 `Java 모듈 및 Spring API 전체 테스트`라는 이름은 실행 범위는 말하지만 어떤 증거를 만드는지와 feature·통합 단계의 차이를 충분히 드러내지 않는다. GitHub Actions의 YAML job key는 telemetry와 `needs` 계약을 위해 짧은 영문 ID로 유지하고, 사용자에게 보이는 workflow job과 step의 `name`은 구체적인 한국어로 작성한다. 표시 이름을 번역하거나 다듬더라도 같은 논리 작업의 시계열이 끊기지 않도록 Toolkit에는 bounded logical ID를 전달한다.
+`Java lane`은 과거 내부 명칭이며 처음 Actions 화면을 보는 사람에게 검증 목적을 충분히 설명하지 않는다. Job/step 화면에는 짧은 영문 개념과 한국어 설명을 함께 둔다. 내부 YAML job ID와 `needs` 연결은 변경하지 않는다. 표시명 변경을 telemetry catalog의 stable logical ID에 매핑해 시계열을 보존한다.
 
-| 안정적인 job ID | feature Pull Request 표시 이름 | `develop`·release 표시 이름 | telemetry `ci_job` |
-|---|---|---|---|
-| `plan` | 변경 파일·영향 모듈 분석 및 검증 계획 수립 | 전체 회귀 검증 계획 수립 | `change-plan` |
-| `hygiene` | 저장소 구조·문서·브랜치 운영 규칙 검증 | 저장소 구조·문서·브랜치 운영 규칙 검증 | `repository-hygiene` |
-| `java` | Spring Boot 백엔드 변경 영향 검증 | Spring Boot 백엔드 전체 회귀 검증 | `spring-affected` 또는 `spring-full` |
-| `contract` | API·스키마·생성 산출물 계약 검증 | API·스키마·생성 산출물 계약 검증 | `contract-validation` |
-| `ai` | FastAPI AI 단위·품질 평가 검증 | FastAPI AI 전체 품질 회귀 검증 | `ai-quality` |
-| `verify` | 필수 검증 결과 종합 판정 | 전체 회귀 검증 결과 종합 판정 | `required-verdict` |
+| 내부 job ID | 현재 Actions 표시 이름 | 목적 |
+|---|---|---|
+| `plan` | `Change Analysis · 변경 파일별 검증 작업 선택` | 변경 파일에 따라 검증 job 그룹 선택 |
+| `hygiene` | `Repository Checks · 저장소 규칙 검사` | 저장소 구조·문서·Node 자동화 검사 |
+| `java` | `Backend Tests · 백엔드 전체 회귀 테스트` | 현재 고정된 Gradle 모듈/Spring 테스트와 JAR 생성 |
+| `contract` | `API & Data Contracts · API·데이터 계약 검증` | API/스키마/생성 산출물 계약 검사 |
+| `ai` | `AI Quality Checks · AI 테스트 및 품질 평가` | FastAPI 테스트·평가·정적 분석 |
+| `affected-plan-shadow` | `Affected Test Plan (Shadow) · 영향 모듈 계획 확인 (관찰 전용)` | Toolkit 모듈 계획만 계산하며 테스트는 실행하지 않음 |
+| `verify` | job 이름은 그대로 `verify`; 내부 step은 `Required Verdict · 필수 검사 결과 판정` | 브랜치 보호 규칙과 기준선 수집기가 찾는 필수 검사 식별자 |
 
-`java`는 YAML의 내부 job ID일 뿐 사용자에게 보여줄 개념이 아니다. Actions 화면에서는 `Spring Boot 백엔드 변경 영향 검증` 또는 `Spring Boot 백엔드 전체 회귀 검증`으로 표시한다. job 안의 step도 `Gradle 실행`처럼 도구 이름만 쓰지 않고, 무엇을 증명하는 단계인지 이름에 포함한다. 실패한 사람이 Actions 화면만 보고도 어느 안전망이 깨졌는지 알 수 있어야 한다.
+이 commit에서 `java` job은 아직 영향 테스트 계획을 실행하지 않으므로 `Backend Tests · 백엔드 전체 회귀 테스트`라고 표시한다. Shadow plan을 필수 실행으로 승격한 뒤에는 `Backend Tests (Affected) · 변경 영향 백엔드 테스트`와 `Backend Tests (Full) · 백엔드 전체 회귀 테스트`로 분리한다. Gradle 실행은 한 번 유지하고, step에는 `Module & Spring Tests · 모듈·Spring 테스트와 JAR 패키징`, `Test Evidence · JUnit 실행 증거 생성`처럼 결과 목적을 표시한다.
 
-현재 전체 검증을 의미에 따라 나누면 다음 계층으로 표시한다.
+`verify`에는 job-level `name`을 붙이지 않는다. repository ruleset의 필수 check와 `ci-run-collector`가 job 이름 `verify`를 기준으로 동작하므로, 여기서는 job identity를 유지하고 내부 step만 사람이 이해할 이름으로 바꾼다. GitHub Actions는 job ID와 화면 표시명을 구분하지만, 실제 required check identity는 적용 전에 repository ruleset과 run evidence로 확인한다. [GitHub job naming](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs), [required status check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+### CI Plan Compiler는 변경을 검증 계획으로 바꾸고 결과를 판정한다
+
+전체 목표 구조는 다음과 같다.
 
 ```mermaid
-flowchart LR
-    A[Spring Boot 백엔드 전체 회귀 검증] --> B[도메인·어댑터 모듈 테스트]
-    B --> C[Spring Boot 애플리케이션 통합 테스트]
-    C --> D[실행 가능한 Spring Boot JAR 생성]
-    D --> E[검증 시간·Cache 증적 저장]
-    E --> F[필수 검증 결과 종합 판정]
+flowchart TD
+    A[Change Set · 변경 파일] --> B[Module Mapping · 파일을 모듈에 연결]
+    B --> C[Dependency Analysis · 의존 모듈 영향 계산]
+    C --> D[Test Plan Compilation · 필요한 검증 계획 생성]
+    D --> E{Safety Fallback · 안전하게 범위를 좁힐 수 있는가?}
+    E -- yes --> F[Test Execution · 선택된 테스트 실행]
+    E -- no --> G[Full Verification · 전체 검증 실행]
+    F --> H[Evidence Collection · 실행 증거 수집]
+    G --> H
+    H --> I[Required Verdict · 필수 검사 결과 판정]
 ```
 
-*GitHub Actions 화면에서 하나의 구현 언어 lane이 아니라 검증 목적별 step으로 보이는 구조다.*
+현재 구현 범위와 목표 상태를 혼동하지 않는다.
+
+| 컴파일 단계 | 현재 상태 |
+|---|---|
+| Change Set | PR diff를 읽고 큰 검증 job 그룹을 고른다. |
+| Module Mapping | Toolkit module catalog를 이용한 shadow plan이 있다. |
+| Dependency Analysis | Gradle/catalog drift 검사는 있지만 affected required plan에 연결되지 않았다. |
+| Test Plan Compilation | Required workflow는 고정된 Gradle task 집합을 사용한다. |
+| Safety Fallback | 일부 공통 변경은 전체 그룹을 선택한다. 세밀한 planner fail-closed 규칙은 후속 구현이다. |
+| Test Execution | 현재 백엔드 변경은 전체 module/Spring test를 실행한다. |
+| Evidence Collection | JUnit 기반 evidence 일부를 저장한다. 모든 계층의 timing은 아직 미수집이다. |
+| Required Verdict | `verify`가 job 결과를 집계한다. job identity는 유지한다. |
 
 | 내부 step 목적 | Actions 표시 이름 | 성공이 증명하는 것 |
 |---|---|---|
-| module test | `도메인·어댑터 모듈 테스트` | Spring Context 없이 모듈의 비즈니스 규칙과 adapter 계약이 통과함 |
-| application test | `Spring Boot 애플리케이션 통합 테스트` | Spring wiring, HTTP 경계, security, PostgreSQL 통합 시나리오가 통과함 |
-| packaging | `실행 가능한 Spring Boot JAR 생성` | production과 같은 application entry point를 실행 artifact로 패키징할 수 있음 |
-| evidence | `검증 시간·Cache 증적 저장` | 앞 단계의 duration, task/cache outcome과 환경 identity를 비교 가능한 artifact로 보존함 |
+| module test | `Module Tests · 모듈 테스트` | Spring Context 없이 모듈의 비즈니스 규칙과 adapter 계약이 통과함 |
+| application test | `Application Integration Tests · 애플리케이션 통합 테스트` | Spring wiring, HTTP 경계, security, PostgreSQL 통합 시나리오가 통과함 |
+| packaging | `Application Packaging · 실행 artifact 생성` | production과 같은 application entry point를 실행 artifact로 패키징할 수 있음 |
+| evidence | `Evidence Collection · 검증 증거 저장` | 앞 단계의 duration, task/cache outcome과 환경 identity를 비교 가능한 artifact로 보존함 |
 
 affected test가 적용되면 application test를 다시 `Spring MVC 경계 테스트`, `영향 PostgreSQL 통합 테스트`, `Spring Context 기동 검증`으로 세분한다. 그러나 아직 실제 slice test가 없는 상태에서 이름만 `Spring MVC slice test`로 먼저 바꾸지는 않는다. 표시 이름은 현재 수행하는 검증 범위를 과장하지 않아야 한다.
 
@@ -278,7 +299,7 @@ workflow의 최상위 `name: CI`는 당장 한국어로 바꾸지 않는다. `CI
 | Metric | 의미 |
 |---|---|
 | `onmaru_ci_workflow_duration_seconds` | queue를 제외하거나 포함한 workflow wall time을 명시적으로 구분 |
-| `onmaru_ci_job_duration_seconds` | lane별 job 실행 시간 |
+| `onmaru_ci_job_duration_seconds` | logical check job별 실행 시간 |
 | `onmaru_ci_gradle_task_duration_seconds` | Gradle task 유형별 실행 시간 |
 | `onmaru_ci_gradle_tasks_total` | 실행, cache hit, up-to-date, skipped task 수 |
 | `onmaru_ci_build_cache_operations_total` | cache load/store/hit/miss/error 수 |
@@ -290,7 +311,7 @@ workflow의 최상위 `name: CI`는 당장 한국어로 바꾸지 않는다. `CI
 | `onmaru_ci_affected_fallback_total` | 전체 검증 fallback 횟수와 유형 |
 | `onmaru_ci_selection_mismatch_total` | affected 성공 후 full 실패 등 선택 불일치 수 |
 
-허용 label은 `workflow`, `lane`, `test_type`, `cache_result`, `module`, `event`, `result`처럼 집합 크기가 제한된 값만 사용한다. commit SHA, Pull Request 번호, run URL을 metric label로 사용하면 시계열이 실행마다 증가해 backend 비용과 query 성능을 악화시킨다. 이 값들은 metric이 아니라 구조화 log와 evidence artifact에 기록하고 필요할 때 exemplar 또는 trace correlation으로 연결한다.
+허용 label은 `workflow`, `ci_job`, `test_type`, `cache_result`, `module`, `event`, `result`처럼 집합 크기가 제한된 값만 사용한다. commit SHA, Pull Request 번호, run URL을 metric label로 사용하면 시계열이 실행마다 증가해 backend 비용과 query 성능을 악화시킨다. 이 값들은 metric이 아니라 구조화 log와 evidence artifact에 기록하고 필요할 때 exemplar 또는 trace correlation으로 연결한다.
 
 Grafana dashboard는 required verify 중앙값과 p95, critical path, cache hit ratio와 전송 비용, affected 대비 full test 수, Spring Context load 수, container startup, fallback 사유, selection mismatch, 실패·flaky·cancel 비율을 한 화면에서 비교한다. 평균만 표시하지 않는다. runner queue나 일시적인 GitHub 장애가 긴 꼬리를 만들 수 있으므로 중앙값과 p95를 함께 봐야 한다.
 
@@ -465,7 +486,7 @@ feature Pull Request가 빨라지면 `develop`의 full regression에 실패가 �
 |---|---|---|
 | 실행 workflow | 새 표시 이름으로 변경하고 내부 job ID는 호환 유지 | `java` → 화면에는 `Spring Boot 백엔드 전체 회귀 검증` |
 | contract test·fixture | 새 표시 이름과 logical ID를 강제하도록 같은 PR에서 변경 | workflow source assertion, observability fixture |
-| README·운영 문서 | 현재 구조로 본문을 갱신하고 old→new 용어표 제공 | `Java lane` → `Spring Boot 백엔드 검증` |
+| README·운영 문서 | 현재 구조로 본문을 갱신하고 old→new 용어표 제공 | `Java lane` → `Backend Tests · 백엔드 테스트` |
 | Grafana query·runbook | bounded logical ID를 사용하고 전환 기간에는 legacy와 current를 명시적으로 구분 | `ci_job="other"` → `spring-full`, `spring-affected` |
 | 과거 benchmark·사후 보고서 | 당시 문자열과 수치는 보존하고 상단에 역사적 명칭 주석과 현재 문서 링크 추가 | 2026-09 실측 보고서 |
 | ADR·승인 기록 | 결정 당시 문맥을 보존하고 superseded 관계만 추가 | 이름 변경 때문에 과거 결정을 재작성하지 않음 |
@@ -476,7 +497,7 @@ Backend migration은 다음 순서를 따른다.
 2. 개선 전 baseline의 raw job name과 stable logical ID mapping을 고정한다.
 3. workflow의 사용자 표시 이름과 step을 바꾸고 같은 PR에서 contract test를 갱신한다.
 4. README, benchmark 운영 문서, observability runbook을 현재 구조로 갱신한다.
-5. 과거 보고서에는 내용 치환 대신 `이 문서의 Java lane은 현재 Spring Boot 백엔드 검증의 이전 명칭`이라는 migration note를 추가한다.
+5. 과거 보고서에는 측정 당시 이름을 유지하고 `Java lane은 Backend Tests · 백엔드 테스트의 이전 명칭`이라는 migration note를 추가한다.
 6. dashboard와 query가 `spring-full`, `spring-affected`를 사용하도록 바꾸고 전환 전 `other` 시계열을 별도 historical series로 표시한다.
 7. 문서 link, workflow identity, dashboard selector와 terminology lint가 모두 통과한 뒤 legacy alias를 제거한다.
 

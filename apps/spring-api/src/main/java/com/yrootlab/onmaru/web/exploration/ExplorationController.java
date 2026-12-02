@@ -13,6 +13,7 @@ import com.yrootlab.onmaru.journey.exploration.ExplorationNotFoundException;
 import com.yrootlab.onmaru.journey.exploration.ExplorationService;
 import com.yrootlab.onmaru.journey.exploration.ExplorationSnapshot;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
+import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationContextReader;
 import com.yrootlab.onmaru.journey.actions.ActionType;
 import com.yrootlab.onmaru.journey.actions.JourneyAction;
 import com.yrootlab.onmaru.journey.actions.ProposalAction;
@@ -51,6 +52,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import com.yrootlab.onmaru.operations.credit.JourneyRunCreditProjectionReader;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -67,6 +69,7 @@ public final class ExplorationController {
     private static final String JOURNEY_AI_OPERATION = "journey.ai";
 
     private final ExplorationService explorationService;
+    private final ExplorationCreateFacade explorationCreateFacade;
     private final ExplorationActorResolver actorResolver;
     private final IdempotencyService idempotencyService;
     private final AdmissionService admissionService;
@@ -75,9 +78,12 @@ public final class ExplorationController {
     private final Clock clock;
     private final ExplorationSnapshotHydrator snapshotHydrator;
     private final ObjectProvider<JourneyRunCancellationService> cancellationService;
+    private final ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader;
+    private final ObjectProvider<ExplorationContextReader> explorationContextReader;
 
     ExplorationController(
             ExplorationService explorationService,
+            ExplorationCreateFacade explorationCreateFacade,
             ExplorationActorResolver actorResolver,
             IdempotencyService idempotencyService,
             AdmissionService admissionService,
@@ -85,8 +91,11 @@ public final class ExplorationController {
             JourneyAiAdmissionPolicyResolver aiAdmissionPolicyResolver,
             Clock clock,
             ExplorationSnapshotHydrator snapshotHydrator,
-            ObjectProvider<JourneyRunCancellationService> cancellationService) {
+            ObjectProvider<JourneyRunCancellationService> cancellationService,
+            ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader,
+            ObjectProvider<ExplorationContextReader> explorationContextReader) {
         this.explorationService = explorationService;
+        this.explorationCreateFacade = explorationCreateFacade;
         this.actorResolver = actorResolver;
         this.idempotencyService = idempotencyService;
         this.admissionService = admissionService;
@@ -95,6 +104,8 @@ public final class ExplorationController {
         this.clock = clock;
         this.snapshotHydrator = snapshotHydrator;
         this.cancellationService = cancellationService;
+        this.creditProjectionReader = creditProjectionReader;
+        this.explorationContextReader = explorationContextReader;
     }
 
     @Operation(
@@ -127,20 +138,15 @@ public final class ExplorationController {
                 resolved.actor().type() + ":" + resolved.actor().subject(),
                 "POST",
                 "/api/v1/explorations",
-                IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), () -> {
-            UUID reservationId = null;
-            if (explorationService.willCreateAiRun(resolved.actor(), command)) {
-                reservationId = admitAiRun(resolved.actor());
-            }
+                IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), RunAcceptedResponse.class, () -> {
             try {
-                var snapshot = explorationService.create(resolved.actor(), command,
-                        reservationId == null ? UUID.randomUUID() : reservationId);
+                var snapshot = explorationCreateFacade.create(resolved.actor(), command,
+                        key.value().toString(), key.value().toString(), null);
                 actorResolver.linkExploration(resolved, snapshot.explorationId());
-                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
+                var reader = creditProjectionReader.getIfAvailable();
+                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot,
+                        reader == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null)));
             } catch (RuntimeException exception) {
-                if (reservationId != null) {
-                    settleFailedCreation(reservationId, resolved.actor());
-                }
                 throw exception;
             }
         });
@@ -209,16 +215,15 @@ public final class ExplorationController {
     private com.yrootlab.onmaru.journey.exploration.ExplorationTurn hydrateTurnBoard(
             com.yrootlab.onmaru.journey.exploration.ExplorationTurn turn) {
         var response = turn.response();
-        if (response == null || response.board() != null || turn.orderedRefs().isEmpty()) {
+        if (response == null || turn.orderedRefs().isEmpty() || response.board()!=null && response.grounding().places().isEmpty() && response.grounding().summaryClaims().isEmpty()) {
             return turn;
         }
-        var board = snapshotHydrator.boardForTurnRefs(turn.orderedRefs(), turn.placeReasons());
-        if (board == null) {
-            return turn;
-        }
+        var board = snapshotHydrator.boardForTurnRefs(turn.orderedRefs(), turn.placeReasons(),response.grounding());
+        var grounding=board==null?response.grounding().visibleTo(java.util.Set.of()):
+                (com.yrootlab.onmaru.journey.exploration.GroundingDetails)board.get("grounding");
         var filled = new com.yrootlab.onmaru.journey.exploration.TurnResponse(
-                response.status(), response.outcome(), response.summary(), board,
-                response.proposal(), response.clarification(), response.error());
+                response.status(), response.outcome(), response.summary(), response.board()!=null?response.board():board,
+                response.proposal(), response.clarification(), response.error(),grounding);
         return new com.yrootlab.onmaru.journey.exploration.ExplorationTurn(
                 turn.turnId(), turn.query(), turn.createdAt(), turn.runId(), filled,
                 turn.orderedRefs(), turn.placeReasons(), turn.degradedReason());
@@ -241,9 +246,15 @@ public final class ExplorationController {
             @CookieValue(name = ExplorationActorResolver.GUEST_COOKIE, required = false) String guestToken) {
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
         var snapshot = explorationService.get(actor, explorationId);
+        var reader = creditProjectionReader.getIfAvailable();
+        var credit = reader == null || snapshot.run() == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null);
+        var contextReader = explorationContextReader.getIfAvailable();
+        var context = ExplorationResponse.NeedStateResponse.isEligible(snapshot) && contextReader != null
+                ? contextReader.read(explorationId)
+                : null;
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId)));
+                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId), credit, context));
     }
 
     @Operation(
@@ -343,26 +354,26 @@ public final class ExplorationController {
                 body.baseVersion(),
                 body.query(),
                 regionCode(body.clarificationAnswer()),
-                body.clarificationAnswer() == null ? null : body.clarificationAnswer().clarificationId());
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().clarificationId(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().slot(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().optionId(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().choiceId(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().text(),
+                body.clarificationAnswer() != null && body.clarificationAnswer().skip());
         var path = "/api/v1/explorations/" + explorationId + "/turns";
         var response = idempotencyService.execute(new IdempotencyCommand(
                 key.value(),
                 actor.type() + ":" + actor.subject(),
                 "POST",
                 path,
-                IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), () -> {
-            UUID reservationId = null;
-            if (explorationService.willCreateTurnAiRun(actor, explorationId, command)) {
-                reservationId = admitAiRun(actor);
-            }
+                IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), RunAcceptedResponse.class, () -> {
             try {
-                var snapshot = explorationService.createTurn(actor, explorationId, command,
-                        reservationId == null ? UUID.randomUUID() : reservationId);
-                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
+                var snapshot = explorationCreateFacade.createTurn(actor, explorationId, command,
+                        key.value().toString(), key.value().toString(), null);
+                var reader = creditProjectionReader.getIfAvailable();
+                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot,
+                        reader == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null)));
             } catch (RuntimeException exception) {
-                if (reservationId != null) {
-                    settleFailedCreation(reservationId, actor);
-                }
                 throw exception;
             }
         });
@@ -677,18 +688,26 @@ public final class ExplorationController {
 
     static final class ClarificationAnswer implements StrictRequest {
         private final String clarificationId;
+        private final String slot;
+        private final String optionId;
         private final String choiceId;
         private final String text;
+        private final Boolean skip;
         private final Set<String> unknownFields = new LinkedHashSet<>();
 
         @JsonCreator
         ClarificationAnswer(
                 @JsonProperty("clarificationId") String clarificationId,
+                @JsonProperty("slot") String slot,
+                @JsonProperty("optionId") String optionId,
                 @JsonProperty("choiceId") String choiceId,
-                @JsonProperty("text") String text) {
+                @JsonProperty("text") String text,
+                @JsonProperty("skip") Boolean skip) {
             this.clarificationId = clarificationId;
+            this.slot = slot; this.optionId = optionId;
             this.choiceId = choiceId;
             this.text = text;
+            this.skip = skip;
         }
 
         String clarificationId() {
@@ -698,6 +717,9 @@ public final class ExplorationController {
         String choiceId() {
             return choiceId;
         }
+        String slot() { return slot; }
+        String optionId() { return optionId; }
+        boolean skip() { return Boolean.TRUE.equals(skip); }
 
         String text() {
             return text;

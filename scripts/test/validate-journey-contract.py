@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import copy
 from pathlib import Path
 from typing import Any
 
@@ -118,6 +119,46 @@ def validate_value(value: Any, schema: dict[str, Any], definitions: dict[str, An
         fail(f"{source}: {errors[0].message}")
 
 
+def validate_turn_grounding_invariants(definitions: dict[str, Any]) -> None:
+    fixture = json.loads((FIXTURE_DIR / "exploration-snapshot-grounding-tier-a.json").read_text())
+    board = fixture["response"]["body"]["board"]
+    refs = [candidate["placeRef"] for candidate in board["candidates"]]
+    proposal = {"id": "11111111-1111-4111-8111-111111111111", "baseVersion": 1,
+                "expiresAt": "2026-12-01T00:00:00Z", "status": "PENDING", "keptRefs": [],
+                "addedRefs": refs, "removedRefs": [], "orderedRefs": refs, "board": board, "unknowns": []}
+    base = {"status": "COMPLETED", "outcome": "PROPOSAL", "summary": None,
+            "board": None, "proposal": proposal, "clarification": None, "error": None}
+    hydrated = {**base, "board": board, "proposal": None, "grounding": board["grounding"]}
+    schema = {"$ref": "#/components/schemas/TurnResponse"}
+    for item in [base, hydrated]:
+        validate_value(item, schema, definitions, "TurnResponse PROPOSAL supported variant")
+    invalid = [{**hydrated, "proposal": proposal}, {**base, "proposal": None}]
+    reported_empty = copy.deepcopy(hydrated)
+    reported_empty["grounding"]["unverifiedConditionsStatus"] = "REPORTED"
+    reported_empty["grounding"]["unverifiedConditions"] = []
+    validate_value(reported_empty, schema, definitions, "grounding REPORTED empty is distinct")
+    for status in ["UNKNOWN"]:
+        item = copy.deepcopy(hydrated)
+        item["grounding"]["unverifiedConditionsStatus"] = status
+        invalid.append(item)
+    item = copy.deepcopy(hydrated)
+    item["grounding"]["unverifiedConditions"] = ["invented condition"]
+    invalid.append(item)
+    item = copy.deepcopy(hydrated)
+    item["grounding"]["places"][next(iter(item["grounding"]["places"]))]["claims"][0]["supportType"] = "UNKNOWN"
+    invalid.append(item)
+    for tier in ["D", "UNKNOWN"]:
+        item = copy.deepcopy(hydrated)
+        next(iter(item["grounding"]["places"].values()))["claims"][0]["tier"] = tier
+        invalid.append(item)
+    for index, item in enumerate(invalid):
+        try:
+            validate_value(item, schema, definitions, f"grounding/PROPOSAL negative {index}")
+        except AssertionError:
+            continue
+        fail(f"grounding/PROPOSAL negative {index} unexpectedly passed")
+
+
 def validate_run_snapshot_invariants(definitions: dict[str, Any]) -> None:
     schema = {"$ref": "#/components/schemas/RunSnapshot"}
     base = {
@@ -143,9 +184,15 @@ def validate_run_snapshot_invariants(definitions: dict[str, Any]) -> None:
             "clarification": {
                 "id": "region",
                 "reason": "REGION_MISSING",
+                "slot": "region",
+                "preface": None,
                 "question": "어느 지역을 둘러보고 싶으신가요?",
                 "choices": [],
+                "options": [],
                 "allowFreeText": True,
+                "allowSkip": False,
+                "round": 1,
+                "maxRounds": 3,
             },
             "startedAt": "2026-09-16T00:00:00Z",
         },
@@ -288,6 +335,7 @@ def main() -> None:
 
     definitions = {name: rewrite_refs(schema) for name, schema in schemas.items()}
     validate_run_snapshot_invariants(definitions)
+    validate_turn_grounding_invariants(definitions)
     parameter_definitions = openapi.get("components", {}).get("parameters", {})
     for fixture_path, fixture in fixtures:
         request = fixture["request"]

@@ -54,6 +54,47 @@ class JdbcJourneyResultStoreTests {
         insertFixture("RUNNING", "30 seconds");
     }
 
+    private com.yrootlab.onmaru.journey.exploration.GroundingDetails grounding() {
+        var source=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e1","place:001","src-1","rev-1",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A);
+        var claim=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1","FACT","위치 근거",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A,List.of(source));
+        return new com.yrootlab.onmaru.journey.exploration.GroundingDetails(Map.of("place:001",new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(claim))),List.of(),null,null,List.of());
+    }
+    private PersistJourneyResultCommand groundedCommand() {return new PersistJourneyResultCommand(runId,explorationId,0,JourneyResultEngine.LLM,null,List.of("place:001"),"PROPOSAL",Map.of("place:001","기존 이유"),"보존할 요약",null,null,grounding(),Map.of("region",List.of("jeonju")));}
+    @Test void groundingCommitsWithBoardAndTurnAndLegacyMalformedMetadataNeverBecomesCertified() throws Exception {
+        insertTurnForRun();assertThat(store.persist(groundedCommand())).isEqualTo(PersistJourneyResultResult.PERSISTED);
+        var dao=new com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationStore(dataSource,new com.fasterxml.jackson.databind.ObjectMapper());
+        assertThat(dao.find(explorationId).orElseThrow().board().grounding()).isEqualTo(grounding());
+        assertThat(queryString("SELECT shown_place_ids->>0 FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'"))
+                .isEqualTo("place:001");
+        assertThat(queryString("SELECT need_state->>'region' FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'"))
+                .isEqualTo("[\"jeonju\"]");
+        var response=dao.listTurns(explorationId,20,null).items().getFirst().response();
+        assertThat(response.grounding()).isEqualTo(grounding());assertThat(response.summary()).isEqualTo("보존할 요약");
+        assertThat(queryString("SELECT turn_response->'grounding'->>'unverifiedConditionsStatus' FROM onmaru.discovery_turns WHERE run_id='"+runId+"'")).isEqualTo("NOT_REPORTED");
+        try(var c=dataSource.getConnection();var sql=c.createStatement()) {
+            sql.execute("UPDATE onmaru.discovery_explorations SET board=board-'grounding'");
+            sql.execute("UPDATE onmaru.discovery_turns SET turn_response=jsonb_set(turn_response,'{grounding}','{\"unverifiedConditionsStatus\":\"REPORTED\",\"unverifiedConditions\":[]}'::jsonb)");
+        }
+        assertThat(dao.find(explorationId).orElseThrow().board().grounding().places()).isEmpty();
+        var legacy=dao.listTurns(explorationId,20,null).items().getFirst().response();
+        assertThat(legacy.summary()).isEqualTo("보존할 요약");assertThat(legacy.grounding().unverifiedConditionsStatus().name()).isEqualTo("REPORTED");assertThat(legacy.grounding().unverifiedConditions()).isEmpty();
+        var actor=com.yrootlab.onmaru.journey.exploration.ExplorationActor.member(memberId);
+        var service=new com.yrootlab.onmaru.journey.exploration.ExplorationService(dao,r->{},java.time.Clock.systemUTC());
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->service.listTurns(com.yrootlab.onmaru.journey.exploration.ExplorationActor.member(UUID.randomUUID()),explorationId,20,null)).isInstanceOf(com.yrootlab.onmaru.journey.exploration.ExplorationNotFoundException.class);
+        assertThat(service.delete(actor,explorationId)).isTrue();
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->service.listTurns(actor,explorationId,20,null)).isInstanceOf(com.yrootlab.onmaru.journey.exploration.ExplorationNotFoundException.class);
+    }
+    @Test void failedTurnMetadataWriteRollsBackTheAuthoritativeBoard() throws Exception {
+        insertTurnForRun();
+        try(var c=dataSource.getConnection();var sql=c.createStatement()) {
+            sql.execute("CREATE FUNCTION onmaru.reject_grounding_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test storage failure'; END $$");
+            sql.execute("CREATE TRIGGER reject_grounding_test BEFORE UPDATE ON onmaru.discovery_turns FOR EACH ROW EXECUTE FUNCTION onmaru.reject_grounding_test()");
+        }
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->store.persist(groundedCommand())).isInstanceOf(IllegalStateException.class);
+        assertThat(queryInt("SELECT state_version FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'")).isZero();
+        assertThat(queryString("SELECT board::text FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'")).isNull();
+    }
+
     @Test
     void persistsBaselineBoardOnlyForActiveRunningRunAndMatchingBaseVersion() {
         var result = store.persist(new PersistJourneyResultCommand(
@@ -81,6 +122,8 @@ class JdbcJourneyResultStoreTests {
                 FROM onmaru.discovery_explorations
                 WHERE id = '%s'
                 """.formatted(explorationId))).isEqualTo(1);
+        assertThat(queryString("SELECT shown_place_ids::text FROM onmaru.discovery_explorations WHERE id='"+explorationId+"'"))
+                .isEqualTo("[]");
     }
 
     @Test

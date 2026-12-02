@@ -9,7 +9,11 @@ public record TurnResponse(
         Map<String, Object> board,
         Map<String, Object> proposal,
         Map<String, Object> clarification,
-        Map<String, Object> error) {
+        Map<String, Object> error,
+        GroundingDetails grounding) {
+
+    public TurnResponse {grounding=grounding==null?GroundingDetails.notReported():grounding;}
+    public TurnResponse(String status,String outcome,String summary,Map<String,Object> board,Map<String,Object> proposal,Map<String,Object> clarification,Map<String,Object> error) {this(status,outcome,summary,board,proposal,clarification,error,GroundingDetails.notReported());}
 
     public static TurnResponse pending() {
         return new TurnResponse("PENDING", null, null, null, null, null, null);

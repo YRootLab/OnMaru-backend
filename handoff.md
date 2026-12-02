@@ -544,13 +544,16 @@ git diff --check # 통과
 - Before feed bootstrap, two old RETIRED revisions with all1080 rows each using dummy source src-1/rev-0 were nondestructively quarantined gc_state=PENDING/expires_at=NULL under corpus lock, with29-day protective holds and metadata backup `/opt/onmaru/ai-ops/legacy-quarantine-before.json`. All2160 content rows preserved. Current23573 and candidate23573 unchanged.
 - Fresh full backup `/opt/onmaru/backups/ai-pre-be-deploy-20261124T052324Z.dump`, SHA256 be63cff6a644de804ae94c5cd479cf8516a3130ca9773061a1c5b167769d57e2; pg_restore TOC validation1117 entries succeeded.
 
-## 2026-12-01 #893 진단 운영 API와 집계/알림
+## 2026-12-01 #895 근거 등급 수용
 
-- feature/893-journey-diagnostics-ops, Issue893 OPEN/미배정/중복PR 없음, develop46181c04 기반. 최소계획 coordinator 승인, 상세 AC/정의는 docs/superpowers/plans/2026-12-01-893-journey-diagnostic-ops.md.
-- D9/D10은 제안 상태로 보존하고 알림 임계/전송 기본disabled. 실제외부전송/운영배포 없음, #894/#895/#898은 수정하지 않는다.
-- V064 레지스트리 선점, ADMIN 인가·개인정보·분자분모·outbox lease/retry/local dedup 회귀 후 CI/외부리뷰/한국어PR 예정.
+- feature/895-evidence-tiers, develop2ffd1230, Issue895 OPEN/미배정/중복PR 없음. API optional grounding/nullable tier/STRUCTURAL_ONLY/NOT_REPORTED+[] 승인. 실제조건보고/support_type/source증명은후속AIcontract로분리하며 Refs#895/AC3미완료를유지한다.
+- 계획: docs/superpowers/plans/2026-12-01-895-evidence-tiers.md. 기존JSONB optional확장/DDL없음. #894/#898/AIevalCLI/실제알림/운영배포 수정·실행 없음.
 
-- 구현/검증: 대상 JDBC·웹·scheduler 및 빈 DB/V063 upgrade/operations 회귀와 unit-contract/JAR 통과, Node254pass1skip, 전체 계약/manifest/fixture 검증 통과. #892 postmerge CI46458993089 및 Benchmark46458993705 모두SUCCESS 확인.
-- 다음: draft PR 생성/정확한 head 필수CI 및 coordinator 외부리뷰. 실제 승인채널/스테이징 강제임계 전송은 미검증이므로 AC3/Issue close를 완료로 표시하지 않는다.
+## 2026-12-02 #867 CI 표시명·Plan Compiler 설명
 
-- e42adb15 외부리뷰에서 추가 병합차단 P1/P2 없음 확인. 최근2시간 재관측의 장기중단/지연종료 누락한계를 runbook에 보완했다. 최종head CI/restore/base/cleanup 확인 후 승인된 일반merge 가능하나 실제채널 AC는 미검증이므로 Refs#893/OPEN 유지.
+- 브랜치 `feature/867-ci-plan-compiler-names`, Issue #867, PR #920 (`develop` 대상, OPEN). 별도 worktree에서 작업하며 원래 develop-2 worktree의 미커밋 보고서/문서는 건드리지 않았다.
+- `.github/workflows/ci.yml` job/step 표시명을 영어 개념 + 한국어 목적 형식으로 변경했다. workflow 이름 `CI`, 내부 job ID/needs/output 키는 유지했다. required job `verify`의 이름도 유지하고 내부 step만 `Required Verdict · 필수 검사 결과 판정`으로 바꿨다.
+- selector와 required verdict 스크립트, 관련 Node test 파일을 `checks`/`required-checks`/`backend-test-coverage` 용어로 rename하고 import 및 workflow 참조를 바꿨다. benchmark README는 `Java lane`을 과거 명칭으로 표시했다.
+- `docs/planning/ci-affected-test-optimization/ci-plan-compiler.md`에 Change Set → Module Mapping → Dependency Analysis → Test Plan Compilation → Safety Fallback → Test Execution → Evidence Collection → Required Verdict 흐름과 현재 구현/미구현 경계를 기록했다.
+- 이 변경은 CI 명칭과 설명, 문서만 다룬다. affected test plan은 여전히 shadow이며 required Gradle job은 전체 모듈/Spring suite를 실행한다. 새 최적화 성과를 주장하지 않는다.
+- YAML parse, 변경 JS `node --check`, branch issue parser, `git diff --check`, `prd-all-in-one-builder` package validator 통과. Node/Python/Gradle test는 실행하지 않았다. PR CI pending.

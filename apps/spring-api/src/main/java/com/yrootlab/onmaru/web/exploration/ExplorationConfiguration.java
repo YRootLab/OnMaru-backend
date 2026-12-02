@@ -10,6 +10,9 @@ import com.yrootlab.onmaru.journey.exploration.InMemoryExplorationStore;
 import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationRegionCatalog;
 import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationStore;
 import com.yrootlab.onmaru.journey.actions.JourneyActionService;
+import com.yrootlab.onmaru.operations.transaction.TransactionCoordinator;
+import com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator;
+import com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator.RunCreationPayload;
 import com.yrootlab.onmaru.identity.guest.GuestGrantService;
 import com.yrootlab.onmaru.identity.guest.MemberExplorationAccess;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -23,6 +26,43 @@ import java.time.Clock;
 
 @Configuration
 class ExplorationConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean(TransactionCoordinator.class)
+    TransactionCoordinator inMemoryTransactionCoordinator() {
+        return new TransactionCoordinator() {
+            @Override public <T> T inTransaction(java.util.function.Function<com.yrootlab.onmaru.operations.transaction.ConnectionScope, T> work) {
+                return work.apply(new com.yrootlab.onmaru.operations.transaction.ConnectionScope() {
+                    @Override public <R> R execute(java.util.function.Function<java.sql.Connection, R> callback) {
+                        throw new UnsupportedOperationException("JDBC connection unavailable in in-memory mode");
+                    }
+                });
+            }
+        };
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(JourneyCreditTransactionCoordinator.class)
+    JourneyCreditTransactionCoordinator inMemoryJourneyCreditTransactionCoordinator() {
+        return new JourneyCreditTransactionCoordinator() {
+            @Override public AdmissionCreditReservation reserveAndLink(String memberId, String requestId, String idempotencyKey, java.util.UUID admissionReservationId) { return null; }
+            @Override public AdmissionCreditReservation reserveAndLinkAndEnqueue(com.yrootlab.onmaru.operations.transaction.ConnectionScope scope, String memberId, String requestId, String idempotencyKey, java.util.UUID admissionReservationId, RunCreationPayload payload) {
+                return new AdmissionCreditReservation(admissionReservationId, java.util.UUID.randomUUID(), memberId, requestId);
+            }
+            @Override public void release(AdmissionCreditReservation reservation) { }
+            @Override public void commit(AdmissionCreditReservation reservation, boolean assistantResponseReturned) { }
+        };
+    }
+
+    @Bean
+    ExplorationCreateFacade explorationCreateFacade(ExplorationService service,
+                                                    TransactionCoordinator transactions,
+                                                    JourneyCreditTransactionCoordinator credits,
+                                                    com.yrootlab.onmaru.operations.admission.AdmissionService admission,
+                                                    JourneyAiAdmissionPolicyResolver policyResolver,
+                                                    Clock clock) {
+        return new ExplorationCreateFacade(service, transactions, credits, admission, policyResolver, clock);
+    }
 
     @Bean
     InMemoryExplorationStore inMemoryExplorationStore() {

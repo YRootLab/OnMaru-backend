@@ -27,6 +27,75 @@ class ValidatingExecutionResultMapperTests {
     private final CandidatePayload candidates = new CandidatePayload("rev-1", List.of(
             new JourneyCandidate("place-1"), new JourneyCandidate("place-2"), new JourneyCandidate("place-3")));
 
+    @Test void preservesExplicitTiersAndNullableLegacyWithoutCertifyingConditions() {
+        for(var tier:List.of("A","B","C")) {
+            var p=tierPlace("FACT",tier,List.of("e1"));var e=tierEvidence("e1","ch1",tier);
+            var mapped=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(p)),evidence(List.of("place-1"),List.of(e))),candidates);
+            var claim=mapped.grounding().places().get("place-1").claims().getFirst();
+            assertThat(claim.tier().name()).isEqualTo(tier);assertThat(claim.reportedSources().getFirst().tier().name()).isEqualTo(tier);
+            assertThat(mapped.grounding().unverifiedConditionsStatus().name()).isEqualTo("NOT_REPORTED");assertThat(mapped.grounding().unverifiedConditions()).isEmpty();
+        }
+        var legacy=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(place("place-1","legacy","e1"))),evidence(List.of("place-1"),List.of(ev("e1","ch1","place-1")))),candidates);
+        assertThat(legacy.placeReasons()).containsEntry("place-1","근거 문장");
+        assertThat(legacy.grounding().places().get("place-1").claims().getFirst().tier()).isNull();
+    }
+    @Test void refusesPromotionMixedReferenceCeilingsUnknownTierAndMissingTierAuthority() {
+        for(var tier:List.of("C","B","INVALID")) assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT",tier,List.of("e1")))),evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))));
+        assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("INTERPRETATION","A",List.of("e1")))),evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))));
+        assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT","C",List.of("e1","e2")))),evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","C"),tierEvidence("e2","ch2","A")))));
+        assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT","A",List.of("e1")))),evidence(List.of("place-1"),List.of(ev("e1","ch1","place-1")))));
+    }
+    @Test void mixedReferencesUseTheWeakestCeilingAndMissingClaimTierStaysNull() {
+        var evidence=evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A"),tierEvidence("e2","ch2","C")));
+        var mapped=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT","A",List.of("e1","e2")))),evidence),candidates);
+        assertThat(mapped.grounding().places().get("place-1").claims().getFirst().tier()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A);
+        var claim=new HashMap<String,Object>(Map.of("claimId","no-tier","text","근거 문장","kind","FACT","evidenceIds",List.of("e1")));
+        var legacyClaim=Map.<String,Object>of("placeId","place-1","reasonClaims",List.of(claim));
+        var mixed=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(legacyClaim)),evidence),candidates);
+        assertThat(mixed.grounding().places().get("place-1").claims().getFirst().tier()).isNull();
+        claim.put("tier",null);assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(legacyClaim)),evidence));
+    }
+    @Test void mapperPreservesReportedEmptyConditionsAndSupportType() {
+        var claim = new HashMap<String,Object>(tierPlace("FACT", "A", List.of("e1")));
+        var reason = new HashMap<String,Object>((Map<String,Object>) ((List<?>) claim.get("reasonClaims")).getFirst());
+        reason.put("supportType", "CANONICAL_VALUE");
+        claim.put("reasonClaims", List.of(reason));
+        var proposal = proposal(List.of("place-1"),"GENERATED",List.of(claim));
+        proposal.put("unverifiedConditionsStatus", "REPORTED");
+        proposal.put("unverifiedConditions", List.of());
+        var mapped=mapper.map(binding(filters(null,List.of())),result(proposal,evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))),candidates);
+        assertThat(mapped.grounding().unverifiedConditionsStatus()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.ConditionStatus.REPORTED);
+        assertThat(mapped.grounding().unverifiedConditions()).isEmpty();
+        assertThat(mapped.grounding().places().get("place-1").claims().getFirst().supportType()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.SupportType.CANONICAL_VALUE);
+    }
+    @Test void summaryCannotCiteEvidenceOfAPlaceNotPublishedInThisResult() {
+        var p=proposal(List.of("place-1"),"GENERATED",List.of(place("place-1","c1","e1")));
+        p.put("summaryClaims",List.of(Map.of("claimId","summary","text","근거 문장","kind","FACT","evidenceIds",List.of("e2"))));
+        assertRejected(binding(filters(null,List.of())),result(p,evidence(List.of("place-1","place-2"),List.of(ev("e1","ch1","place-1"),ev("e2","ch2","place-2")))));
+    }
+    private Map<String,Object> tierPlace(String kind,String tier,List<String> refs) {
+        var claim=new HashMap<String,Object>(Map.of("claimId","c1","text","근거 문장","kind",kind,"evidenceIds",refs));claim.put("tier",tier);
+        return Map.of("placeId","place-1","reasonClaims",List.of(claim));
+    }
+    private Map<String,Object> tierEvidence(String id,String chunk,String tier) {var item=new HashMap<>(ev(id,chunk,"place-1"));item.put("tier",tier);return item;}
+
+    @Test void mapsTypedNeedStateOnlyFromValidatedPlanAndRequiresSingleRegion() {
+        var filters = new Filters("sha256:" + "d".repeat(64), true, null, List.of("kr-11"), null, List.of(), List.of());
+        var frame = new QuestionFrame("SEARCH", List.of(), List.of("concept:temple", "concept:quiet"));
+        var original = binding(filters).plan();
+        var approved = new ApprovedPlanBinding(new PlanProposal(original.schemaVersion(), original.planVersion(), runId,
+                original.route(), original.retrievalMode(), original.reasonCodes(), frame, original.retrievalExpression(),
+                original.requestedCanonicalFields(), filters, original.semanticQuery(), versions, original.limits(),
+                original.clarification(), PLAN_HASH));
+        var mapped = mapper.map(approved, result(proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1"))),
+                evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")))), candidates);
+        assertThat(mapped.needState()).containsEntry("where", List.of("kr-11")).containsEntry("what", List.of("concept:temple", "concept:quiet"));
+        var multi = new Filters("sha256:" + "d".repeat(64), true, null, List.of("kr-11", "kr-26"), null, List.of(), List.of());
+        var multiPlan = new ApprovedPlanBinding(new PlanProposal(original.schemaVersion(), original.planVersion(), runId, original.route(), original.retrievalMode(), original.reasonCodes(), frame, original.retrievalExpression(), original.requestedCanonicalFields(), multi, original.semanticQuery(), versions, original.limits(), original.clarification(), PLAN_HASH));
+        var multiMapped = mapper.map(multiPlan, result(proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1"))), evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")))), candidates);
+        assertThat(multiMapped.needState()).doesNotContainKey("where").containsEntry("what", List.of("concept:temple", "concept:quiet"));
+    }
+
     @Test
     void mapsGeneratedProposalToOrderedApprovedBoard() {
         JourneyWorkerPlan plan = mapper.map(binding(filters(null, List.of())), result(proposal(

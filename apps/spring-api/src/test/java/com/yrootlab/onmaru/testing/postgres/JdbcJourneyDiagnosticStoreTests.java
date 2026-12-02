@@ -109,7 +109,7 @@ class JdbcJourneyDiagnosticStoreTests {
         assertThat(d.observeTerminal()).isEmpty();
     }
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"safe_query, INITIAL_BOARD, false","plan_summary, INITIAL_BOARD, false","result_summary, INITIAL_BOARD, false","result_summary, NO_RESULTS, true"})
+    @org.junit.jupiter.params.provider.CsvSource({"safe_query, INITIAL_BOARD, false","plan_summary, INITIAL_BOARD, false","result_summary, INITIAL_BOARD, false","result_summary, NO_RESULTS, false"})
     void diagnosticFailurePreservesResultTerminalStateAndUsageRefund(String stage,String outcome,boolean refund) throws Exception {
         seed();sql("UPDATE onmaru.discovery_runs SET status='RUNNING' WHERE id='"+run+"'");
         sql("CREATE FUNCTION onmaru.fail_diagnostic() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'diagnostic failure'; END $$");

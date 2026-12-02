@@ -319,7 +319,7 @@ class JourneyWorkerConfigurationTests {
                     assertThat(result.processed()).isEqualTo(1);
                 });
 
-        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isEqualTo(!"INITIAL_BOARD".equals(outcome));
+        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isFalse();
     }
 
     @Test

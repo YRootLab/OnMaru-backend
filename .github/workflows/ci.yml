@@ -17,20 +17,21 @@ concurrency:
 
 jobs:
   plan:
+    name: Change Analysis · 변경 파일별 검증 작업 선택
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      hygiene: ${{ steps.lanes.outputs.hygiene }}
-      java: ${{ steps.lanes.outputs.java }}
-      contract: ${{ steps.lanes.outputs.contract }}
-      ai: ${{ steps.lanes.outputs.ai }}
+      hygiene: ${{ steps.checks.outputs.hygiene }}
+      java: ${{ steps.checks.outputs.java }}
+      contract: ${{ steps.checks.outputs.contract }}
+      ai: ${{ steps.checks.outputs.ai }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Select affected CI lanes
-        id: lanes
+      - name: Change Analysis · 변경 경로별 검증 작업 계산
+        id: checks
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -42,9 +43,10 @@ jobs:
           else
             git ls-files > "$CHANGED_FILES"
           fi
-          node scripts/ci/select-ci-lanes.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
+          node scripts/ci/select-ci-checks.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
 
   hygiene:
+    name: Repository Checks · 저장소 규칙 검사
     needs: plan
     if: ${{ needs.plan.outputs.hygiene == 'true' }}
     runs-on: ubuntu-latest
@@ -53,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Repository hygiene and Node validation
+      - name: Repository Checks · 문서·구조·자동화 검사
         run: |
           git diff --check
           test -d docs
@@ -66,7 +68,7 @@ jobs:
           node scripts/validate-odii-fixtures.mjs
 
   java:
-    name: Java 모듈 및 Spring API 전체 테스트
+    name: Backend Tests · 백엔드 전체 회귀 테스트
     needs: plan
     if: ${{ needs.plan.outputs.java == 'true' }}
     runs-on: ubuntu-latest
@@ -80,7 +82,7 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: gradle
-      - name: Run Gradle module and Spring API tests, then build the executable JAR
+      - name: Module & Spring Tests · 모듈·Spring 테스트와 JAR 패키징
         run: |
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
@@ -101,7 +103,7 @@ jobs:
             :apps:spring-api:bootJar \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
-      - name: Build layered performance evidence from JUnit results
+      - name: Test Evidence · JUnit 실행 증거 생성
         if: ${{ always() }}
         env:
           JAVA_VERSION: '21'
@@ -118,6 +120,7 @@ jobs:
           retention-days: 14
 
   contract:
+    name: API & Data Contracts · API·데이터 계약 검증
     needs: plan
     if: ${{ needs.plan.outputs.contract == 'true' }}
     runs-on: ubuntu-latest
@@ -131,17 +134,18 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: scripts/test/requirements-contract.txt
-      - name: Contract validator tests
+      - name: Contract Tests · 계약 검증기 테스트
         run: |
           python3 -m pip install -r scripts/test/requirements-contract.txt
           python3 -m pytest scripts/test/test_contract_validation.py scripts/test/test_kcontents_extraction_schema.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Public contract and generated artifact validation
+      - name: API Contract Checks · 공개 계약 및 생성 산출물 검증
         run: bash scripts/verify-contracts
 
   ai:
+    name: AI Quality Checks · AI 테스트 및 품질 평가
     needs: plan
     if: ${{ needs.plan.outputs.ai == 'true' }}
     runs-on: ubuntu-latest
@@ -153,7 +157,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - name: FastAPI quality gates
+      - name: AI Tests & Evaluation · AI 테스트·평가·정적 분석
         run: |
           uv python install 3.12
           cd ai && uv run pytest
@@ -166,7 +170,7 @@ jobs:
   affected-plan-shadow:
     # Non-required shadow: computes the toolkit affected plan for PR Java changes.
     # It never runs tests and is intentionally absent from verify's needs.
-    name: 영향 모듈 계획 (shadow)
+    name: Affected Test Plan (Shadow) · 영향 모듈 계획 확인 (관찰 전용)
     needs: plan
     if: ${{ github.event_name == 'pull_request' && needs.plan.outputs.java == 'true' }}
     runs-on: ubuntu-latest
@@ -187,7 +191,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Compute toolkit affected module plan
+      - name: Module Mapping & Dependency Analysis · 영향 모듈 계획 생성
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -203,7 +207,7 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           plan = json.load(open("affected-plan/plan.json"))
-          print("## 영향 모듈 계획 (shadow, 필수 체크 아님)")
+          print("## Affected Test Plan (Shadow) · 영향 모듈 계획 (필수 검사 아님)")
           print(f"- reason: `{plan['reason']}`")
           print(f"- full_suite: `{plan['full_suite']}`")
           print("- selected modules:")
@@ -217,6 +221,7 @@ jobs:
           retention-days: 14
 
   verify:
+    # Keep the job's displayed/check-run name as `verify`: branch protection and the baseline collector use it.
     needs: [plan, hygiene, java, contract, ai]
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -225,7 +230,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Enforce required lane results
+      - name: Required Verdict · 필수 검사 결과 판정
         env:
           HYGIENE_ENABLED: ${{ needs.plan.outputs.hygiene }}
           JAVA_ENABLED: ${{ needs.plan.outputs.java }}
@@ -235,4 +240,4 @@ jobs:
           JAVA_RESULT: ${{ needs.java.result }}
           CONTRACT_RESULT: ${{ needs.contract.result }}
           AI_RESULT: ${{ needs.ai.result }}
-        run: node scripts/ci/verify-ci-lanes.mjs
+        run: node scripts/ci/verify-required-checks.mjs
