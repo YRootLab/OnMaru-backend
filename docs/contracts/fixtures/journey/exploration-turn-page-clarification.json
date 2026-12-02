@@ -23,9 +23,13 @@
           "clarification": {
             "id": "clarification-region-001",
             "reason": "REGION_MISSING",
+            "slot": "region",
+            "preface": null,
             "question": "어느 지역을 둘러보고 싶으세요?",
             "choices": [{"id": "jeonju", "label": "전주", "regionCode": "region-jeonju"}],
+            "options": [{"id": "jeonju", "label": "전주"}],
             "allowFreeText": true
+            ,"allowSkip": false, "round": 1, "maxRounds": 3
           },
           "error": null
         }

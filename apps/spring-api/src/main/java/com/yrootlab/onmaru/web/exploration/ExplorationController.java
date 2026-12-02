@@ -342,7 +342,12 @@ public final class ExplorationController {
                 body.baseVersion(),
                 body.query(),
                 regionCode(body.clarificationAnswer()),
-                body.clarificationAnswer() == null ? null : body.clarificationAnswer().clarificationId());
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().clarificationId(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().slot(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().optionId(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().choiceId(),
+                body.clarificationAnswer() == null ? null : body.clarificationAnswer().text(),
+                body.clarificationAnswer() != null && body.clarificationAnswer().skip());
         var path = "/api/v1/explorations/" + explorationId + "/turns";
         var response = idempotencyService.execute(new IdempotencyCommand(
                 key.value(),
@@ -676,18 +681,26 @@ public final class ExplorationController {
 
     static final class ClarificationAnswer implements StrictRequest {
         private final String clarificationId;
+        private final String slot;
+        private final String optionId;
         private final String choiceId;
         private final String text;
+        private final Boolean skip;
         private final Set<String> unknownFields = new LinkedHashSet<>();
 
         @JsonCreator
         ClarificationAnswer(
                 @JsonProperty("clarificationId") String clarificationId,
+                @JsonProperty("slot") String slot,
+                @JsonProperty("optionId") String optionId,
                 @JsonProperty("choiceId") String choiceId,
-                @JsonProperty("text") String text) {
+                @JsonProperty("text") String text,
+                @JsonProperty("skip") Boolean skip) {
             this.clarificationId = clarificationId;
+            this.slot = slot; this.optionId = optionId;
             this.choiceId = choiceId;
             this.text = text;
+            this.skip = skip;
         }
 
         String clarificationId() {
@@ -697,6 +710,9 @@ public final class ExplorationController {
         String choiceId() {
             return choiceId;
         }
+        String slot() { return slot; }
+        String optionId() { return optionId; }
+        boolean skip() { return Boolean.TRUE.equals(skip); }
 
         String text() {
             return text;

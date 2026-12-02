@@ -15,6 +15,7 @@ import com.yrootlab.onmaru.journey.actions.JourneyActionService;
 import com.yrootlab.onmaru.journey.actions.JourneyActionState;
 
 public final class ExplorationService {
+    private static final int MAX_CLARIFICATION_ROUNDS = 3;
 
     private static final int MAX_QUERY_LENGTH = 1000;
     private static final int MAX_REGION_CODE_LENGTH = 32;
@@ -220,7 +221,8 @@ public final class ExplorationService {
         var now = clock.instant();
         var run = newRun(regionCode, now, runId);
         var turn = new StoredExplorationTurn(
-                command.clientTurnId(), command.baseVersion(), query, regionCode, command.clarificationId(), run, now);
+                command.clientTurnId(), command.baseVersion(), query, regionCode, command.clarificationId(),
+                command.slot(), command.optionId(), command.choiceId(), command.text(), command.skip(), run, now);
         var updated = new ExplorationState(
                 state.id(), state.owner(), state.stateVersion(), regionCode, run, now,
                 state.board(), state.pinnedRefs(), state.excludedRefs());
@@ -357,6 +359,11 @@ public final class ExplorationService {
                 || clarification == null
                 || !clarification.id().equals(clarificationId)) {
             throw new ExplorationVersionConflictException(state.stateVersion());
+        }
+        int maxRounds = clarification.maxRounds();
+        if (maxRounds < 2 || maxRounds > 5 || run.loopRound() < 0
+                || run.loopRound() >= Math.min(MAX_CLARIFICATION_ROUNDS, maxRounds)) {
+            throw new ExplorationInputRejectedException("clarification round limit reached");
         }
     }
 

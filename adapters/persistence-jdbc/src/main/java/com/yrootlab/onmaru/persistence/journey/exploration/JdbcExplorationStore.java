@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -88,7 +89,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
                             e.expires_at, e.deleted_at, e.created_at, e.updated_at,
                             r.id AS run_id, r.status AS run_status, r.engine AS run_engine,
                             r.stage AS run_stage, r.outcome AS run_outcome,
-                            r.clarification::text AS run_clarification,
+                            r.clarification::text AS run_clarification, r.loop_round AS run_loop_round,
                             r.created_at AS run_created_at, r.started_at AS run_started_at,
                             r.deadline_at AS run_deadline_at,
                             r.degraded_reason AS run_degraded_reason,
@@ -126,10 +127,10 @@ public final class JdbcExplorationStore implements ExplorationStore {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
                      SELECT t.client_turn_id, t.base_version, t.query, t.region_code,
-                            t.clarification_id, t.created_at,
+                            t.clarification_id, t.clarification, t.created_at,
                             r.id AS run_id, r.status AS run_status, r.engine AS run_engine,
                             r.stage AS run_stage, r.outcome AS run_outcome,
-                            r.clarification::text AS run_clarification,
+                            r.clarification::text AS run_clarification, r.loop_round AS run_loop_round,
                             r.created_at AS run_created_at, r.started_at AS run_started_at,
                             r.deadline_at AS run_deadline_at,
                             r.degraded_reason AS run_degraded_reason,
@@ -238,7 +239,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
                      SET status = ?::onmaru.discovery_run_status, outcome = ?, stage = NULL
                      WHERE id = ? AND exploration_id = ? AND status IN ('QUEUED', 'RUNNING')
                      RETURNING id, engine, created_at, started_at, deadline_at,
-                               degraded_reason, retry_after_ms, error_code
+                               degraded_reason, retry_after_ms, error_code, loop_round
                      """)) {
             statement.setString(1, terminalStatus.name());
             statement.setString(2, outcome != null ? outcome.name() : null);
@@ -258,7 +259,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                             rs.getTimestamp("deadline_at").toInstant(),
                             rs.getString("degraded_reason"),
                             rs.getLong("retry_after_ms"),
-                            rs.getString("error_code")
+                            rs.getString("error_code"),
+                            rs.getInt("loop_round")
                     );
                 }
             }
@@ -496,8 +498,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                 INSERT INTO onmaru.discovery_runs (
                     id, exploration_id, actor_key, base_version, status, stage, outcome,
                     clarification, created_at, deadline_at, started_at, generation, engine,
-                    degraded_reason, retry_after_ms, error_code
-                ) VALUES (?, ?, ?, ?, ?::onmaru.discovery_run_status, ?, ?, ?::jsonb, ?, ?, ?, 1, ?, ?, ?, ?)
+                    degraded_reason, retry_after_ms, error_code, loop_round
+                ) VALUES (?, ?, ?, ?, ?::onmaru.discovery_run_status, ?, ?, ?::jsonb, ?, ?, ?, 1, ?, ?, ?, ?, ?)
                 ON CONFLICT (id) DO NOTHING
                 """)) {
             statement.setObject(1, run.id());
@@ -532,6 +534,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
             } else {
                 statement.setNull(15, Types.VARCHAR);
             }
+            statement.setInt(16, run.loopRound());
             statement.executeUpdate();
         }
     }
@@ -543,8 +546,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO onmaru.discovery_turns (
                     id, exploration_id, client_turn_id, query, base_version, region_code,
-                    clarification_id, run_id, created_at
-                ) VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?, ?)
+                    clarification_id, clarification, decision, loop_round, run_id, created_at
+                ) VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)
                 """)) {
             statement.setObject(1, explorationId);
             statement.setObject(2, turn.clientTurnId());
@@ -552,12 +555,15 @@ public final class JdbcExplorationStore implements ExplorationStore {
             statement.setInt(4, turn.baseVersion());
             statement.setString(5, turn.regionCode());
             statement.setString(6, turn.clarificationId());
+            statement.setString(7, answerJson(turn));
+            statement.setString(8, turn.clarificationId() == null ? null : "ANSWERED");
+            statement.setInt(9, turn.run() == null ? 0 : turn.run().loopRound());
             if (turn.run() != null) {
-                statement.setObject(7, turn.run().id());
+                statement.setObject(10, turn.run().id());
             } else {
-                statement.setNull(7, Types.OTHER);
+                statement.setNull(10, Types.OTHER);
             }
-            statement.setTimestamp(8, Timestamp.from(turn.createdAt()));
+            statement.setTimestamp(11, Timestamp.from(turn.createdAt()));
             statement.executeUpdate();
         }
     }
@@ -619,7 +625,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
              var statement = connection.prepareStatement("""
                      SELECT id, status, engine, stage, outcome, clarification::text AS clarification,
                             created_at, started_at, deadline_at,
-                            degraded_reason, retry_after_ms, error_code
+                            degraded_reason, retry_after_ms, error_code, loop_round
                      FROM onmaru.discovery_runs
                      WHERE id = ? AND exploration_id = ?
                      """)) {
@@ -643,7 +649,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                             rs.getTimestamp("deadline_at").toInstant(),
                             rs.getString("degraded_reason"),
                             rs.getLong("retry_after_ms"),
-                            rs.getString("error_code")
+                            rs.getString("error_code"),
+                            rs.getInt("loop_round")
                     ));
                 }
             }
@@ -684,7 +691,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                     rs.getTimestamp("run_deadline_at").toInstant(),
                     rs.getString("run_degraded_reason"),
                     rs.getLong("run_retry_after_ms"),
-                    rs.getString("run_error_code")
+                    rs.getString("run_error_code"),
+                    rs.getInt("run_loop_round")
             );
         }
 
@@ -810,6 +818,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
         var query = rs.getString("query");
         var regionCode = rs.getString("region_code");
         var clarificationId = rs.getString("clarification_id");
+        Map<?, ?> answer = readAnswer(rs.getString("clarification"));
         var createdAt = rs.getTimestamp("created_at").toInstant();
 
         ExplorationRun run = null;
@@ -831,11 +840,32 @@ public final class JdbcExplorationStore implements ExplorationStore {
                     rs.getTimestamp("run_deadline_at").toInstant(),
                     rs.getString("run_degraded_reason"),
                     rs.getLong("run_retry_after_ms"),
-                    rs.getString("run_error_code")
+                    rs.getString("run_error_code"),
+                    rs.getInt("run_loop_round")
             );
         }
 
-        return new StoredExplorationTurn(clientTurnId, baseVersion, query, regionCode, clarificationId, run, createdAt);
+        return new StoredExplorationTurn(clientTurnId, baseVersion, query, regionCode, clarificationId,
+                value(answer, "slot"), value(answer, "optionId"), value(answer, "choiceId"), value(answer, "text"),
+                Boolean.TRUE.equals(answer.get("skip")), run, createdAt);
+    }
+
+    private Map<?, ?> readAnswer(String json) {
+        if (json == null || json.isBlank()) return Map.of();
+        try { return objectMapper.readValue(json, Map.class); } catch (JsonProcessingException e) { return Map.of(); }
+    }
+    private String value(Map<?, ?> values, String key) { var value = values.get(key); return value == null ? null : value.toString(); }
+
+    private String clarificationJson(com.yrootlab.onmaru.journey.exploration.ExplorationClarification clarification) throws SQLException {
+        if (clarification == null) return null;
+        try { return objectMapper.writeValueAsString(clarification); }
+        catch (JsonProcessingException e) { throw new SQLException("Failed to serialize clarification", e); }
+    }
+
+    private String answerJson(StoredExplorationTurn turn) throws SQLException {
+        if (turn.clarificationId() == null) return null;
+        try { var answer = new HashMap<String, Object>(); answer.put("clarificationId", turn.clarificationId()); answer.put("slot", turn.slot()); answer.put("optionId", turn.optionId()); answer.put("choiceId", turn.choiceId()); answer.put("text", turn.text()); answer.put("skip", turn.skip()); return objectMapper.writeValueAsString(answer); }
+        catch (JsonProcessingException e) { throw new SQLException("Failed to serialize clarification answer", e); }
     }
 
     @SuppressWarnings("unchecked")

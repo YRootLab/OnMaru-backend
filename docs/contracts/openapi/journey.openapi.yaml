@@ -456,7 +456,7 @@ components:
     ClarificationAnswer:
       type: object
       additionalProperties: false
-      required: [clarificationId, choiceId, text]
+      required: [clarificationId]
       oneOf:
         - properties:
             choiceId: { type: string, minLength: 1 }
@@ -466,8 +466,11 @@ components:
             text: { type: string, minLength: 1, maxLength: 1000 }
       properties:
         clarificationId: { type: string, minLength: 1 }
+        slot: { type: [string, 'null'], minLength: 1 }
+        optionId: { type: [string, 'null'], minLength: 1 }
         choiceId: { type: [string, 'null'], minLength: 1 }
         text: { type: [string, 'null'], minLength: 1, maxLength: 1000 }
+        skip: { type: boolean, default: false }
     ActionCommandRequest:
       type: object
       additionalProperties: false
@@ -599,13 +602,28 @@ components:
     RunClarification:
       type: object
       additionalProperties: false
-      required: [id, reason, question, choices, allowFreeText]
+      required: [id, reason, question, choices, allowFreeText, slot, preface, options, allowSkip, round, maxRounds]
       properties:
         id: { type: string, minLength: 1, maxLength: 80 }
         reason: { type: string, enum: [REGION_MISSING, REGION_AMBIGUOUS, UNSUPPORTED_CONDITION, AMBIGUOUS_TARGET, CONFLICTING_CONDITIONS, UNSUPPORTED_SCOPE, SEMANTIC_LOSS] }
         question: { type: string, minLength: 1, maxLength: 200 }
+        slot: { type: string, minLength: 1 }
+        preface: { type: [string, 'null'], maxLength: 500 }
+        options:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label]
+            properties:
+              id: { type: string, minLength: 1, maxLength: 80 }
+              label: { type: string, minLength: 1, maxLength: 100 }
         choices: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/ClarificationChoice' } }
         allowFreeText: { type: boolean }
+        allowSkip: { type: boolean }
+        round: { type: integer, minimum: 1 }
+        maxRounds: { type: integer, minimum: 2, maximum: 5 }
     ClarificationChoice:
       type: object
       additionalProperties: false
