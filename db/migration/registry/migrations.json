@@ -616,6 +616,13 @@
       "checksum": "journey-queue-intent-run-payload-v069-20261202",
       "sha256": "0a4784cea855b73788486745fb0f20de8f26b05e2b76d2b7b3c771fc284e2208",
       "description": "run 생성 closed payload 및 request hash"
+    },
+    {
+      "version": "070",
+      "reservedFor": "JOURNEY_CLARIFICATION_LOOP",
+      "issueNumber": 894,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V070__894_clarification_loop_contract.sql",
+      "description": "Durable clarification contract, answer compatibility, and loop round"
     }
   ]
 }

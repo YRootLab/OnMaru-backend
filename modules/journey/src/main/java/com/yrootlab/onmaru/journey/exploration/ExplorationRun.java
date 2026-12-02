@@ -15,7 +15,8 @@ public record ExplorationRun(
         Instant deadlineAt,
         String degradedReason,
         long retryAfterMs,
-        String errorCode) {
+        String errorCode,
+        int loopRound) {
 
     public ExplorationRun(
             UUID id,
@@ -27,7 +28,8 @@ public record ExplorationRun(
             Instant createdAt,
             Instant startedAt,
             Instant deadlineAt) {
-        this(id, status, engine, stage, outcome, clarification, createdAt, startedAt, deadlineAt, null, 0L, null);
+        this(id, status, engine, stage, outcome, clarification, createdAt, startedAt, deadlineAt, null, 0L, null,
+                clarification == null ? 0 : clarification.round());
     }
 
     public ExplorationRun(
@@ -39,7 +41,8 @@ public record ExplorationRun(
             Instant createdAt,
             Instant startedAt,
             Instant deadlineAt) {
-        this(id, status, engine, null, outcome, clarification, createdAt, startedAt, deadlineAt, null, 0L, null);
+        this(id, status, engine, null, outcome, clarification, createdAt, startedAt, deadlineAt, null, 0L, null,
+                clarification == null ? 0 : clarification.round());
     }
 
     boolean isActive() {

@@ -9,8 +9,17 @@ public record StoredExplorationTurn(
         String query,
         String regionCode,
         String clarificationId,
+        String slot,
+        String optionId,
+        String choiceId,
+        String text,
+        boolean skip,
         ExplorationRun run,
         Instant createdAt) {
+
+    public StoredExplorationTurn(UUID id, int version, String query, String region, String clarificationId, ExplorationRun run, Instant createdAt) {
+        this(id, version, query, region, clarificationId, null, null, null, null, false, run, createdAt);
+    }
 
     boolean matches(CreateExplorationTurnCommand command) {
         return baseVersion == command.baseVersion()
