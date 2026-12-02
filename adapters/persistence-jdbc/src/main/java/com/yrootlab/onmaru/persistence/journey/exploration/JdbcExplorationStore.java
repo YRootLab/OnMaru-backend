@@ -239,7 +239,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
                      SET status = ?::onmaru.discovery_run_status, outcome = ?, stage = NULL
                      WHERE id = ? AND exploration_id = ? AND status IN ('QUEUED', 'RUNNING')
                      RETURNING id, engine, created_at, started_at, deadline_at,
-                               degraded_reason, retry_after_ms, error_code
+                               degraded_reason, retry_after_ms, error_code, loop_round
                      """)) {
             statement.setString(1, terminalStatus.name());
             statement.setString(2, outcome != null ? outcome.name() : null);
@@ -259,7 +259,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                             rs.getTimestamp("deadline_at").toInstant(),
                             rs.getString("degraded_reason"),
                             rs.getLong("retry_after_ms"),
-                            rs.getString("error_code")
+                            rs.getString("error_code"),
+                            rs.getInt("loop_round")
                     );
                 }
             }
@@ -624,7 +625,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
              var statement = connection.prepareStatement("""
                      SELECT id, status, engine, stage, outcome, clarification::text AS clarification,
                             created_at, started_at, deadline_at,
-                            degraded_reason, retry_after_ms, error_code
+                            degraded_reason, retry_after_ms, error_code, loop_round
                      FROM onmaru.discovery_runs
                      WHERE id = ? AND exploration_id = ?
                      """)) {
@@ -648,7 +649,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
                             rs.getTimestamp("deadline_at").toInstant(),
                             rs.getString("degraded_reason"),
                             rs.getLong("retry_after_ms"),
-                            rs.getString("error_code")
+                            rs.getString("error_code"),
+                            rs.getInt("loop_round")
                     ));
                 }
             }
@@ -864,12 +866,6 @@ public final class JdbcExplorationStore implements ExplorationStore {
         if (turn.clarificationId() == null) return null;
         try { var answer = new HashMap<String, Object>(); answer.put("clarificationId", turn.clarificationId()); answer.put("slot", turn.slot()); answer.put("optionId", turn.optionId()); answer.put("choiceId", turn.choiceId()); answer.put("text", turn.text()); answer.put("skip", turn.skip()); return objectMapper.writeValueAsString(answer); }
         catch (JsonProcessingException e) { throw new SQLException("Failed to serialize clarification answer", e); }
-    }
-
-    private com.yrootlab.onmaru.journey.exploration.ExplorationClarification parseClarification(String json) {
-        if (json == null || json.isBlank()) return null;
-        try { return objectMapper.readValue(json, com.yrootlab.onmaru.journey.exploration.ExplorationClarification.class); }
-        catch (JsonProcessingException e) { return null; }
     }
 
     @SuppressWarnings("unchecked")
