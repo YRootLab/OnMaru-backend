@@ -149,7 +149,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("066");
+                    """)).isEqualTo("069");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM information_schema.tables
@@ -181,9 +181,10 @@ class DatabaseMigrationContractTests {
                         'map_room_events',
                         'map_room_sessions',
                         'journey_ai_credit_period',
-                        'journey_ai_credit_ledger'
+                        'journey_ai_credit_ledger',
+                        'journey_queue_intents'
                       )
-                    """)).isEqualTo(27);
+                    """)).isEqualTo(28);
         }
     }
 
@@ -211,7 +212,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("066");
+                    """)).isEqualTo("069");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM onmaru.community_visit_reviews

@@ -100,3 +100,20 @@ tasks.named<Test>("test") {
         }
     }
 }
+
+// Strict, isolated migration/JDBC lane. Kept separate from the normal spring-api
+// test task so ARM64 PostGIS emulation is observable without weakening CI gates.
+tasks.register<Test>("jdbcAcceptanceTest") {
+    description = "Runs strict Flyway/PostgreSQL migration and JDBC acceptance tests"
+    group = "verification"
+    testClassesDirs = tasks.named<Test>("test").get().testClassesDirs
+    classpath = tasks.named<Test>("test").get().classpath
+    include("**/DatabaseMigrationContractTests.class")
+    // The 911 lane is intentionally a real PostgreSQL/Testcontainers acceptance
+    // gate, not only a Flyway schema check. Keep the caller-owned transaction and
+    // worker projection journeys in this isolated task as well.
+    include("**/testing/transaction/*Tests.class")
+    reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/jdbcAcceptanceTest"))
+    reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/jdbcAcceptanceTest"))
+    shouldRunAfter(tasks.named("testClasses"))
+}

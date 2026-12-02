@@ -590,6 +590,32 @@
       "checksum": "admission-monthly-ledger-mapping-v066-20261201",
       "sha256": "f69d9a8a3e0be488b878d754f648bc872f5aa858846172940cffa8b1f78c9f5c",
       "description": "기존 AI 예약과 월간 원장 단일 매핑"
+    },
+    {
+      "version": "067",
+      "reservedFor": "JOURNEY_QUEUE_INTENTS",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V067__911_journey_queue_intents.sql",
+      "checksum": "journey-queue-intents-v067-20261202",
+      "sha256": "a81f66e732ac648f98d588c2e3d3bd97e4fa13fc8ebb6db17a3ce33e866af259"
+    },
+    {
+      "version": "068",
+      "reservedFor": "JOURNEY_QUEUE_INTENT_LEASES",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V068__911_queue_intent_leases.sql",
+      "checksum": "journey-queue-intent-leases-v068-20261202",
+      "sha256": "f60249da1188750858a06cb36e0fe0246e13a66fa2a6ace6008e786e9a158064",
+      "description": "queue intent lease owner 및 recovery 인덱스"
+    },
+    {
+      "version": "069",
+      "reservedFor": "JOURNEY_QUEUE_INTENT_RUN_PAYLOAD",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V069__911_queue_intent_run_payload.sql",
+      "checksum": "journey-queue-intent-run-payload-v069-20261202",
+      "sha256": "0a4784cea855b73788486745fb0f20de8f26b05e2b76d2b7b3c771fc284e2208",
+      "description": "run 생성 closed payload 및 request hash"
     }
   ]
 }
