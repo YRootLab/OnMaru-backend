@@ -31,8 +31,14 @@
               "id": "PRESERVE_MEANING",
               "reason": "SEMANTIC_LOSS",
               "question": "요청하신 의미를 정확히 이해할 수 있도록 여행 조건을 조금 더 구체적으로 알려주시겠어요?",
+              "slot": "travel_condition",
+              "preface": null,
+              "options": [],
               "allowFreeText": true,
-              "choices": []
+              "choices": [],
+              "allowSkip": true,
+              "round": 1,
+              "maxRounds": 3
             },
             "error": null
           }
