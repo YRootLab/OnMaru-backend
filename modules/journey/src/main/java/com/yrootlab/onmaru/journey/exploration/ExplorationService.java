@@ -107,8 +107,8 @@ public final class ExplorationService {
         var state = new ExplorationState(explorationId, actor, 0, regionCode, run, now);
         if (context == null) store.create(state, UUID.randomUUID(), query, now);
         else store.create(context, state, UUID.randomUUID(), query, now);
-        publish(run);
-        dispatchIfNeeded(state);
+        if (context == null) { publish(run); dispatchIfNeeded(state); }
+        else { context.afterCommit(() -> publish(run)); context.afterCommit(() -> dispatchIfNeeded(state)); }
         return state.snapshot();
     }
 
@@ -244,8 +244,8 @@ public final class ExplorationService {
             store.appendTurn(context, explorationId, turn);
             store.update(context, updated);
         }
-        publish(run);
-        dispatchIfNeeded(updated);
+        if (context == null) { publish(run); dispatchIfNeeded(updated); }
+        else { context.afterCommit(() -> publish(run)); context.afterCommit(() -> dispatchIfNeeded(updated)); }
         return updated.snapshot();
     }
 

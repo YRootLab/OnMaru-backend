@@ -7,4 +7,5 @@ import java.util.function.Function;
 @FunctionalInterface
 public interface ConnectionScope {
     <T> T execute(Function<Connection, T> work);
+    default void afterCommit(Runnable callback) { callback.run(); }
 }

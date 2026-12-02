@@ -27,7 +27,11 @@ final class ExplorationCreateFacade {
                                String requestId, String key, UUID admissionId) {
         try { return transactions.inTransaction(scope -> {
             var reservation = reserveIfNeeded(scope, actor, service.willCreateAiRun(actor, command), admissionId);
-            var result = service.create(scope::execute, actor, command,
+            var context = new com.yrootlab.onmaru.journey.worker.JourneyTransactionContext() {
+                public <T> T execute(java.util.function.Function<java.sql.Connection, T> work) { return scope.execute(work); }
+                public void afterCommit(Runnable callback) { scope.afterCommit(callback); }
+            };
+            var result = service.create(context, actor, command,
                     reservation == null ? UUID.randomUUID() : reservation);
             link(scope, actor, result, requestId, key, reservation);
             return result;
@@ -38,7 +42,11 @@ final class ExplorationCreateFacade {
                                    String requestId, String key, UUID admissionId) {
         try { return transactions.inTransaction(scope -> {
             var reservation = reserveIfNeeded(scope, actor, service.willCreateTurnAiRun(actor, explorationId, command), admissionId);
-            var result = service.createTurn(scope::execute, actor, explorationId, command,
+            var context = new com.yrootlab.onmaru.journey.worker.JourneyTransactionContext() {
+                public <T> T execute(java.util.function.Function<java.sql.Connection, T> work) { return scope.execute(work); }
+                public void afterCommit(Runnable callback) { scope.afterCommit(callback); }
+            };
+            var result = service.createTurn(context, actor, explorationId, command,
                     reservation == null ? UUID.randomUUID() : reservation);
             link(scope, actor, result, requestId, key, reservation);
             return result;
