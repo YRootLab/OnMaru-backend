@@ -32,7 +32,7 @@ export function normalizeCiRun({ run, jobs, identity, commands }) {
   const verify = completedJobs.find((job) => job.name === 'verify') ?? completedJobs[0];
   if (!verify || !Array.isArray(verify.steps) || verify.steps.length === 0) fail('successful job steps are required');
   // The run wall clock spans every successful job, not only the aggregator, so
-  // Java/Spring lanes that finish before `verify` are included.
+  // The backend test job that finishes before `verify` is included.
   const wallClockStart = Math.min(...completedJobs.map((job) => Date.parse(job.started_at)));
   const wallClockEnd = Math.max(...completedJobs.map((job) => Date.parse(job.completed_at)));
   if (!Number.isFinite(wallClockStart) || !Number.isFinite(wallClockEnd) || wallClockEnd < wallClockStart) fail('job timestamps are invalid');
