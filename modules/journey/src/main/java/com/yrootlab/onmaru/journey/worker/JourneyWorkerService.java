@@ -154,8 +154,8 @@ public final class JourneyWorkerService {
                         plan.summaryText(),
                         plan.resultReason(), plan.diagnostics(), plan.grounding(),
                         (engine == JourneyResultEngine.LLM && degradedReason == null && plan.grounding() != null
-                                && !plan.grounding().places().isEmpty() && request.regionCode() != null)
-                                ? Map.of("region", java.util.List.of(request.regionCode())) : Map.of()));
+                                && !plan.grounding().places().isEmpty() && "PROPOSAL".equals(plan.outcome()))
+                                ? plan.needState() : Map.of()));
                 if (persistResult != PersistJourneyResultResult.PERSISTED) {
                     recordLateDiscard(request, persistResult);
                     return JourneyWorkerOutcome.DISCARDED_LATE_RESULT;

@@ -180,13 +180,23 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
 
         var conditionStatus = conditionStatus(proposal.get("unverifiedConditionsStatus"));
         var conditions = conditionList(proposal.get("unverifiedConditions"));
+        Map<String,List<String>> needState = needState(plan);
         return new JourneyWorkerPlan(
                 placeIds,
                 placeIds.isEmpty() ? "NO_RESULTS" : "PROPOSAL",
                 placeReasons,
                 summaryText,
                 null,
-                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding,conditionStatus,conditions));
+                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding,conditionStatus,conditions)).withNeedState(needState);
+    }
+
+    private static Map<String,List<String>> needState(PlanProposal plan) {
+        Map<String,List<String>> state = new LinkedHashMap<>();
+        if (plan.proposedFilters() != null && plan.proposedFilters().regionCodes() != null && plan.proposedFilters().regionCodes().size() == 1)
+            state.put("where", List.of(plan.proposedFilters().regionCodes().getFirst()));
+        if (plan.questionFrame() != null && plan.questionFrame().subjectConceptCodes() != null && !plan.questionFrame().subjectConceptCodes().isEmpty())
+            state.put("what", List.copyOf(plan.questionFrame().subjectConceptCodes()));
+        return Map.copyOf(state);
     }
 
     private static GroundingDetails.Claim validateClaim(Map<String, Object> claim, String expectedPlaceId,
