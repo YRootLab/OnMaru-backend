@@ -51,6 +51,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import com.yrootlab.onmaru.operations.credit.JourneyRunCreditProjectionReader;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -76,6 +77,7 @@ public final class ExplorationController {
     private final Clock clock;
     private final ExplorationSnapshotHydrator snapshotHydrator;
     private final ObjectProvider<JourneyRunCancellationService> cancellationService;
+    private final ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader;
 
     ExplorationController(
             ExplorationService explorationService,
@@ -87,7 +89,8 @@ public final class ExplorationController {
             JourneyAiAdmissionPolicyResolver aiAdmissionPolicyResolver,
             Clock clock,
             ExplorationSnapshotHydrator snapshotHydrator,
-            ObjectProvider<JourneyRunCancellationService> cancellationService) {
+            ObjectProvider<JourneyRunCancellationService> cancellationService,
+            ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader) {
         this.explorationService = explorationService;
         this.explorationCreateFacade = explorationCreateFacade;
         this.actorResolver = actorResolver;
@@ -98,6 +101,7 @@ public final class ExplorationController {
         this.clock = clock;
         this.snapshotHydrator = snapshotHydrator;
         this.cancellationService = cancellationService;
+        this.creditProjectionReader = creditProjectionReader;
     }
 
     @Operation(
@@ -135,7 +139,9 @@ public final class ExplorationController {
                 var snapshot = explorationCreateFacade.create(resolved.actor(), command,
                         key.value().toString(), key.value().toString(), null);
                 actorResolver.linkExploration(resolved, snapshot.explorationId());
-                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
+                var reader = creditProjectionReader.getIfAvailable();
+                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot,
+                        reader == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null)));
             } catch (RuntimeException exception) {
                 throw exception;
             }
@@ -354,7 +360,9 @@ public final class ExplorationController {
             try {
                 var snapshot = explorationCreateFacade.createTurn(actor, explorationId, command,
                         key.value().toString(), key.value().toString(), null);
-                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
+                var reader = creditProjectionReader.getIfAvailable();
+                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot,
+                        reader == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null)));
             } catch (RuntimeException exception) {
                 throw exception;
             }
