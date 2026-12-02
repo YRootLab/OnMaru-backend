@@ -622,8 +622,8 @@
       "reservedFor": "JOURNEY_CLARIFICATION_LOOP",
       "issueNumber": 894,
       "path": "apps/spring-api/src/main/resources/db/migration/baseline/V070__894_clarification_loop_contract.sql",
-      "checksum": "clarification-loop-contract-v067-20261202",
-      "sha256": "a7e9db9f68ca65afbdd772c44d0dc89ccba1267ebc48afa004f27e5e6d75cb45",
+      "checksum": "clarification-loop-contract-v070-20261202",
+      "sha256": "dbba0bca52a1d4857867ac0af6f20ee3a7d2a16073eb5f0ee88d93986dd21cdd",
       "description": "Durable clarification contract, answer compatibility, and loop round"
     }
   ]
