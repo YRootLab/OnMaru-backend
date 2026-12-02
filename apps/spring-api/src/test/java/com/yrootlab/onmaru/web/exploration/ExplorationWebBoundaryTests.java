@@ -28,6 +28,8 @@ import com.yrootlab.onmaru.journey.run.JourneyRunStage;
 import com.yrootlab.onmaru.journey.run.JourneyRunStatus;
 import com.yrootlab.onmaru.journey.run.JourneyRunStore;
 import com.yrootlab.onmaru.journey.run.RunCommandResult;
+import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationContextReader;
+import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationSafeContext;
 import com.yrootlab.onmaru.observability.InMemoryTelemetrySink;
 import com.yrootlab.onmaru.operations.admission.AdmissionPolicy;
 import com.yrootlab.onmaru.operations.admission.AdmissionRequest;
@@ -127,6 +129,9 @@ class ExplorationWebBoundaryTests {
     @Autowired
     private JourneyAiTestQuotaProperties testQuota;
 
+    @Autowired
+    private TestExplorationContextReader testExplorationContextReader;
+
     private final TokenHasher hasher = new TokenHasher("fake-oauth-client-secret-current");
     private UUID memberId;
     private String memberToken;
@@ -147,6 +152,7 @@ class ExplorationWebBoundaryTests {
         memberId = registerMemberSession(memberToken);
         placeDetailStore.clear();
         telemetrySink.clear();
+        testExplorationContextReader.clear();
         seedPublicJeonjuPlace();
         ownerToken = UUID.randomUUID().toString();
         registerMemberSession(ownerToken);
@@ -595,6 +601,43 @@ class ExplorationWebBoundaryTests {
                 .andExpect(jsonPath("$.execution.dataMode").value("PUBLIC"))
                 .andExpect(jsonPath("$.execution.datasetRevision").value("catalog-current"))
                 .andExpect(jsonPath("$.unavailableRefs").isEmpty());
+    }
+
+    @Test
+    void pollingExposesOnlyValidatedLlmProposalNeedState() throws Exception {
+        var created = objectMapper.readTree(createMemberExploration(ownerToken, "kr-45-jeonju"));
+        var explorationId = UUID.fromString(created.path("explorationId").asText());
+        var runId = UUID.fromString(created.path("runId").asText());
+        explorationService.claimRun(explorationId, runId, "INTERPRETING");
+        explorationService.completeRun(explorationId, runId, ExplorationRunOutcome.PROPOSAL);
+        persistBoard(explorationId, List.of("p-jeonju-hanok-village"));
+        testExplorationContextReader.put(explorationId, new ExplorationSafeContext(
+                List.of(), List.of(), List.of(),
+                Map.of("where", List.of("kr-45-jeonju"), "what", List.of("concept:temple")),
+                List.of(), List.of(), List.of("p-jeonju-hanok-village"), 1));
+
+        mockMvc.perform(get("/api/v1/explorations/{id}", explorationId).cookie(memberCookie(ownerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.needState.where[0]").value("kr-45-jeonju"))
+                .andExpect(jsonPath("$.needState.what[0]").value("concept:temple"))
+                .andExpect(jsonPath("$.needState.shownPlaceIds").doesNotExist())
+                .andExpect(jsonPath("$.needState.userQuery").doesNotExist());
+    }
+
+    @Test
+    void pollingOmitsNeedStateForBaselineAndFailedRuns() throws Exception {
+        var created = objectMapper.readTree(createMemberExploration(ownerToken, "kr-45-jeonju"));
+        var explorationId = UUID.fromString(created.path("explorationId").asText());
+        var runId = UUID.fromString(created.path("runId").asText());
+        explorationService.claimRun(explorationId, runId, "INTERPRETING");
+        explorationService.completeRun(explorationId, runId, ExplorationRunOutcome.INITIAL_BOARD);
+        testExplorationContextReader.put(explorationId, new ExplorationSafeContext(
+                List.of(), List.of(), List.of(), Map.of("where", List.of("kr-45-jeonju")),
+                List.of(), List.of(), List.of(), 0));
+
+        mockMvc.perform(get("/api/v1/explorations/{id}", explorationId).cookie(memberCookie(ownerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.needState").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
@@ -1282,6 +1325,19 @@ class ExplorationWebBoundaryTests {
         JourneyRunCancellationService journeyRunCancellationService(RecordingJourneyRunStore store) {
             return new JourneyRunCancellationService(store);
         }
+
+        @Bean
+        @Primary
+        TestExplorationContextReader testExplorationContextReader() {
+            return new TestExplorationContextReader();
+        }
+    }
+
+    static final class TestExplorationContextReader implements ExplorationContextReader {
+        private final java.util.concurrent.ConcurrentMap<UUID, ExplorationSafeContext> contexts = new java.util.concurrent.ConcurrentHashMap<>();
+        void put(UUID explorationId, ExplorationSafeContext context) { contexts.put(explorationId, context); }
+        void clear() { contexts.clear(); }
+        @Override public ExplorationSafeContext read(UUID explorationId) { return contexts.getOrDefault(explorationId, ExplorationSafeContext.empty()); }
     }
 
     static final class MutableClock extends Clock {

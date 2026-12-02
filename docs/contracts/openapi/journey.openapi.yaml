@@ -554,6 +554,13 @@ components:
         remainingMonthlyCredits: { type: integer, minimum: 0, maximum: 20 }
         period: { type: string, format: date }
         nextResetDate: { type: string, format: date }
+    NeedState:
+      type: object
+      additionalProperties: false
+      required: [where, what]
+      properties:
+        where: { type: array, maxItems: 10, items: { type: string, maxLength: 120 } }
+        what: { type: array, maxItems: 10, items: { type: string, maxLength: 120 } }
     RunSnapshot:
       type: object
       additionalProperties: false
@@ -858,6 +865,7 @@ components:
         unavailableRefs: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
         execution: { $ref: '#/components/schemas/JourneyExecution' }
         latestRun: { anyOf: [ { $ref: '#/components/schemas/RunSnapshot' }, { type: 'null' } ] }
+        needState: { oneOf: [ { $ref: '#/components/schemas/NeedState' }, { type: 'null' } ], description: Validated, non-degraded LLM proposal state. Null for other run outcomes or when no state is available. }
         credit: { oneOf: [ { $ref: '#/components/schemas/CreditProjection' }, { type: 'null' } ] }
         pendingProposal: { anyOf: [ { $ref: '#/components/schemas/JourneyProposal' }, { type: 'null' } ] }
         recentHistory: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/JourneyHistoryItem' } }
