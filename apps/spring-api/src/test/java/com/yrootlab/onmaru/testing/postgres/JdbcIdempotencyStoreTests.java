@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.community.query.VisitReviewProjection;
 import com.yrootlab.onmaru.community.query.VisitReviewStatus;
 import com.yrootlab.onmaru.persistence.catalog.JdbcCatalogPublicPlaceIdStore;
@@ -9,12 +10,8 @@ import com.yrootlab.onmaru.persistence.web.JdbcIdempotencyStore;
 import com.yrootlab.onmaru.stamp.OutsideCheckInRadiusException;
 import com.yrootlab.onmaru.web.common.idempotency.IdempotencyCommand;
 import com.yrootlab.onmaru.web.common.idempotency.IdempotentResponse;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 import java.sql.DriverManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -32,10 +29,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcIdempotencyStoreTests {
-    static final GenericContainer<?> DB = new GenericContainer<>(DockerImageName.parse("postgis/postgis:17-3.5-alpine")).withExposedPorts(5432).withEnv("POSTGRES_DB","onmaru_test").withEnv("POSTGRES_USER","onmaru_test").withEnv("POSTGRES_PASSWORD","onmaru_test").waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
+    private static String databaseUrl;
+
     private DriverManagerDataSource ds;
-    @BeforeAll static void start(){DB.start();} @AfterAll static void stop(){DB.stop();}
-    @BeforeEach void reset() throws Exception {var url=url();try(var c=DriverManager.getConnection(url,"onmaru_test","onmaru_test")){PostgresTestDatabase.reset(c);} Flyway.configure().dataSource(url,"onmaru_test","onmaru_test").locations("classpath:db/migration/baseline").baselineOnMigrate(true).baselineVersion("0").load().migrate();ds=new DriverManagerDataSource(url,"onmaru_test","onmaru_test");}
+    @BeforeEach void reset() throws Exception {
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();var url=url(); ds=new DriverManagerDataSource(url,"onmaru_test","onmaru_test");}
     @Test void replaysStoredJsonResponseAcrossStoreInstances(){var command=new IdempotencyCommand(UUID.randomUUID(),"member-1","POST","/api/v1/places/p/reviews","hash"); var expected=IdempotentResponse.created("/reviews/1",Map.of("id","1")); var first=new JdbcIdempotencyStore(ds).execute(command, Clock.systemUTC(),()->expected); var replay=new JdbcIdempotencyStore(ds).execute(command,Clock.systemUTC(),()->IdempotentResponse.ok(Map.of("wrong",true))); assertThat(first).isEqualTo(expected);assertThat(replay).isEqualTo(expected);}
 
     @Test
@@ -164,7 +162,7 @@ class JdbcIdempotencyStoreTests {
         }
     }
 
-    static String url(){return "jdbc:postgresql://"+DB.getHost()+":"+DB.getMappedPort(5432)+"/onmaru_test";}
+    static String url(){return databaseUrl;}
 
     private record TimeBody(Instant checkedInAt) { }
 }

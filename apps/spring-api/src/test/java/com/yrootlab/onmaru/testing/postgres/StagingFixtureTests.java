@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.audio.query.InMemoryOdiiStoryPopularityCounter;
@@ -21,15 +22,10 @@ import com.yrootlab.onmaru.web.map.MapInfoRequestExecutor;
 import com.yrootlab.onmaru.web.map.place.MapInfoController;
 import com.yrootlab.onmaru.web.map.viewport.MapInfoViewportController;
 import com.yrootlab.onmaru.web.review.query.VisitReviewQueryController;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -57,14 +53,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class StagingFixtureTests {
+    private static String databaseUrl;
 
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
 
     private static final Path SEED = Path.of("../../infra/lightsail/staging/seed.sql");
     private static final Path PILOT_SQL = Path.of("../../testing/kcontents-pilot");
@@ -78,28 +68,11 @@ class StagingFixtureTests {
         if (publicApiContext != null) publicApiContext.close();
     }
 
-    @BeforeAll
-    static void startPostgres() {
-        POSTGRES.start();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        POSTGRES.stop();
-    }
-
     @BeforeEach
     void migrateEmptyDatabase() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), "onmaru_test", "onmaru_test")
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
+        
     }
 
     @Test
@@ -700,7 +673,7 @@ class StagingFixtureTests {
     }
 
     private void executeSeedForTestDatabase() throws Exception {
-        var sql = seedSql().replace("current_database() <> 'onmaru_staging'", "current_database() <> 'onmaru_test'");
+        var sql = withTestDatabaseGuard(seedSql());
         try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test");
              var statement = connection.createStatement()) {
             statement.execute(sql);
@@ -752,9 +725,8 @@ class StagingFixtureTests {
     }
 
     private void executePilotSql(String file) throws Exception {
-        var sql = Files.readString(PILOT_SQL.resolve(file))
-                .replace("\\set ON_ERROR_STOP on", "")
-                .replace("current_database() <> 'onmaru_staging'", "current_database() <> 'onmaru_test'");
+        var sql = withTestDatabaseGuard(Files.readString(PILOT_SQL.resolve(file))
+                .replace("\\set ON_ERROR_STOP on", ""));
         try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test");
              var statement = connection.createStatement()) {
             statement.execute(sql);
@@ -779,7 +751,13 @@ class StagingFixtureTests {
         }
     }
 
+    // Each test class runs in its own cloned database; the staging guard must accept that name.
+    private static String withTestDatabaseGuard(String sql) {
+        String name = databaseUrl.substring(databaseUrl.lastIndexOf('/') + 1);
+        return sql.replace("current_database() <> 'onmaru_staging'", "current_database() <> '" + name + "'");
+    }
+
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/onmaru_test";
+        return databaseUrl;
     }
 }

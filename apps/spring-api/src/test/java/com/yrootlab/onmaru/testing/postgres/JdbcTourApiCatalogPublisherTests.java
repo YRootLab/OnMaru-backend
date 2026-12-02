@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.catalog.application.qualification.SourceRecord;
 import com.yrootlab.onmaru.catalog.application.query.detail.PlaceDetailQueryService;
 import com.yrootlab.onmaru.catalog.application.query.hanok.HanokListStore;
@@ -25,17 +26,12 @@ import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoViewportQuer
 import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoPlaceItem;
 import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoRenderMode;
 import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoViewportItem;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.sql.DriverManager;
@@ -53,31 +49,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcTourApiCatalogPublisherTests {
+    private static String databaseUrl;
 
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
 
     private DataSource dataSource;
 
-    @BeforeAll
-    static void start() { POSTGRES.start(); }
-
-    @AfterAll
-    static void stop() { POSTGRES.stop(); }
-
     @BeforeEach
     void migrate() throws Exception {
-        try (var connection = DriverManager.getConnection(url(), "onmaru_test", "onmaru_test")) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure().dataSource(url(), "onmaru_test", "onmaru_test")
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
+        
         dataSource = new DriverManagerDataSource(url(), "onmaru_test", "onmaru_test");
     }
 
@@ -1002,6 +983,6 @@ class JdbcTourApiCatalogPublisherTests {
     }
 
     private static String url() {
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/onmaru_test";
+        return databaseUrl;
     }
 }

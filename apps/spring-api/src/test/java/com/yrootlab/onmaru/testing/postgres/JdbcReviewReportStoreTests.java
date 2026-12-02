@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.catalog.application.pagination.AdminCursor;
 import com.yrootlab.onmaru.community.moderation.ModerationAction;
 import com.yrootlab.onmaru.community.moderation.ModerationActorType;
@@ -9,12 +10,8 @@ import com.yrootlab.onmaru.community.moderation.ReviewReportReason;
 import com.yrootlab.onmaru.community.moderation.ReviewReportStatus;
 import com.yrootlab.onmaru.community.query.VisitReviewStatus;
 import com.yrootlab.onmaru.persistence.community.JdbcReviewReportStore;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 import javax.sql.DataSource;
 import java.sql.DriverManager;
 import java.time.*;
@@ -22,17 +19,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcReviewReportStoreTests {
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432).withEnv("POSTGRES_DB", "onmaru_test").withEnv("POSTGRES_USER", "onmaru_test").withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
+
     private DataSource dataSource;
     private UUID reviewId;
     private UUID reporterId;
-    @BeforeAll static void start() { POSTGRES.start(); }
-    @AfterAll static void stop() { POSTGRES.stop(); }
     @BeforeEach void reset() throws Exception {
-        try (var c = DriverManager.getConnection(url(), "onmaru_test", "onmaru_test")) { PostgresTestDatabase.reset(c); }
-        Flyway.configure().dataSource(url(), "onmaru_test", "onmaru_test").locations("classpath:db/migration/baseline").baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
+        
         dataSource = new DriverManagerDataSource(url(), "onmaru_test", "onmaru_test");
         reviewId = UUID.randomUUID(); reporterId = UUID.randomUUID(); seedReview();
     }
@@ -118,5 +113,5 @@ class JdbcReviewReportStoreTests {
             review.setObject(1,reviewId); review.setObject(2,author); review.setObject(3,place); review.setObject(4,at); review.executeUpdate();
         }
     }
-    private static String url(){return "jdbc:postgresql://"+POSTGRES.getHost()+":"+POSTGRES.getMappedPort(5432)+"/onmaru_test";}
+    private static String url(){return databaseUrl;}
 }

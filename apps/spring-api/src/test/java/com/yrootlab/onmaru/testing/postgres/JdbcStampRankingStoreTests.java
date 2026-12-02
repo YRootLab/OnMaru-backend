@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.persistence.jdbc.JdbcTransactionRunner;
 import com.yrootlab.onmaru.persistence.stamp.JdbcStampRankingStore;
@@ -8,15 +9,10 @@ import com.yrootlab.onmaru.stamp.ranking.StampRankingEntry;
 import com.yrootlab.onmaru.stamp.ranking.StampRankingIdentity;
 import com.yrootlab.onmaru.stamp.ranking.StampRankingIdentityConflictException;
 import com.yrootlab.onmaru.stamp.ranking.StampRankingRateLimitedException;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.lang.reflect.InvocationTargetException;
@@ -35,30 +31,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcStampRankingStoreTests {
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
+
     private static final Instant NOW = Instant.parse("2026-09-27T02:30:00Z");
     private DataSource dataSource;
     private JdbcStampRankingStore store;
 
-    @BeforeAll
-    static void startPostgres() { POSTGRES.start(); }
-
-    @AfterAll
-    static void stopPostgres() { POSTGRES.stop(); }
-
     @BeforeEach
     void resetDatabase() throws Exception {
-        var url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/onmaru_test";
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        var url = databaseUrl;
         dataSource = new DriverManagerDataSource(url, "onmaru_test", "onmaru_test");
-        try (var connection = dataSource.getConnection()) { PostgresTestDatabase.reset(connection); }
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        
+        
         store = new JdbcStampRankingStore(dataSource);
     }
 

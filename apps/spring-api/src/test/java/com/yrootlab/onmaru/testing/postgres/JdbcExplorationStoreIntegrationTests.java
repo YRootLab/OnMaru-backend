@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.journey.exploration.ExplorationActor;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRun;
@@ -16,14 +17,9 @@ import com.yrootlab.onmaru.integration.ai.plan.ConfigurableCurrentVersions;
 import com.yrootlab.onmaru.integration.ai.plan.AiPlanVersionsProperties;
 import com.yrootlab.onmaru.journey.worker.*;
 import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.LastResultPlace;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.sql.DriverManager;
@@ -37,34 +33,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcExplorationStoreIntegrationTests {
+    private static String databaseUrl;
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
     private static final String GUEST_TOKEN_HASH =
             "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-
     private JdbcExplorationStore store;
     private DataSource dataSource;
-
-    @BeforeAll
-    static void startPostgres() {
-        postgres.start();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
-    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -315,23 +292,13 @@ class JdbcExplorationStoreIntegrationTests {
     }
 
     private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
+        
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(),
-                postgres.getMappedPort(POSTGRES_PORT),
-                DATABASE);
+        return databaseUrl;
     }
 
     private record DriverManagerDataSource(String url, String username, String password) implements DataSource {
