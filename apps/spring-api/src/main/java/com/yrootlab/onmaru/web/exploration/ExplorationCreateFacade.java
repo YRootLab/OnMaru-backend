@@ -27,7 +27,8 @@ final class ExplorationCreateFacade {
                                String requestId, String key, UUID admissionId) {
         try { return transactions.inTransaction(scope -> {
             var reservation = reserveIfNeeded(scope, actor, service.willCreateAiRun(actor, command), admissionId);
-            var result = service.create(actor, command, reservation == null ? UUID.randomUUID() : reservation);
+            var result = service.create(scope::execute, actor, command,
+                    reservation == null ? UUID.randomUUID() : reservation);
             link(scope, actor, result, requestId, key, reservation);
             return result;
         }); } catch (RuntimeException failure) { throw failure; }
@@ -37,7 +38,8 @@ final class ExplorationCreateFacade {
                                    String requestId, String key, UUID admissionId) {
         try { return transactions.inTransaction(scope -> {
             var reservation = reserveIfNeeded(scope, actor, service.willCreateTurnAiRun(actor, explorationId, command), admissionId);
-            var result = service.createTurn(actor, explorationId, command, reservation == null ? UUID.randomUUID() : reservation);
+            var result = service.createTurn(scope::execute, actor, explorationId, command,
+                    reservation == null ? UUID.randomUUID() : reservation);
             link(scope, actor, result, requestId, key, reservation);
             return result;
         }); } catch (RuntimeException failure) { throw failure; }

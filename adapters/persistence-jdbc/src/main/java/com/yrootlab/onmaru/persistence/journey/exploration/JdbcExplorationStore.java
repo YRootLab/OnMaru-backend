@@ -78,6 +78,16 @@ public final class JdbcExplorationStore implements ExplorationStore {
     }
 
     @Override
+    public void create(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+                       ExplorationState state, UUID initialTurnId, String query, Instant createdAt) {
+        context.execute(connection -> {
+            try { create(connection, state, initialTurnId, query, createdAt); }
+            catch (SQLException e) { throw new RuntimeException("Failed to create exploration", e); }
+            return null;
+        });
+    }
+
+    @Override
     public Optional<ExplorationState> find(UUID explorationId) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
@@ -174,6 +184,16 @@ public final class JdbcExplorationStore implements ExplorationStore {
     }
 
     @Override
+    public void appendTurn(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+                           UUID explorationId, StoredExplorationTurn turn) {
+        context.execute(connection -> {
+            try { appendTurn(connection, explorationId, turn); }
+            catch (SQLException e) { throw new RuntimeException("Failed to append exploration turn", e); }
+            return null;
+        });
+    }
+
+    @Override
     public void update(ExplorationState state) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
@@ -190,6 +210,16 @@ public final class JdbcExplorationStore implements ExplorationStore {
         } catch (SQLException exception) {
             throw new RuntimeException("Failed to update exploration state", exception);
         }
+    }
+
+    @Override
+    public void update(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+                       ExplorationState state) {
+        context.execute(connection -> {
+            try { update(connection, state); }
+            catch (SQLException e) { throw new RuntimeException("Failed to update exploration state", e); }
+            return null;
+        });
     }
 
     @Override
