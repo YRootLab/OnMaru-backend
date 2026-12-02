@@ -54,19 +54,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                insertExploration(connection, state, query, createdAt);
-                if (state.latestRun() != null) {
-                    insertRun(connection, state.id(), state.owner(), state.latestRun(), state.stateVersion());
-                }
-                insertTurn(connection, state.id(), new StoredExplorationTurn(
-                        initialTurnId,
-                        state.stateVersion(),
-                        query,
-                        state.regionCode(),
-                        null,
-                        state.latestRun(),
-                        createdAt
-                ));
+                create(connection, state, initialTurnId, query, createdAt);
                 connection.commit();
             } catch (SQLException exception) {
                 connection.rollback();
@@ -75,6 +63,18 @@ public final class JdbcExplorationStore implements ExplorationStore {
         } catch (SQLException exception) {
             throw new RuntimeException("Database connection failure", exception);
         }
+    }
+
+    /** Connection-aware create core. The caller owns transaction lifecycle. */
+    public void create(Connection connection, ExplorationState state, UUID initialTurnId,
+                       String query, Instant createdAt) throws SQLException {
+        insertExploration(connection, state, query, createdAt);
+        if (state.latestRun() != null) {
+            insertRun(connection, state.id(), state.owner(), state.latestRun(), state.stateVersion());
+        }
+        insertTurn(connection, state.id(), new StoredExplorationTurn(
+                initialTurnId, state.stateVersion(), query, state.regionCode(), null,
+                state.latestRun(), createdAt));
     }
 
     @Override
@@ -168,11 +168,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                if (turn.run() != null) {
-                    var actor = findOwner(connection, explorationId);
-                    insertRun(connection, explorationId, actor, turn.run(), turn.baseVersion());
-                }
-                insertTurn(connection, explorationId, turn);
+                appendTurn(connection, explorationId, turn);
                 connection.commit();
             } catch (SQLException exception) {
                 connection.rollback();
@@ -181,6 +177,16 @@ public final class JdbcExplorationStore implements ExplorationStore {
         } catch (SQLException exception) {
             throw new RuntimeException("Database connection failure", exception);
         }
+    }
+
+    /** Connection-aware append core. The caller owns transaction lifecycle. */
+    public void appendTurn(Connection connection, UUID explorationId, StoredExplorationTurn turn)
+            throws SQLException {
+        if (turn.run() != null) {
+            var actor = findOwner(connection, explorationId);
+            insertRun(connection, explorationId, actor, turn.run(), turn.baseVersion());
+        }
+        insertTurn(connection, explorationId, turn);
     }
 
     @Override
@@ -196,19 +202,26 @@ public final class JdbcExplorationStore implements ExplorationStore {
     @Override
     public void update(ExplorationState state) {
         try (var connection = dataSource.getConnection();
-             var statement = connection.prepareStatement("""
-                     UPDATE onmaru.discovery_explorations
-                     SET state_version = ?, pinned_refs = ?::jsonb, excluded_refs = ?::jsonb, updated_at = ?
-                     WHERE id = ? AND deleted_at IS NULL
-                     """)) {
+            ) {
+            update(connection, state);
+        } catch (SQLException exception) {
+            throw new RuntimeException("Failed to update exploration state", exception);
+        }
+    }
+
+    /** Connection-aware update core. The caller owns transaction lifecycle. */
+    public void update(Connection connection, ExplorationState state) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+                UPDATE onmaru.discovery_explorations
+                SET state_version = ?, pinned_refs = ?::jsonb, excluded_refs = ?::jsonb, updated_at = ?
+                WHERE id = ? AND deleted_at IS NULL
+                """)) {
             statement.setInt(1, state.stateVersion());
             statement.setString(2, serializeRefs(state.pinnedRefs()));
             statement.setString(3, serializeRefs(state.excludedRefs()));
             statement.setTimestamp(4, Timestamp.from(state.updatedAt()));
             statement.setObject(5, state.id());
             statement.executeUpdate();
-        } catch (SQLException exception) {
-            throw new RuntimeException("Failed to update exploration state", exception);
         }
     }
 
