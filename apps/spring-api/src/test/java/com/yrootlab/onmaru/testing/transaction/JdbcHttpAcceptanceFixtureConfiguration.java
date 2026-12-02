@@ -32,8 +32,15 @@ public class JdbcHttpAcceptanceFixtureConfiguration {
 
     @Bean
     @Primary
+    JdbcIdempotencyStore jdbcAcceptanceIdempotencyStore(
+            DataSource dataSource, JdbcTransactionRunner transactions) {
+        return new JdbcIdempotencyStore(dataSource, transactions);
+    }
+
+    @Bean
+    @Primary
     IdempotencyService jdbcAcceptanceIdempotencyService(
-            DataSource dataSource, JdbcTransactionRunner transactions, Clock clock) {
-        return new IdempotencyService(new JdbcIdempotencyStore(dataSource, transactions), clock);
+            JdbcIdempotencyStore store, Clock clock) {
+        return new IdempotencyService(store, clock);
     }
 }
