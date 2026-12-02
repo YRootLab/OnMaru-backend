@@ -29,11 +29,25 @@ public final class AiJourneyContracts {
                                    List<String> lastConfirmedPlaceIds) {
         public ConfirmedContext { pinnedPlaceIds = List.copyOf(pinnedPlaceIds); excludedPlaceIds = List.copyOf(excludedPlaceIds); lastConfirmedPlaceIds = List.copyOf(lastConfirmedPlaceIds); }
     }
+    public record DialogTurnSummary(int turn, String userQuery, String operation, List<String> targetPlaces,
+                                    Map<String, List<String>> slots) {
+        public DialogTurnSummary { targetPlaces = targetPlaces == null ? List.of() : List.copyOf(targetPlaces); slots = slots == null ? Map.of() : Map.copyOf(slots); }
+    }
+    public record LastResultPlace(String placeId, String name, String regionCode, String categoryCode) { }
+    public record ConversationContext(Map<String, List<String>> needState, List<DialogTurnSummary> recentTurns,
+                                      List<LastResultPlace> lastResults, List<String> shownPlaceIds, int loop) {
+        public ConversationContext { needState = needState == null ? Map.of() : Map.copyOf(needState); recentTurns = recentTurns == null ? List.of() : List.copyOf(recentTurns); lastResults = lastResults == null ? List.of() : List.copyOf(lastResults); shownPlaceIds = shownPlaceIds == null ? List.of() : List.copyOf(shownPlaceIds); }
+    }
     public record AuthorityBounds(Filters filters, List<CanonicalField> allowedCanonicalFields) {
         public AuthorityBounds { allowedCanonicalFields = List.copyOf(allowedCanonicalFields); }
     }
     public record SafeQueryRequest(String schemaVersion, UUID runId, String safeQuery, ConfirmedContext confirmedContext,
-                                   AuthorityBounds authorityBounds, Versions versions, Limits limits) { }
+                                   AuthorityBounds authorityBounds, Versions versions, Limits limits, ConversationContext conversationContext) {
+        public SafeQueryRequest(String schemaVersion, UUID runId, String safeQuery, ConfirmedContext confirmedContext,
+                                AuthorityBounds authorityBounds, Versions versions, Limits limits) {
+            this(schemaVersion, runId, safeQuery, confirmedContext, authorityBounds, versions, limits, null);
+        }
+    }
     public record QuestionFrame(String operation, List<String> targetPlaceIds, List<String> subjectConceptCodes) {
         public QuestionFrame { targetPlaceIds = List.copyOf(targetPlaceIds); subjectConceptCodes = List.copyOf(subjectConceptCodes); }
     }
