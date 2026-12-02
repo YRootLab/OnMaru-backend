@@ -110,4 +110,42 @@ class ExplorationCreateFacadeJdbcAcceptanceTests {
             }
         }
     }
+
+    @Test
+    void exhaustedMonthlyCreditRejectsBeforeDurableRunOrIntent() throws Exception {
+        try (AnnotationConfigApplicationContext context = SharedTransactionFixtureFactory.open()) {
+            DataSource ds = context.getBean(DataSource.class); UUID member = UUID.randomUUID();
+            try (Connection c = ds.getConnection(); var s = c.prepareStatement("INSERT INTO onmaru.identity_members(id,status,created_at) VALUES (?, 'ACTIVE', now())")) { s.setObject(1, member); s.executeUpdate(); }
+            var clock = Clock.fixed(Instant.parse("2026-12-02T00:00:00Z"), java.time.ZoneOffset.UTC);
+            try (Connection c = ds.getConnection(); var p = c.prepareStatement("INSERT INTO onmaru.journey_ai_credit_period(member_id,period,charged_count,reserved_count) VALUES (?,?,20,0)")) { p.setObject(1, member); p.setObject(2, java.time.LocalDate.now(clock).withDayOfMonth(1)); p.executeUpdate(); }
+            var dispatcher = new InMemoryExplorationRunDispatcher();
+            var service = new ExplorationService(new JdbcExplorationStore(ds, new ObjectMapper()), dispatcher, clock, (a,s)->s.owner().equals(a), com.yrootlab.onmaru.journey.events.JourneyRunEventSink.noop(), new JourneyActionService(clock, ignored->true));
+            var policy = new AdmissionPolicy(Duration.ofDays(1), List.of(new OperationBudget("journey.ai", SubjectType.MEMBER, 20, Duration.ofDays(1), 1)));
+            var quota = new JourneyAiTestQuotaProperties(); quota.setStart(Instant.parse("2020-01-01T00:00:00Z")); quota.setEnd(Instant.parse("2030-01-01T00:00:00Z")); quota.setLimit(20);
+            var facade = new ExplorationCreateFacade(service, new JdbcTransactionCoordinator(ds), new JdbcJourneyCreditTransactionCoordinator(ds, clock), new AdmissionService(new JdbcAdmissionStore(ds), clock), new JourneyAiAdmissionPolicyResolver(policy, quota), clock);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> facade.create(ExplorationActor.member(member), new com.yrootlab.onmaru.journey.exploration.CreateExplorationCommand(QUERY, "ko-KR", "seoul"), "credit-exhausted-request", "credit-exhausted-key", null)).isInstanceOf(RuntimeException.class);
+            assertThat(dispatcher.dispatchCount()).isZero();
+            try (Connection c = ds.getConnection(); var q = c.prepareStatement("SELECT count(*) FROM onmaru.discovery_explorations WHERE owner_member_id=?")) { q.setObject(1, member); try (var rows=q.executeQuery()) { assertThat(rows.next()).isTrue(); assertThat(rows.getInt(1)).isZero(); } }
+        }
+    }
+
+    @Test
+    void activeAdmissionLimitRejectsBeforeCreatingAnyDurableRows() throws Exception {
+        try (AnnotationConfigApplicationContext context = SharedTransactionFixtureFactory.open()) {
+            DataSource ds = context.getBean(DataSource.class); UUID member = UUID.randomUUID();
+            try (Connection c = ds.getConnection(); var s = c.prepareStatement("INSERT INTO onmaru.identity_members(id,status,created_at) VALUES (?, 'ACTIVE', now())")) { s.setObject(1, member); s.executeUpdate(); }
+            var clock = Clock.fixed(Instant.parse("2026-12-02T00:00:00Z"), java.time.ZoneOffset.UTC);
+            var policy = new AdmissionPolicy(Duration.ofDays(1), List.of(new OperationBudget("journey.ai", SubjectType.MEMBER, 20, Duration.ofDays(1), 1)));
+            var admission = new AdmissionService(new JdbcAdmissionStore(ds), clock);
+            var subject = new AdmissionSubject(SubjectType.MEMBER, member.toString());
+            assertThat(admission.reserve(new AdmissionRequest("journey.ai", subject), policy, UUID.randomUUID()).allowed()).isTrue();
+            var dispatcher = new InMemoryExplorationRunDispatcher();
+            var service = new ExplorationService(new JdbcExplorationStore(ds, new ObjectMapper()), dispatcher, clock, (a,s)->s.owner().equals(a), com.yrootlab.onmaru.journey.events.JourneyRunEventSink.noop(), new JourneyActionService(clock, ignored->true));
+            var quota = new JourneyAiTestQuotaProperties(); quota.setStart(Instant.parse("2020-01-01T00:00:00Z")); quota.setEnd(Instant.parse("2030-01-01T00:00:00Z")); quota.setLimit(20);
+            var facade = new ExplorationCreateFacade(service, new JdbcTransactionCoordinator(ds), new JdbcJourneyCreditTransactionCoordinator(ds, clock), admission, new JourneyAiAdmissionPolicyResolver(policy, quota), clock);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> facade.create(ExplorationActor.member(member), new com.yrootlab.onmaru.journey.exploration.CreateExplorationCommand(QUERY, "ko-KR", "seoul"), "active-rejected-request", "active-rejected-key", null)).isInstanceOf(RuntimeException.class);
+            assertThat(dispatcher.dispatchCount()).isZero();
+            try (Connection c = ds.getConnection(); var q = c.prepareStatement("SELECT count(*) FROM onmaru.discovery_explorations WHERE owner_member_id=?")) { q.setObject(1, member); try (var rows=q.executeQuery()) { assertThat(rows.next()).isTrue(); assertThat(rows.getInt(1)).isZero(); } }
+        }
+    }
 }
