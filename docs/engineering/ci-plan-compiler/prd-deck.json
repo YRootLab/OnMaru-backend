@@ -1,0 +1,501 @@
+{
+  "eyebrow": "ENGINEERING INITIATIVE · ENGINEERING INITIATIVE",
+  "status": "IN REVIEW",
+  "title": "CI Plan Compiler · 변경 영향 기반 검증 계획",
+  "subtitle": "변경 파일에서 검증 계획을 만들고, 불확실하면 전체 검사로 안전하게 돌아가는 CI 설계",
+  "packagePath": "docs/engineering/ci-plan-compiler",
+  "sourceRef": "Issue #867 · workflow diff · CI optimization PRD · 2026-12-02",
+  "speakerNotes": [
+    "현재 문제는 테스트가 없다는 뜻이 아니라, 모듈 구조와 Git 변경을 필요한 테스트 목록으로 연결하지 않는다는 점입니다. 작은 backend 변경도 고정된 전체 Gradle suite를 실행합니다.",
+    "사용자는 PR 작성자, 리뷰어, CI 운영자입니다. 검사명은 목적을 설명하고, 향후 계획은 선택 이유와 안전망을 드러내야 합니다.",
+    "표시명 변경은 코드 diff로 확인된 범위입니다. 영향 테스트 compiler와 속도 개선은 목표/후속 작업이며 이 변경으로 실측된 성과가 아닙니다.",
+    "빈 변경 입력은 현행 selector에서 모든 check 그룹을 활성화합니다. Empty/Loading/Normal/Error 표시는 compiler 관측 계약을 설계하기 위한 상태입니다.",
+    "실선은 현행 구현에서 확인된 CI 경계입니다. 점선은 test plan artifact와 required affected execution 등 제안입니다.",
+    "Finder 탐색기에서 각 문서의 근거와 계약을 확인할 수 있습니다.",
+    "계량 KPI는 현재 미지정입니다. 승격 전 false-negative 0건 목표와 환경 고정된 비교 기준을 승인해야 합니다.",
+    "먼저 이름/identity 계약, 다음 shadow plan, 이후 graph·evidence·제한 승격 순으로 구현합니다. 실패 시 전체 suite로 돌아갑니다."
+  ],
+  "kpis": [
+    {
+      "label": "Required affected tests",
+      "value": 0,
+      "decimals": 0,
+      "unit": "개 경로",
+      "delta": "현재 shadow only",
+      "note": "선택 plan은 required tests를 실행하지 않음",
+      "badge": "[✓ 확인됨]",
+      "tone": "accent",
+      "barPct": 0
+    },
+    {
+      "label": "측정된 이름 변경 속도 개선",
+      "value": 0,
+      "decimals": 0,
+      "unit": "%",
+      "delta": "성능 변경 아님",
+      "note": "이번 diff에서 runtime benchmark를 수행하지 않음",
+      "badge": "[✓ 확인됨]",
+      "tone": "accent",
+      "barPct": 0
+    },
+    {
+      "label": "승격 기준 표본",
+      "value": 0,
+      "decimals": 0,
+      "unit": "회",
+      "delta": "미지정",
+      "note": "shadow/full 비교 표본 기준은 승인 전",
+      "badge": "[⏸ 미지정]",
+      "tone": "warn",
+      "barPct": 0
+    }
+  ],
+  "asIs": {
+    "badge": "[✓ 확인됨] AS-IS",
+    "title": "변경을 모듈별 테스트로 컴파일하지 않음",
+    "summary": "backend 경로 변경은 넓은 job 그룹을 고르고, java job은 고정된 Gradle module/Spring suite를 실행한다. Toolkit 영향 모듈 plan은 shadow artifact이며 required test를 대체하지 않는다."
+  },
+  "toBe": {
+    "badge": "[제안 Proposed] TO-BE",
+    "title": "변경에서 증거와 필수 판정까지 계획 생성",
+    "summary": "Change Set → Module Mapping → Dependency Analysis → Test Plan Compilation → Safety Fallback → Test Execution → Evidence → Required Verdict. 불확실한 경우 전체 suite를 선택한다."
+  },
+  "customerJourney": {
+    "title": "PR 작성자와 리뷰어의 검증 여정",
+    "subtitle": "검사 목적을 이해하고 실행 범위의 이유를 확인하는 흐름",
+    "personas": [
+      {
+        "name": "PR 작성자",
+        "segment": "Contributor",
+        "context": "기능 변경을 올리고 어떤 검사가 기다리는지 파악",
+        "pain": "Java lane 같은 이름만으로 수행 작업을 짐작해야 함",
+        "relief": "영문 목적과 한국어 설명으로 검사 범위가 읽힘",
+        "features": [
+          "FEAT-01",
+          "FEAT-02"
+        ]
+      },
+      {
+        "name": "리뷰어 · CI 운영자",
+        "segment": "Reviewer / Maintainer",
+        "context": "필수 결과와 선택 근거를 리뷰",
+        "pain": "전체 실행과 영향 테스트 계획이 한 화면에서 구분되지 않음",
+        "relief": "plan·fallback·evidence·verdict를 단계별 추적",
+        "features": [
+          "FEAT-03",
+          "FEAT-04"
+        ]
+      }
+    ],
+    "journeySteps": [
+      {
+        "stage": "1. 변경 제출",
+        "featureId": "FEAT-01",
+        "beforePain": "변경 파일은 있지만 테스트 범위 연결은 넓은 그룹 수준",
+        "afterRelief": "Change Set을 명확히 입력으로 다룸",
+        "whyExists": "컴파일의 재현 가능한 시작점을 만들기 위해"
+      },
+      {
+        "stage": "2. 영향 해석",
+        "featureId": "FEAT-02",
+        "beforePain": "모듈과 의존 관계가 PR diff에서 바로 드러나지 않음",
+        "afterRelief": "직접/전이 영향과 근거를 확인",
+        "whyExists": "수동 추론 누락을 줄이기 위해"
+      },
+      {
+        "stage": "3. 계획과 안전망",
+        "featureId": "FEAT-03",
+        "beforePain": "고정 전체 task set 또는 shadow plan의 분리",
+        "afterRelief": "선택 계획과 fallback 이유를 확인",
+        "whyExists": "효율과 누락 방지를 함께 다루기 위해"
+      },
+      {
+        "stage": "4. 결과 판정",
+        "featureId": "FEAT-04",
+        "beforePain": "결과와 계획 사이 traceability 제한",
+        "afterRelief": "증거를 모아 필수 결과를 판정",
+        "whyExists": "검증 가능성을 보존하기 위해"
+      }
+    ]
+  },
+  "raceSimulator": {
+    "title": "기존 경로와 목표 compiler 범위",
+    "subtitle": "실측 시간 경주가 아니라 작업 범위 비교입니다",
+    "caption": "막대는 측정 시간/성능을 나타내지 않습니다. 영역은 계획 단계의 개수입니다.",
+    "maxSec": 8,
+    "targetSec": 1,
+    "deltaLabel": "성능 비교 데이터 없음",
+    "asIs": {
+      "badge": "현재 구현",
+      "label": "넓은 그룹 + 고정 suite",
+      "sec": 4,
+      "units": 4,
+      "detail": "단계 수 표시; 실행시간 수치 아님"
+    },
+    "toBe": {
+      "badge": "목표 설계",
+      "label": "변경 영향 compiler",
+      "sec": 8,
+      "units": 8,
+      "detail": "설계 단계 수 표시; 아직 구현 완료 아님"
+    }
+  },
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "topic": "사람이 읽는 표시명",
+      "chosen": "English concept · 한국어 목적",
+      "status": "[✓ workflow diff 반영]"
+    },
+    {
+      "id": "DEC-02",
+      "topic": "필수 check identity",
+      "chosen": "CI / job IDs / verify 유지",
+      "status": "[✓ 보존]"
+    },
+    {
+      "id": "DEC-03",
+      "topic": "영향 테스트 활성화",
+      "chosen": "shadow 비교와 full fallback 이후 단계 승격",
+      "status": "[제안 Proposed]"
+    }
+  ],
+  "states": [
+    {
+      "badge": "EMPTY",
+      "tone": "warn",
+      "metric": "변경 입력 없음",
+      "title": "빈 경로 또는 변경 없음",
+      "desc": "현행 selector는 모든 check 그룹을 선택"
+    },
+    {
+      "badge": "LOADING",
+      "tone": "accent",
+      "metric": "계획 계산 중",
+      "title": "분석 단계 진행",
+      "desc": "목표 설계: 단계별 진행과 현재 실행 구분"
+    },
+    {
+      "badge": "NORMAL",
+      "tone": "ok",
+      "metric": "계획·결과 일치",
+      "title": "필수 검사 통과",
+      "desc": "selected/executed/evidence가 연결됨"
+    },
+    {
+      "badge": "ERROR · DRIFT",
+      "tone": "danger",
+      "metric": "불확실·불일치",
+      "title": "전체 검증으로 전환",
+      "desc": "목표 방어: graph/catalog/선택 오류는 fail closed"
+    }
+  ],
+  "stateFlowNodes": [
+    "Change Set",
+    "Plan",
+    "Execution",
+    "Evidence · Verdict"
+  ],
+  "useCases": [
+    {
+      "id": "UC-01",
+      "actor": "PR 작성자",
+      "flow": "변경 제출 → 검증 job 확인 → 결과 확인",
+      "outcome": "영문·한국어 검사 목적과 안정된 required 결과"
+    },
+    {
+      "id": "UC-02",
+      "actor": "CI 운영자",
+      "flow": "PR 변경 → shadow module plan → artifact 검토",
+      "outcome": "현재 required execution에 영향 없이 계획 평가"
+    },
+    {
+      "id": "UC-03",
+      "actor": "Compiler",
+      "flow": "미분류/graph drift/0 선택 → full suite fallback",
+      "outcome": "안전한 전체 검증 계획"
+    }
+  ],
+  "inScope": "이번 WAVE-1: ci.yml의 bilingual 표시명, stable workflow/job identity 보존, selector/verdict script와 contract test 파일의 용어 정리, PRD 패키지. 이후 wave: deterministic affected plan, shadow evidence, 안전 승격 설계.",
+  "outOfScope": "이번 diff에서 required affected tests 활성화, module matrix, 실행시간 개선 주장, telemetry schema 구현, branch protection 설정 변경, DB/API 변경.",
+  "c4Nodes": [
+    {
+      "id": "changes",
+      "title": "Change Set",
+      "sub": "PR base/head diff · 확인됨",
+      "x": 20,
+      "y": 82,
+      "w": 190,
+      "h": 84,
+      "proposed": false
+    },
+    {
+      "id": "workflow",
+      "title": "CI Workflow",
+      "sub": "selector · jobs · verify",
+      "x": 280,
+      "y": 82,
+      "w": 205,
+      "h": 84,
+      "proposed": false
+    },
+    {
+      "id": "shadow",
+      "title": "Shadow Module Plan",
+      "sub": "artifact only · 확인됨",
+      "x": 560,
+      "y": 82,
+      "w": 195,
+      "h": 84,
+      "proposed": false
+    },
+    {
+      "id": "compiler",
+      "title": "Affected Test Compiler",
+      "sub": "required plan · 제안",
+      "x": 790,
+      "y": 82,
+      "w": 185,
+      "h": 84,
+      "proposed": true
+    }
+  ],
+  "c4Edges": [
+    {
+      "from": "changes",
+      "to": "workflow",
+      "label": "diff · selected job groups"
+    },
+    {
+      "from": "workflow",
+      "to": "shadow",
+      "label": "module catalog · plan artifact"
+    },
+    {
+      "from": "shadow",
+      "to": "compiler",
+      "label": "검증 후 승격 · 제안"
+    }
+  ],
+  "sequenceSteps": [
+    {
+      "title": "PR 변경 목록 확정",
+      "boundary": "Change Set",
+      "guard": "[✓ 확인됨]",
+      "detail": "PR base/head diff가 selector와 shadow plan 입력으로 사용된다.",
+      "activeNodes": [
+        "changes",
+        "workflow"
+      ],
+      "activeEdge": 0
+    },
+    {
+      "title": "넓은 job 그룹 선택",
+      "boundary": "Current Selector",
+      "guard": "[✓ 확인됨]",
+      "detail": "현재 selector는 큰 검사 그룹을 선택하며 backend module별 test는 컴파일하지 않는다.",
+      "activeNodes": [
+        "workflow"
+      ],
+      "activeEdge": 0
+    },
+    {
+      "title": "Toolkit shadow plan 산출",
+      "boundary": "Shadow",
+      "guard": "[✓ 확인됨 · required 아님]",
+      "detail": "계획 artifact를 남기고 현재 verify needs에는 연결하지 않는다.",
+      "activeNodes": [
+        "shadow"
+      ],
+      "activeEdge": 1
+    },
+    {
+      "title": "검증된 뒤 required compiler로 승격",
+      "boundary": "Future",
+      "guard": "[제안 Proposed]",
+      "detail": "false-negative 방어와 full fallback 근거가 충족된 변경 유형부터 승격한다.",
+      "activeNodes": [
+        "shadow",
+        "compiler"
+      ],
+      "activeEdge": 2
+    }
+  ],
+  "contracts": [
+    {
+      "id": "current-workflow",
+      "name": "Stable Workflow Identity",
+      "kind": "GitHub Actions",
+      "fields": "workflow CI; job IDs; outputs; needs; verify",
+      "guarantee": "표시명을 바꾸어도 내부 DAG와 verify 이름을 유지",
+      "errorRule": "verify 이름 변경은 보호/collector 계약 검토 전 금지",
+      "detail": ".github/workflows/ci.yml",
+      "status": "확인됨"
+    },
+    {
+      "id": "future-plan",
+      "name": "Test Plan Artifact",
+      "kind": "JSON · proposal",
+      "fields": "SHA, changed_paths, modules, tasks, fallback_reason, catalog_version",
+      "guarantee": "같은 입력에서 재현 가능한 계획과 선택 이유",
+      "errorRule": "unknown/drift/empty selection이면 full suite",
+      "detail": "runtime schema 미구현; contracts/ 문서 참조",
+      "status": "제안"
+    }
+  ],
+  "calibrationNote": "현재 runtime 개선 수치 없음. 아래 시각 비교는 단계 수이며 elapsed time이나 KPI가 아니다.",
+  "benchmarks": [
+    {
+      "name": "현재 적용 diff의 측정된 속도 개선",
+      "before": 0,
+      "after": 0,
+      "unit": "%",
+      "delta": "측정하지 않음",
+      "note": "표시명/파일명 변경이며 CI runtime benchmark를 수행하지 않음"
+    }
+  ],
+  "failures": [
+    {
+      "id": "FAIL-01",
+      "title": "Module mapping 누락",
+      "risk": "관련 테스트가 선택되지 않을 수 있음",
+      "defense": "미분류 경로는 전체 suite fallback; shadow mismatch 확인",
+      "status": "[제안]"
+    },
+    {
+      "id": "FAIL-02",
+      "title": "Dependency edge 누락",
+      "risk": "역방향 의존 모듈 검증 누락",
+      "defense": "catalog drift contract와 전체 fallback",
+      "status": "[제안]"
+    },
+    {
+      "id": "FAIL-03",
+      "title": "Required identity 변경",
+      "risk": "branch protection 또는 collector가 verify를 식별하지 못함",
+      "defense": "verify 이름 고정 및 contract assertion",
+      "status": "[✓ 현재 보존]"
+    },
+    {
+      "id": "FAIL-04",
+      "title": "실행 결과 불일치/취소",
+      "risk": "선택 검사가 통과한 것으로 오인",
+      "defense": "enabled job result를 required verdict에서 fail closed 판정",
+      "status": "[✓ 현행 verdict]"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "priority": "P0",
+      "title": "사람이 이해하는 CI 표시명",
+      "verify": "bilingual names; internal IDs unchanged"
+    },
+    {
+      "id": "REQ-02",
+      "priority": "P0",
+      "title": "필수 verify identity 보존",
+      "verify": "verify job name and collector contract remain stable"
+    },
+    {
+      "id": "REQ-03",
+      "priority": "P1",
+      "title": "재현 가능한 영향 테스트 계획",
+      "verify": "plan includes SHA, modules, tasks and reasons"
+    },
+    {
+      "id": "REQ-04",
+      "priority": "P0",
+      "title": "불확실한 계획에서 전체 검증",
+      "verify": "unknown/drift/error/empty selection selects full suite"
+    },
+    {
+      "id": "REQ-05",
+      "priority": "P1",
+      "title": "성능·정확도 근거 추적",
+      "verify": "same-SHA full comparison and bounded evidence"
+    }
+  ],
+  "waves": [
+    {
+      "id": "WAVE-1",
+      "lane": "w1",
+      "title": "Bilingual Names & Identity",
+      "status": "이번 변경",
+      "reqs": "REQ-01, REQ-02",
+      "x": 35,
+      "y": 98,
+      "w": 240,
+      "h": 76,
+      "dependsOn": [],
+      "modules": [
+        ".github/workflows/ci.yml",
+        "scripts/ci/",
+        "scripts/test/"
+      ],
+      "gate": "static config + contract checks",
+      "rollback": "단일 PR revert; full suite unchanged"
+    },
+    {
+      "id": "WAVE-2",
+      "lane": "w2",
+      "title": "Deterministic Shadow Plan",
+      "status": "후속 제안",
+      "reqs": "REQ-03, REQ-04",
+      "x": 370,
+      "y": 50,
+      "w": 250,
+      "h": 76,
+      "dependsOn": [
+        "WAVE-1"
+      ],
+      "modules": [
+        "module catalog",
+        "plan artifact"
+      ],
+      "gate": "fixture + same-SHA full plan compare",
+      "rollback": "shadow job disable"
+    },
+    {
+      "id": "WAVE-3",
+      "lane": "w2",
+      "title": "Dependency & Drift Rules",
+      "status": "후속 제안",
+      "reqs": "REQ-03, REQ-04",
+      "x": 370,
+      "y": 155,
+      "w": 250,
+      "h": 76,
+      "dependsOn": [
+        "WAVE-2"
+      ],
+      "modules": [
+        "Gradle graph",
+        "catalog validation"
+      ],
+      "gate": "unknown/error => full",
+      "rollback": "full suite selection"
+    },
+    {
+      "id": "WAVE-4",
+      "lane": "w3",
+      "title": "Evidence Review & Limited Promotion",
+      "status": "승인 후",
+      "reqs": "REQ-04, REQ-05",
+      "x": 710,
+      "y": 98,
+      "w": 250,
+      "h": 76,
+      "dependsOn": [
+        "WAVE-2",
+        "WAVE-3"
+      ],
+      "modules": [
+        "Actions evidence",
+        "required verdict"
+      ],
+      "gate": "accuracy + performance thresholds approved",
+      "rollback": "revert affected selection; full suite"
+    }
+  ]
+}
