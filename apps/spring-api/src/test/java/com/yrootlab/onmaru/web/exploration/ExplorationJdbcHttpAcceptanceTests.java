@@ -15,6 +15,8 @@ import org.springframework.http.MediaType;
 import com.yrootlab.onmaru.persistence.journey.exploration.JdbcExplorationStore;
 import com.yrootlab.onmaru.persistence.web.JdbcIdempotencyStore;
 import com.yrootlab.onmaru.persistence.identity.JdbcIdentityStore;
+import com.yrootlab.onmaru.persistence.operations.credit.JdbcJourneyCreditTransactionCoordinator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.sql.Timestamp;
@@ -24,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Future;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +46,7 @@ class ExplorationJdbcHttpAcceptanceTests {
     @Autowired JdbcExplorationStore explorationStore;
     @Autowired JdbcIdentityStore identityStore;
     @Autowired JdbcIdempotencyStore jdbcIdempotencyStore;
+    @Autowired JdbcJourneyCreditTransactionCoordinator creditCoordinator;
 
     private final UUID memberId = UUID.fromString("11111111-1111-4111-8111-111111111111");
     private static final String SESSION = "jdbc-http-session";
@@ -78,6 +82,17 @@ class ExplorationJdbcHttpAcceptanceTests {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE settled_at IS NULL", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_ai_credit_ledger WHERE state='RESERVED'", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_queue_intents", Integer.class)).isEqualTo(1);
+
+            var ids = jdbc.queryForMap("SELECT e.id AS exploration_id, r.id AS run_id FROM onmaru.discovery_explorations e JOIN onmaru.discovery_runs r ON r.exploration_id=e.id WHERE e.owner_member_id=? ORDER BY r.created_at DESC LIMIT 1", memberId.toString());
+            var ledger = jdbc.queryForObject("SELECT id FROM onmaru.journey_ai_credit_ledger WHERE member_id=? AND state='RESERVED'", UUID.class, memberId);
+            var admission = jdbc.queryForObject("SELECT id FROM onmaru.operations_admission_reservations WHERE member_id=? AND settled_at IS NULL", UUID.class, memberId);
+            creditCoordinator.commit(new com.yrootlab.onmaru.operations.credit.JourneyCreditTransactionCoordinator.AdmissionCreditReservation(
+                    admission, ledger, memberId.toString(), key), true);
+            mockMvc.perform(get("/api/v1/explorations/" + ids.get("exploration_id"))
+                            .cookie(new Cookie("__Host-onmaru-session", SESSION)))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.credit.runId").value(ids.get("run_id").toString()))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.credit.remainingMonthlyCredits").value(19));
         } finally { pool.shutdownNow(); }
     }
 
