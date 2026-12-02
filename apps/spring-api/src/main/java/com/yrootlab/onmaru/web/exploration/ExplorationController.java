@@ -51,6 +51,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import com.yrootlab.onmaru.operations.credit.JourneyRunCreditProjectionReader;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -67,6 +68,7 @@ public final class ExplorationController {
     private static final String JOURNEY_AI_OPERATION = "journey.ai";
 
     private final ExplorationService explorationService;
+    private final ExplorationCreateFacade explorationCreateFacade;
     private final ExplorationActorResolver actorResolver;
     private final IdempotencyService idempotencyService;
     private final AdmissionService admissionService;
@@ -75,9 +77,11 @@ public final class ExplorationController {
     private final Clock clock;
     private final ExplorationSnapshotHydrator snapshotHydrator;
     private final ObjectProvider<JourneyRunCancellationService> cancellationService;
+    private final ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader;
 
     ExplorationController(
             ExplorationService explorationService,
+            ExplorationCreateFacade explorationCreateFacade,
             ExplorationActorResolver actorResolver,
             IdempotencyService idempotencyService,
             AdmissionService admissionService,
@@ -85,8 +89,10 @@ public final class ExplorationController {
             JourneyAiAdmissionPolicyResolver aiAdmissionPolicyResolver,
             Clock clock,
             ExplorationSnapshotHydrator snapshotHydrator,
-            ObjectProvider<JourneyRunCancellationService> cancellationService) {
+            ObjectProvider<JourneyRunCancellationService> cancellationService,
+            ObjectProvider<JourneyRunCreditProjectionReader> creditProjectionReader) {
         this.explorationService = explorationService;
+        this.explorationCreateFacade = explorationCreateFacade;
         this.actorResolver = actorResolver;
         this.idempotencyService = idempotencyService;
         this.admissionService = admissionService;
@@ -95,6 +101,7 @@ public final class ExplorationController {
         this.clock = clock;
         this.snapshotHydrator = snapshotHydrator;
         this.cancellationService = cancellationService;
+        this.creditProjectionReader = creditProjectionReader;
     }
 
     @Operation(
@@ -127,20 +134,15 @@ public final class ExplorationController {
                 resolved.actor().type() + ":" + resolved.actor().subject(),
                 "POST",
                 "/api/v1/explorations",
-                IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), () -> {
-            UUID reservationId = null;
-            if (explorationService.willCreateAiRun(resolved.actor(), command)) {
-                reservationId = admitAiRun(resolved.actor());
-            }
+                IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), RunAcceptedResponse.class, () -> {
             try {
-                var snapshot = explorationService.create(resolved.actor(), command,
-                        reservationId == null ? UUID.randomUUID() : reservationId);
+                var snapshot = explorationCreateFacade.create(resolved.actor(), command,
+                        key.value().toString(), key.value().toString(), null);
                 actorResolver.linkExploration(resolved, snapshot.explorationId());
-                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
+                var reader = creditProjectionReader.getIfAvailable();
+                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot,
+                        reader == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null)));
             } catch (RuntimeException exception) {
-                if (reservationId != null) {
-                    settleFailedCreation(reservationId, resolved.actor());
-                }
                 throw exception;
             }
         });
@@ -240,9 +242,11 @@ public final class ExplorationController {
             @CookieValue(name = ExplorationActorResolver.GUEST_COOKIE, required = false) String guestToken) {
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
         var snapshot = explorationService.get(actor, explorationId);
+        var reader = creditProjectionReader.getIfAvailable();
+        var credit = reader == null || snapshot.run() == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId)));
+                .body(ExplorationResponse.from(snapshot, snapshotHydrator.hydrate(snapshot), explorationService.actionState(actor, explorationId), credit));
     }
 
     @Operation(
@@ -354,19 +358,14 @@ public final class ExplorationController {
                 actor.type() + ":" + actor.subject(),
                 "POST",
                 path,
-                IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), () -> {
-            UUID reservationId = null;
-            if (explorationService.willCreateTurnAiRun(actor, explorationId, command)) {
-                reservationId = admitAiRun(actor);
-            }
+                IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), RunAcceptedResponse.class, () -> {
             try {
-                var snapshot = explorationService.createTurn(actor, explorationId, command,
-                        reservationId == null ? UUID.randomUUID() : reservationId);
-                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
+                var snapshot = explorationCreateFacade.createTurn(actor, explorationId, command,
+                        key.value().toString(), key.value().toString(), null);
+                var reader = creditProjectionReader.getIfAvailable();
+                return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot,
+                        reader == null ? null : reader.findByRunId(snapshot.run().id()).orElse(null)));
             } catch (RuntimeException exception) {
-                if (reservationId != null) {
-                    settleFailedCreation(reservationId, actor);
-                }
                 throw exception;
             }
         });

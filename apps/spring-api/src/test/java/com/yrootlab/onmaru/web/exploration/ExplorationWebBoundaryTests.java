@@ -1437,4 +1437,12 @@ class ExplorationWebBoundaryTests {
                 .andExpect(jsonPath("$.items[0].query").value("전주 여행 코스"))
                 .andExpect(jsonPath("$.items[0].response.status").isNotEmpty());
     }
+
+    @Test
+    void journeyCreditBalanceReturns503WhenLedgerBeanIsUnavailable() throws Exception {
+        mockMvc.perform(get("/api/v1/me/journey-credits")
+                        .cookie(new Cookie("__Host-onmaru-session", memberToken)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().doesNotExist("Set-Cookie"));
+    }
 }

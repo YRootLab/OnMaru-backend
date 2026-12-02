@@ -89,6 +89,11 @@ public final class ExplorationService {
     }
 
     public ExplorationSnapshot create(ExplorationActor actor, CreateExplorationCommand command, UUID runId) {
+        return create(null, actor, command, runId);
+    }
+
+    public ExplorationSnapshot create(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+            ExplorationActor actor, CreateExplorationCommand command, UUID runId) {
         validateActor(actor);
         var query = intakePolicy.validateCreate(validateQuery(command == null ? null : command.query()));
         validateLocale(command.locale());
@@ -100,9 +105,10 @@ public final class ExplorationService {
         var explorationId = UUID.randomUUID();
         var run = newRun(regionCode, now, runId);
         var state = new ExplorationState(explorationId, actor, 0, regionCode, run, now);
-        store.create(state, UUID.randomUUID(), query, now);
-        publish(run);
-        dispatchIfNeeded(state);
+        if (context == null) store.create(state, UUID.randomUUID(), query, now);
+        else store.create(context, state, UUID.randomUUID(), query, now);
+        if (context == null) { publish(run); dispatchIfNeeded(state); }
+        else { context.afterCommit(() -> publish(run)); context.afterCommit(() -> dispatchIfNeeded(state)); }
         return state.snapshot();
     }
 
@@ -191,6 +197,11 @@ public final class ExplorationService {
 
     public ExplorationSnapshot createTurn(ExplorationActor actor, UUID explorationId,
             CreateExplorationTurnCommand command, UUID runId) {
+        return createTurn(null, actor, explorationId, command, runId);
+    }
+
+    public ExplorationSnapshot createTurn(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+            ExplorationActor actor, UUID explorationId, CreateExplorationTurnCommand command, UUID runId) {
         var state = ownedState(actor, explorationId);
         validateTurn(command);
         var validatedQuery = validateQuery(command.query());
@@ -226,10 +237,15 @@ public final class ExplorationService {
         var updated = new ExplorationState(
                 state.id(), state.owner(), state.stateVersion(), regionCode, run, now,
                 state.board(), state.pinnedRefs(), state.excludedRefs());
-        store.appendTurn(explorationId, turn);
-        store.update(updated);
-        publish(run);
-        dispatchIfNeeded(updated);
+        if (context == null) {
+            store.appendTurn(explorationId, turn);
+            store.update(updated);
+        } else {
+            store.appendTurn(context, explorationId, turn);
+            store.update(context, updated);
+        }
+        if (context == null) { publish(run); dispatchIfNeeded(updated); }
+        else { context.afterCommit(() -> publish(run)); context.afterCommit(() -> dispatchIfNeeded(updated)); }
         return updated.snapshot();
     }
 

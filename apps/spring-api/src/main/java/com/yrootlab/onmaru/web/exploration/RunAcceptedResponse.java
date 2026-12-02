@@ -15,7 +15,7 @@ record RunAcceptedResponse(
         String snapshotUrl,
         CreditProjection credit) {
 
-    static RunAcceptedResponse from(ExplorationSnapshot snapshot) {
+    static RunAcceptedResponse from(ExplorationSnapshot snapshot, CreditProjection credit) {
         var base = "/api/v1/explorations/" + snapshot.explorationId();
         var runUrl = base + "/runs/" + snapshot.run().id();
         return new RunAcceptedResponse(
@@ -25,6 +25,6 @@ record RunAcceptedResponse(
                 snapshot.stateVersion(),
                 runUrl,
                 runUrl + "/events",
-                base, null);
+                base, credit);
     }
 }

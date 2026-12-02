@@ -6,6 +6,7 @@ import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
 import com.yrootlab.onmaru.journey.exploration.ExplorationSnapshot;
 import com.yrootlab.onmaru.journey.exploration.PersistedExplorationBoard;
 import com.yrootlab.onmaru.journey.actions.JourneyActionState;
+import com.yrootlab.onmaru.operations.credit.CreditProjection;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +23,7 @@ record ExplorationResponse(
         List<Object> unavailableRefs,
         Map<String, Object> execution,
         RunResponse latestRun,
+        CreditProjection credit,
         Object pendingProposal,
         List<Object> recentHistory,
         Instant updatedAt) {
@@ -44,6 +46,7 @@ record ExplorationResponse(
                 hydrated.execution(),
                 RunResponse.from(snapshot),
                 null,
+                null,
                 List.of(),
                 snapshot.updatedAt());
     }
@@ -52,11 +55,19 @@ record ExplorationResponse(
             ExplorationSnapshot snapshot,
             ExplorationSnapshotHydrator.HydratedSnapshot hydrated,
             JourneyActionState actions) {
+        return from(snapshot, hydrated, actions, null);
+    }
+
+    static ExplorationResponse from(
+            ExplorationSnapshot snapshot,
+            ExplorationSnapshotHydrator.HydratedSnapshot hydrated,
+            JourneyActionState actions,
+            CreditProjection credit) {
         return new ExplorationResponse(
                 "1.2", snapshot.explorationId(), snapshot.stateVersion(), hydrated.board(),
                 List.copyOf(actions.pinnedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()),
                 List.copyOf(actions.excludedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()), hydrated.unavailableRefs(),
-                hydrated.execution(), RunResponse.from(snapshot), null, List.of(), snapshot.updatedAt());
+                hydrated.execution(), RunResponse.from(snapshot), credit, null, List.of(), snapshot.updatedAt());
     }
 
     record RunResponse(
