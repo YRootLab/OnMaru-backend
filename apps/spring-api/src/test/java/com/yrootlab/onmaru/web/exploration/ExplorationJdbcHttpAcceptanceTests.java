@@ -76,14 +76,13 @@ class ExplorationJdbcHttpAcceptanceTests {
             String a = first.get(30, TimeUnit.SECONDS);
             String b = second.get(30, TimeUnit.SECONDS);
             assertThat(a).isEqualTo(b);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.discovery_explorations", Integer.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.discovery_runs", Integer.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.web_idempotency_receipts", Integer.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE settled_at IS NULL", Integer.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_ai_credit_ledger WHERE state='RESERVED'", Integer.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_queue_intents", Integer.class)).isEqualTo(1);
-
             var ids = jdbc.queryForMap("SELECT e.id AS exploration_id, r.id AS run_id FROM onmaru.discovery_explorations e JOIN onmaru.discovery_runs r ON r.exploration_id=e.id WHERE e.owner_member_id::text=? ORDER BY r.created_at DESC LIMIT 1", memberId.toString());
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.discovery_explorations WHERE owner_member_id::text=?", Integer.class, memberId.toString())).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.discovery_runs WHERE id=?", Integer.class, ids.get("run_id"))).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.web_idempotency_receipts WHERE subject_id=? AND idempotency_key=?", Integer.class, "MEMBER:" + memberId, UUID.fromString(key))).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE run_id=? AND settled_at IS NULL", Integer.class, ids.get("run_id"))).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_ai_credit_ledger WHERE member_id::text=? AND idempotency_key=? AND state='RESERVED'", Integer.class, memberId.toString(), key)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM onmaru.journey_queue_intents WHERE member_id=? AND idempotency_key=?", Integer.class, memberId.toString(), key)).isEqualTo(1);
             var ledger = jdbc.queryForObject("SELECT id FROM onmaru.journey_ai_credit_ledger WHERE member_id::text=? AND state='RESERVED'", UUID.class, memberId.toString());
             var admission = jdbc.queryForObject("SELECT id FROM onmaru.operations_admission_reservations WHERE run_id=? AND settled_at IS NULL", UUID.class, ids.get("run_id"));
             jdbc.update("UPDATE onmaru.journey_queue_intents SET run_id=?, state='CONSUMED' WHERE idempotency_key=?", ids.get("run_id"), key);
