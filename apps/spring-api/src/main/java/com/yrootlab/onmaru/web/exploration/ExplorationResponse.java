@@ -2,10 +2,12 @@ package com.yrootlab.onmaru.web.exploration;
 
 import com.yrootlab.onmaru.journey.exploration.ExplorationClarification;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRun;
+import com.yrootlab.onmaru.journey.exploration.ExplorationRunOutcome;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
 import com.yrootlab.onmaru.journey.exploration.ExplorationSnapshot;
 import com.yrootlab.onmaru.journey.exploration.PersistedExplorationBoard;
 import com.yrootlab.onmaru.journey.actions.JourneyActionState;
+import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationSafeContext;
 import com.yrootlab.onmaru.operations.credit.CreditProjection;
 
 import java.time.Instant;
@@ -23,6 +25,7 @@ record ExplorationResponse(
         List<Object> unavailableRefs,
         Map<String, Object> execution,
         RunResponse latestRun,
+        NeedStateResponse needState,
         CreditProjection credit,
         Object pendingProposal,
         List<Object> recentHistory,
@@ -47,6 +50,7 @@ record ExplorationResponse(
                 RunResponse.from(snapshot),
                 null,
                 null,
+                null,
                 List.of(),
                 snapshot.updatedAt());
     }
@@ -63,11 +67,43 @@ record ExplorationResponse(
             ExplorationSnapshotHydrator.HydratedSnapshot hydrated,
             JourneyActionState actions,
             CreditProjection credit) {
+        return from(snapshot, hydrated, actions, credit, null);
+    }
+
+    static ExplorationResponse from(
+            ExplorationSnapshot snapshot,
+            ExplorationSnapshotHydrator.HydratedSnapshot hydrated,
+            JourneyActionState actions,
+            CreditProjection credit,
+            ExplorationSafeContext context) {
         return new ExplorationResponse(
                 "1.2", snapshot.explorationId(), snapshot.stateVersion(), hydrated.board(),
                 List.copyOf(actions.pinnedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()),
                 List.copyOf(actions.excludedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()), hydrated.unavailableRefs(),
-                hydrated.execution(), RunResponse.from(snapshot), credit, null, List.of(), snapshot.updatedAt());
+                hydrated.execution(), RunResponse.from(snapshot), NeedStateResponse.from(snapshot, context), credit, null, List.of(), snapshot.updatedAt());
+    }
+
+    record NeedStateResponse(List<String> where, List<String> what) {
+        static boolean isEligible(ExplorationSnapshot snapshot) {
+            var run = snapshot.run();
+            return run != null
+                    && run.status() == ExplorationRunStatus.COMPLETED
+                    && run.outcome() == ExplorationRunOutcome.PROPOSAL
+                    && "LLM".equals(run.engine())
+                    && run.degradedReason() == null;
+        }
+
+        static NeedStateResponse from(ExplorationSnapshot snapshot, ExplorationSafeContext context) {
+            if (!isEligible(snapshot) || context == null || context.needState().isEmpty()) {
+                return null;
+            }
+            var where = context.needState().getOrDefault("where", List.of());
+            var what = context.needState().getOrDefault("what", List.of());
+            if (where.isEmpty() && what.isEmpty()) {
+                return null;
+            }
+            return new NeedStateResponse(List.copyOf(where), List.copyOf(what));
+        }
     }
 
     record RunResponse(
