@@ -131,19 +131,12 @@ public final class ExplorationController {
                 "POST",
                 "/api/v1/explorations",
                 IdempotencyFingerprint.sha256("POST", "/api/v1/explorations", "exploration.create", command)), () -> {
-            UUID reservationId = null;
-            if (explorationService.willCreateAiRun(resolved.actor(), command)) {
-                reservationId = admitAiRun(resolved.actor());
-            }
             try {
                 var snapshot = explorationCreateFacade.create(resolved.actor(), command,
-                        key.value().toString(), key.value().toString(), reservationId);
+                        key.value().toString(), key.value().toString(), null);
                 actorResolver.linkExploration(resolved, snapshot.explorationId());
                 return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
             } catch (RuntimeException exception) {
-                if (reservationId != null) {
-                    settleFailedCreation(reservationId, resolved.actor());
-                }
                 throw exception;
             }
         });
@@ -353,18 +346,11 @@ public final class ExplorationController {
                 "POST",
                 path,
                 IdempotencyFingerprint.sha256("POST", path, "exploration.turn", command)), () -> {
-            UUID reservationId = null;
-            if (explorationService.willCreateTurnAiRun(actor, explorationId, command)) {
-                reservationId = admitAiRun(actor);
-            }
             try {
                 var snapshot = explorationCreateFacade.createTurn(actor, explorationId, command,
-                        key.value().toString(), key.value().toString(), reservationId);
+                        key.value().toString(), key.value().toString(), null);
                 return IdempotentResponse.accepted(RunAcceptedResponse.from(snapshot));
             } catch (RuntimeException exception) {
-                if (reservationId != null) {
-                    settleFailedCreation(reservationId, actor);
-                }
                 throw exception;
             }
         });
