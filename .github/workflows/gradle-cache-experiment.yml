@@ -1,0 +1,130 @@
+name: Gradle Build Cache Experiment
+run-name: gradle-cache/${{ inputs.cohort }}/${{ inputs.phase }}/${{ inputs.ordinal }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      cohort:
+        description: Unique experiment cohort ID.
+        required: true
+        type: string
+      phase:
+        description: Seed, cold, or warm.
+        required: true
+        type: choice
+        options: [seed, cold, warm]
+      ordinal:
+        description: Sample ordinal; seed is 0, measured samples are 1 through 3.
+        required: true
+        type: choice
+        options: ['0', '1', '2', '3']
+      application_sha:
+        description: Exact commit containing the fixed leaf workload.
+        required: true
+        type: string
+      seed_cache_key:
+        description: Exact key created by the seed run; required for warm samples.
+        required: false
+        type: string
+        default: none
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-cache-experiment-${{ inputs.cohort }}-${{ inputs.phase }}-${{ inputs.ordinal }}
+  cancel-in-progress: false
+
+jobs:
+  audio-test:
+    if: github.repository == 'YRootLab/OnMaru-backend' && github.ref == 'refs/heads/feature/867-controlled-build-cache-cohort' && github.sha == inputs.application_sha && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.application_sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - name: Validate experiment identity and phase inputs
+        env:
+          COHORT: ${{ inputs.cohort }}
+          PHASE: ${{ inputs.phase }}
+          ORDINAL: ${{ inputs.ordinal }}
+          APPLICATION_SHA: ${{ inputs.application_sha }}
+          SEED_CACHE_KEY: ${{ inputs.seed_cache_key }}
+        run: |
+          set -euo pipefail
+          [[ "$COHORT" =~ ^[a-zA-Z0-9._-]{1,64}$ ]]
+          [[ "$APPLICATION_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PHASE" == seed && "$ORDINAL" == 0 || "$PHASE" == cold && "$ORDINAL" =~ ^[1-3]$ || "$PHASE" == warm && "$ORDINAL" =~ ^[1-3]$ ]]
+          if [ "$PHASE" = warm ]; then
+            [[ "$SEED_CACHE_KEY" == "gradle-cache-${COHORT}-seed-"* ]]
+          else
+            [[ "$SEED_CACHE_KEY" == none ]]
+          fi
+          date -u +%Y-%m-%dT%H:%M:%S.%NZ > "$RUNNER_TEMP/gradle-started-at"
+          echo "## Experiment identity" >> "$GITHUB_STEP_SUMMARY"
+          echo "- cohort: `$COHORT`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- phase: `$PHASE`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ordinal: `$ORDINAL`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- application SHA: `$APPLICATION_SHA`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore exact seed cache for warm samples
+        id: build_cache
+        if: ${{ inputs.phase == 'warm' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ${{ inputs.seed_cache_key }}
+      - name: Run fixed audio leaf test workload
+        id: audio_test
+        env:
+          PHASE: ${{ inputs.phase }}
+          SEED_CACHE_KEY: ${{ inputs.seed_cache_key }}
+        run: |
+          set -euo pipefail
+          date -u +%Y-%m-%dT%H:%M:%S.%NZ > "$RUNNER_TEMP/gradle-started-at"
+          set +e
+          ./gradlew --init-script build-logic/ci-performance.gradle.kts :modules:audio:test --no-daemon \
+            -Ponmaru.ci.performance.enabled=true \
+            -Ponmaru.ci.performance.build-cache="$([[ "$PHASE" == seed || "$PHASE" == warm ]] && echo true || echo false)" \
+            2>&1 | tee "$RUNNER_TEMP/gradle.log"
+          gradle_status=${PIPESTATUS[0]}
+          set -e
+          date -u +%Y-%m-%dT%H:%M:%S.%NZ > "$RUNNER_TEMP/gradle-completed-at"
+          echo "$gradle_status" > "$RUNNER_TEMP/gradle-exit-code"
+          if [ "$PHASE" = seed ]; then
+            echo "gradle-cache-seed-key=gradle-cache-${{ inputs.cohort }}-seed-${{ github.run_id }}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$gradle_status"
+      - name: Save seed cache
+        if: ${{ always() && inputs.phase == 'seed' && steps.audio_test.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-cache-${{ inputs.cohort }}-seed-${{ github.run_id }}
+      - name: Build sample evidence
+        if: always()
+        env:
+          COHORT: ${{ inputs.cohort }}
+          PHASE: ${{ inputs.phase }}
+          ORDINAL: ${{ inputs.ordinal }}
+          APPLICATION_SHA: ${{ inputs.application_sha }}
+          SEED_CACHE_KEY: ${{ inputs.seed_cache_key }}
+          CACHE_HIT: ${{ steps.build_cache.outputs.cache-hit || 'false' }}
+          SEED_CACHE_KEY_CREATED: gradle-cache-${{ inputs.cohort }}-seed-${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          GRADLE_VERSION: '9.7.1'
+        run: node scripts/benchmark/gradle-cache-experiment-evidence.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gradle-cache-${{ inputs.cohort }}-${{ inputs.phase }}-${{ inputs.ordinal }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gradle-cache-experiment.json
+          if-no-files-found: warn
+          retention-days: 14
