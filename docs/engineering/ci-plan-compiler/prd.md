@@ -1,7 +1,7 @@
 # PRD: CI Plan Compiler · 변경 영향 기반 검증 계획
 
 > **패키지 경로**: `docs/engineering/ci-plan-compiler/` | **상태**: In Review | **HTML**: [prd.html](./prd.html)
-> **근거 상태**: Actions naming은 현재 diff에 반영된 내용, affected-test compiler는 제안 설계다. 상세 배경/측정 계약은 [기존 CI optimization PRD](../../planning/ci-affected-test-optimization/product-prd.md)를 참고한다.
+> **근거 상태**: Actions naming은 기존 반영 사항이다. affected-test compiler는 이번 구현에서 PR required 테스트 실행에 연결한다. 상세 배경/측정 계약은 [기존 CI optimization PRD](../../planning/ci-affected-test-optimization/product-prd.md)를 참고한다.
 
 ## 1. Executive Summary · 배경과 목표
 
@@ -11,14 +11,14 @@ Gradle 멀티모듈은 코드의 구조 경계이지, PR 변경을 필요한 테
 
 ### 해결 방향
 
-FEAT-01은 job/step 이름을 `English concept · 한국어 목적`으로 바꾸면서 stable IDs를 보존한다. FEAT-02~04는 변경 파일을 모듈 및 의존 그래프와 연결해 테스트 계획을 생성하고, 미분류·drift·불확실 입력에서는 전체 검증으로 전환하는 목표 설계다. FEAT-05는 실행 evidence와 required verdict를 연결한다.
+FEAT-01은 job/step 이름을 `English concept · 한국어 목적`으로 바꾸면서 stable IDs를 보존한다. FEAT-02~04는 변경 파일을 모듈 및 역방향 의존 그래프와 연결해 필요한 모듈 테스트를 생성하고, 미분류·공통 build/CI/schema 변경에서는 전체 검증으로 전환한다. compiler 결과가 PR의 필수 Backend Tests 실행 명령으로 연결된다.
 
 ### 영향 요약
 
 | 지표 | 현재 | 목표 | 상태 |
 |---|---|---|---|
 | job/step 목적형 표시 | 이번 workflow diff에서 변경 | 영어+한국어 명칭 | [확인됨] |
-| required affected tests | 현재 shadow only | 정확도 검증 뒤 제한 승격 | 현재 0개 required affected 경로 |
+| required affected tests | fixed full suite | catalog 기반 모듈 및 소비자 테스트 | 구현; PR CI에서 실행 증적 필요 |
 | runtime 개선률 | 이번 변경에서 측정 안 함 | 동일 환경 benchmark 이후 설정 | [미지정] |
 | false-negative | 승격용 비교 지표 미정 | 승격 전에 0건 요구 | 제안 기준 |
 
@@ -68,12 +68,13 @@ Change Set · 변경 파일
 - PR 화면에서 검증 목적을 영어와 한국어로 설명한다.
 - workflow/job/needs/output 및 required `verify` identity를 유지한다.
 - 장기적으로 deterministic module/task plan과 설명 가능한 fallback을 제공한다.
-- 검증 근거 전에는 affected plan을 required 실행으로 승격하지 않는다.
+- PR에서는 catalog와 build graph drift가 없는 경우 영향 모듈 테스트를 required로 실행한다.
+- `develop`·`master` push와 공통 build/CI/schema 변경은 전체 테스트를 실행한다.
 
 ### Non-Goals
 
 - 이번 naming diff에서 CI runtime을 줄이거나 성능 개선을 주장하지 않는다.
-- 즉시 module matrix 또는 affected-only required tests를 켜지 않는다.
+- PR 외부 시스템의 branch protection 설정은 변경하지 않는다.
 - branch protection, 외부 API, DB schema를 변경하지 않는다.
 - `verify`라는 job identity를 새 표시명으로 바꾸지 않는다.
 
@@ -102,27 +103,26 @@ Change Set · 변경 파일
 
 ### 경계
 
-실선: `CI` workflow, broad selector, fixed Gradle suite, Toolkit shadow module-plan job, `verify` verdict. 점선: deterministic affected task compiler, evidence completeness, 단계별 required rollout.
+실선: `CI` workflow, broad lane selector, catalog 기반 required Gradle test plan, full-suite fallback, `verify` verdict.
 
 ```mermaid
 flowchart LR
   A[Change Set] --> B[Current CI selector]
   B --> C[Fixed full Backend Tests]
-  B -. PR Java path .-> D[Shadow Module Plan]
-  D -. validation and promotion proposal .-> E[Test Plan Compiler]
+  B --> E[Test Plan Compiler]
   E --> F{Safe to narrow?}
-  F -- yes --> G[Affected Tests]
+  F -- yes --> G[Affected Module Tests]
   F -- no --> H[Full Verification]
   G --> I[Evidence]
   H --> I
   I --> J[Required Verdict: verify]
 ```
 
-현재 shadow plan은 required `verify`의 `needs`에 들어 있지 않으며 tests를 실행하지 않는다. 향후 plan 승격은 별도 변경과 승인 gate가 필요하다.
+PR Backend Tests는 catalog의 module path와 consumer→dependency edge를 읽어 역방향 소비 모듈을 포함한다. 직접 변경한 Spring API, shared build/CI/schema, 빈·미분류 입력은 전체 테스트로 fallback한다. `develop`·`master` push는 tracked file 전체가 변경 집합이므로 full suite다. Module test plan은 `verify`가 required로 판정한다.
 
 ## 7. Technical Contracts
 
-현재 계약 및 향후 JSON artifact 제안은 [contracts/api-and-data-contracts.md](./contracts/api-and-data-contracts.md)에 둔다. 외부 API/DB 계약은 없다. 계획 artifact는 exact base/head SHA, changed paths, modules, tasks, fallback reason 및 catalog version을 포함하는 제안이며 runtime schema는 아직 구현되지 않았다.
+현재 계약 및 plan JSON은 [contracts/api-and-data-contracts.md](./contracts/api-and-data-contracts.md)에 둔다. 외부 API/DB 계약은 없다. 런타임 plan은 mode, changed paths, modules, tasks, fallback reason을 포함한다. Exact SHA와 catalog digest는 아직 artifact에 포함되지 않는다.
 
 ## 8. Requirements, Acceptance & Failure Defense
 
@@ -130,9 +130,9 @@ flowchart LR
 |---|---|---|
 | REQ-01 | P0 | job/step 목적을 bilingual로 표시하고 내부 IDs를 유지 |
 | REQ-02 | P0 | `verify` 이름 및 결과 집계 계약 보존 |
-| REQ-03 | P1 | compiler plan이 SHA, module, task, 선택 이유를 기록 |
+| REQ-03 | P1 | compiler가 module, task, 선택 이유를 생성해 required 실행에 전달 |
 | REQ-04 | P0 | unknown, graph error, empty selection은 full verification으로 전환 |
-| REQ-05 | P1 | same-SHA full comparison과 제한된 evidence로 승격을 검토 |
+| REQ-05 | P1 | JUnit evidence는 실행된 task 결과를 기록하며 성능 개선 수치는 별도 측정 전 주장하지 않음 |
 
 FAIL-01 mapping 누락, FAIL-02 dependency edge 누락, FAIL-03 required identity 변경, FAIL-04 rename/deletion 미처리, FAIL-05 측정 경계 없는 성능 주장, FAIL-06 skip/cancel을 성공으로 오인하는 문제는 [quality/task-success-and-test-plan.md](./quality/task-success-and-test-plan.md)의 방어 계약을 따른다.
 
@@ -140,13 +140,12 @@ FAIL-01 mapping 누락, FAIL-02 dependency edge 누락, FAIL-03 required identit
 
 ## 9. Implementation Waves, Rollout & Rollback
 
-- WAVE-1: bilingual names, stable identity, selector/verdict naming, 관련 contract fixture와 이 패키지 문서. 현재 branch diff 범위.
-- WAVE-2: deterministic shadow plan schema와 catalog coverage.
-- WAVE-3: dependency propagation 및 drift/fallback rules.
-- WAVE-4: shadow/full same-SHA evidence와 false-negative 검토.
-- WAVE-5: 승인된 변경 유형에 한해 limited affected required rollout.
+- WAVE-1: bilingual names와 stable identity (PR #920).
+- WAVE-2: deterministic affected plan, 역방향 의존성, fail-closed fallback 및 required test execution (현재 PR).
+- WAVE-3: exact SHA/catalog digest 증거, shadow/full 비교 및 selection mismatch 관측.
+- WAVE-4: measured CI duration, cache와 Spring/PostgreSQL 병목 지표 개선.
 
-WAVE-2~5는 제안이다. rollout 초기에는 shadow-only로 둔다. 계획 오류, drift 또는 불일치가 있으면 전체 suite로 되돌린다. 즉시 rollback은 affected selector를 비활성화하고 고정 전체 Gradle task set으로 복귀하는 것이다. 상세 dependency와 독립 검증은 [delivery/implementation-waves.md](./delivery/implementation-waves.md)에 둔다.
+WAVE-3~4는 후속 계측 범위다. 계획 오류, 공통 경로 또는 미분류 변경은 전체 suite로 전환한다. 즉시 rollback은 compiler의 non-full 선택을 full mode로 강제하는 것이다. 상세 dependency와 독립 검증은 [delivery/implementation-waves.md](./delivery/implementation-waves.md)에 둔다.
 
 ## 10. Decisions, Open Questions & Traceability
 
@@ -154,7 +153,7 @@ WAVE-2~5는 제안이다. rollout 초기에는 shadow-only로 둔다. 계획 오
 |---|---|---|
 | DEC-01 | 확인됨 | 영어 개념과 한국어 설명 병기 |
 | DEC-02 | 확인됨 | workflow/job IDs 및 `verify` 보존 |
-| DEC-03 | 제안 | shadow 검증 이후 제한 승격, 불확실하면 full |
+| DEC-03 | 구현 | catalog 기반 PR module selection, unknown/shared 변경은 full |
 | DEC-04 | 제안 | 한 Gradle invocation 유지, 목적형 step labels |
 
 열린 질문: OQ-01 어느 변경 유형이 module-local 테스트로 안전하게 좁혀지는가? OQ-02 승격 전 필요한 shadow 비교 표본/기간은? OQ-03 median/p95 목표와 runner/cache 측정 경계는? 모두 [미지정 Unassigned].

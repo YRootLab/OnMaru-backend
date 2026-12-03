@@ -19,7 +19,7 @@
 
 - 동일 commit, runner image, Java/Gradle, cache condition을 기록한 required check wall time의 median/p95와 표본 수.
 - 선택 task 수 / 전체 task 수, 선택 test 수 / 실행 test 수, full fallback 빈도와 사유.
-- shadow plan과 full regression 결과 불일치(false negative) 건수. 승격 전에는 목표를 0건으로 둔다.
+- affected plan의 실행 task와 이후 full regression 결과 불일치(false negative) 건수. 최초 구현만으로 0건이 증명되었다고 보지 않는다.
 - job별 queue/setup/Gradle/test/evidence 시간은 evidence가 제공하는 범위 내에서 분리.
 
 정량 목표, 기간, 표본 수와 acceptable p95는 [미지정 Unassigned]이며 baseline 수집 후 승인해야 한다.

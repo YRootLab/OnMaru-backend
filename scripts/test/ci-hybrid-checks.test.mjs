@@ -77,20 +77,19 @@ test('CI displays bilingual check names and preserves required check identity', 
   }
   assert.match(workflow, /^  plan:\n    name: Change Analysis · 변경 파일별 검증 작업 선택$/m);
   assert.match(workflow, /^  hygiene:\n    name: Repository Checks · 저장소 규칙 검사$/m);
-  assert.match(workflow, /^  java:\n    name: Backend Tests · 백엔드 전체 회귀 테스트$/m);
+  assert.match(workflow, /^  java:\n    name: Backend Tests · 영향 모듈 테스트$/m);
   assert.match(workflow, /^  contract:\n    name: API & Data Contracts · API·데이터 계약 검증$/m);
   assert.match(workflow, /^  ai:\n    name: AI Quality Checks · AI 테스트 및 품질 평가$/m);
   assert.match(workflow, /^  verify:\n    # Keep the job's displayed\/check-run name as `verify`: branch protection and the baseline collector use it\.$/m);
-  assert.match(workflow, /^    name: Affected Test Plan \(Shadow\) · 영향 모듈 계획 확인 \(관찰 전용\)$/m);
-  assert.match(workflow, /- name: Module & Spring Tests · 모듈·Spring 테스트와 JAR 패키징/);
+  assert.doesNotMatch(workflow, /Affected Test Plan \(Shadow\)/);
+  assert.match(workflow, /- name: Test Plan Compilation · 영향 테스트 계획 생성/);
+  assert.match(workflow, /- name: Run selected Backend Tests · 선택된 백엔드 테스트 실행/);
   assert.match(workflow, /- name: Test Evidence · JUnit 실행 증거 생성/);
   assert.match(workflow, /- name: Required Verdict · 필수 검사 결과 판정/);
   assert.match(workflow, /^    needs: plan$/m);
   assert.match(workflow, /^    needs: \[plan, hygiene, java, contract, ai\]$/m);
   assert.match(workflow, /node scripts\/ci\/select-ci-checks\.mjs/);
   assert.match(workflow, /node scripts\/ci\/verify-required-checks\.mjs/);
-  assert.match(workflow, /:adapters:tourism-api:test[\s\\]+:modules:insights:test[\s\\]+:modules:catalog:test/);
-  assert.match(workflow, /:modules:operations:test[\s\\]+:apps:spring-api:test/);
-  assert.match(workflow, /:apps:spring-api:test[\s\\]+:apps:spring-api:bootJar/);
+  assert.match(workflow, /compile-affected-plan\.mjs/);
   assert.match(workflow, /-Ponmaru\.ci\.performance\.enabled=true/);
 });

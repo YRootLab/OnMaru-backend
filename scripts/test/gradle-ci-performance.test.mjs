@@ -51,11 +51,13 @@ test('committed benchmark plans and shared Java CI actually apply the Gradle pro
   const committedConfig = performanceConfig(read('gradle.properties'));
   const workflow = spawnSync('ruby', ['-r', 'yaml', '-r', 'json', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', '.github/workflows/ci.yml'], { encoding: 'utf8' });
   assert.equal(workflow.status, 0, workflow.stderr);
-  const javaRun = JSON.parse(workflow.stdout).jobs.java.steps.find(step => step.run?.includes('./gradlew')).run;
+  const javaRun = JSON.parse(workflow.stdout).jobs.java.steps.find(step => step.run?.includes('mapfile -t tasks'))?.run;
+  assert.match(javaRun, /--init-script build-logic\/ci-performance\.gradle\.kts/);
+  assert.match(javaRun, /-Ponmaru\.ci\.performance\.enabled=true/);
   const cases = [
     { name: 'ci benchmark', argv: commandArguments(selectPlan(Buffer.from(read('.github/pipeline-benchmark-test-plan.json')), 'ci').commands[0], { max_workers: 2, build_cache: false }), workers: 2, cache: false },
     { name: 'test benchmark', argv: commandArguments(selectPlan(Buffer.from(read('.github/pipeline-benchmark-test-plan.json')), 'test').commands[0], { max_workers: 3, build_cache: true }), workers: 3, cache: true },
-    { name: 'shared Java CI', argv: javaRun.replace(/\\\n/g, ' ').trim().split(/\s+/), ...committedConfig },
+    { name: 'shared Java CI', argv: ['./gradlew', '--init-script', 'build-logic/ci-performance.gradle.kts', '--no-daemon', '-Ponmaru.ci.performance.enabled=true'], ...committedConfig },
   ];
   const failures = [];
   for (const entry of cases) {
