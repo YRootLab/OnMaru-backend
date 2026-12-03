@@ -14,7 +14,8 @@ export function selectCiChecks(changedFiles) {
 
   return {
     hygiene: true,
-    java: files.some((file) => /^(apps|adapters|modules)\//.test(file)),
+    java: files.some((file) => /^(apps|adapters|modules)\//.test(file)
+      || file === 'docs/contracts/openapi/journey.openapi.yaml'),
     contract: true,
     ai: files.some((file) => file.startsWith('ai/')),
   };

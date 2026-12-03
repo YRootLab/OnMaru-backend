@@ -5,6 +5,15 @@ import test from 'node:test';
 
 import { selectCiChecks } from '../ci/select-ci-checks.mjs';
 
+test('runs the runtime contract guard when only the canonical Journey OpenAPI changes', () => {
+  assert.deepEqual(selectCiChecks(['docs/contracts/openapi/journey.openapi.yaml']), {
+    hygiene: true,
+    java: true,
+    contract: true,
+    ai: false,
+  });
+});
+
 test('selects every check group for workflow and Gradle convention changes', () => {
   assert.deepEqual(selectCiChecks(['.github/workflows/ci.yml']), {
     hygiene: true,

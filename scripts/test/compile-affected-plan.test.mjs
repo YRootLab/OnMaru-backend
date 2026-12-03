@@ -5,6 +5,11 @@ import { compileAffectedPlan } from '../ci/compile-affected-plan.mjs';
 
 const catalog = JSON.parse(await readFile('.github/benchmark-modules.yml', 'utf8'));
 
+test('includes Spring runtime tests when only the canonical Journey OpenAPI changes', () => {
+  const result = compileAffectedPlan(['docs/contracts/openapi/journey.openapi.yaml'], catalog);
+  assert.ok(result.gradle_tasks.includes(':apps:spring-api:test'));
+});
+
 test('selects changed module and reverse dependency consumers', () => {
   const result = compileAffectedPlan(['modules/catalog/src/main/java/Catalog.java'], catalog);
   assert.equal(result.mode, 'affected');
