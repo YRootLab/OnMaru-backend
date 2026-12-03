@@ -83,6 +83,35 @@ class ExplorationSnapshotHydratorTests {
 
     @Test
     @SuppressWarnings("unchecked")
+    void storedBoardsAndTranscriptRefsKeepOneThroughFivePlacesAndCapAtFive() {
+        var refs = java.util.stream.IntStream.rangeClosed(1, 6).mapToObj(i -> "p-906-" + i).toList();
+        refs.forEach(id -> placeDetailStore.add(publicPlace(id, id, "HANOK_VILLAGE")));
+        for (int count = 1; count <= 6; count++) {
+            var storedRefs = refs.subList(0, count);
+            var persisted = new PersistedExplorationBoard("LLM", null, "PROPOSAL", storedRefs, Map.of(), "요약");
+            var board = (Map<String, Object>) hydrator.hydrate(completedSnapshot(ExplorationRunOutcome.PROPOSAL, persisted)).board();
+            var expected = storedRefs.subList(0, Math.min(count, 5));
+            for (var hydrated : List.of(board, hydrator.boardForTurnRefs(storedRefs, Map.of()))) {
+                var candidates = (List<Map<String, Object>>) hydrated.get("candidates");
+                assertThat(candidates).extracting(item -> (String) ((Map<?, ?>) item.get("placeRef")).get("id"))
+                        .containsExactlyElementsOf(expected);
+            }
+        }
+    }
+
+    @Test
+    void allUnavailableProposalKeepsOutcomeAndNullBoardWithoutEmptySuccessfulBoard() {
+        placeDetailStore.add(PlaceProjection.hidden("p-hidden-only"));
+        var persisted = new PersistedExplorationBoard("LLM", null, "PROPOSAL", List.of("p-hidden-only"), Map.of(), "요약");
+        var snapshot = completedSnapshot(ExplorationRunOutcome.PROPOSAL, persisted);
+        var response = ExplorationResponse.from(snapshot, hydrator.hydrate(snapshot));
+        assertThat(response.board()).isNull();
+        assertThat(response.latestRun().outcome()).isEqualTo("PROPOSAL");
+        assertThat(hydrator.hydrate(snapshot).unavailableRefs()).containsExactly(Map.of("type", "PLACE", "id", "p-hidden-only"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void hydratesMultiPlaceLlmProposalBoardWithReasonsSummaryAndUnavailableRefs() {
         placeDetailStore.add(publicPlace("p-jeonju-1", "전주 한옥마을", "HANOK_VILLAGE"));
         placeDetailStore.add(publicPlace("p-jeonju-2", "경기전", "CULTURAL_HERITAGE"));

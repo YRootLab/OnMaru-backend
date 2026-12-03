@@ -41,7 +41,12 @@ class ExplorationGroundingWebTests {
                 .andExpect(jsonPath("$.items[0].response.grounding.unverifiedConditionsStatus").value("NOT_REPORTED"))
                 .andExpect(jsonPath("$.items[0].response.grounding.unverifiedConditions").isEmpty());
         places.add(PlaceProjection.hidden("p-895"));
-        mvc.perform(get("/api/v1/explorations/"+id+"/turns")).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].response.grounding.places").isEmpty());
+        mvc.perform(get("/api/v1/explorations/"+id+"/turns")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].response.outcome").value("PROPOSAL"))
+                .andExpect(jsonPath("$.items[0].response.summary").value("기존 요약"))
+                .andExpect(jsonPath("$.items[0].response.board").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.items[0].response.proposal").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.items[0].response.grounding.places").isEmpty());
         places.add(publicPlace());
         var legacySource=new GroundingDetails.ReportedSource("e1","p-895","src-1","rev-1",null);
         var legacyClaim=new GroundingDetails.Claim("c1","POSITIVE","기존 이유",null,List.of(legacySource));

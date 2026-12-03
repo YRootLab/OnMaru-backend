@@ -27,6 +27,26 @@ class ValidatingExecutionResultMapperTests {
     private final CandidatePayload candidates = new CandidatePayload("rev-1", List.of(
             new JourneyCandidate("place-1"), new JourneyCandidate("place-2"), new JourneyCandidate("place-3")));
 
+    @Test
+    void successfulProposalsKeepOneThroughFivePlacesAndRejectSix() {
+        for (int count = 1; count <= 6; count++) {
+            var ids = java.util.stream.IntStream.rangeClosed(1, count).mapToObj(i -> "place-" + i).toList();
+            var places = java.util.stream.IntStream.rangeClosed(1, count)
+                    .mapToObj(i -> place("place-" + i, "c" + i, "e" + i)).toList();
+            var evidence = java.util.stream.IntStream.rangeClosed(1, count)
+                    .mapToObj(i -> ev("e" + i, "ch" + i, "place-" + i)).toList();
+            var payload = new CandidatePayload("rev-1", ids.stream().map(JourneyCandidate::new).toList());
+            var result = result(proposal(ids, "GENERATED", places), evidence(ids, evidence));
+            if (count <= 5) {
+                assertThat(mapper.map(binding(filters(null, List.of())), result, payload).orderedRefs())
+                        .containsExactlyElementsOf(ids);
+            } else {
+                assertThatThrownBy(() -> mapper.map(binding(filters(null, List.of())), result, payload))
+                        .isInstanceOf(AiProposalException.class);
+            }
+        }
+    }
+
     @Test void preservesExplicitTiersAndNullableLegacyWithoutCertifyingConditions() {
         for(var tier:List.of("A","B","C")) {
             var p=tierPlace("FACT",tier,List.of("e1"));var e=tierEvidence("e1","ch1",tier);
