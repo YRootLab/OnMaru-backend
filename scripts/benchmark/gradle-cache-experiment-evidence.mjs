@@ -19,7 +19,7 @@ export function buildSample(env, log, exitCode, startedAt, completedAt) {
     /^[a-zA-Z0-9._-]{1,64}$/.test(env.COHORT || '') &&
     ['seed', 'cold', 'warm'].includes(env.PHASE) && /^[0-3]$/.test(env.ORDINAL || '');
   const restoreValid = env.PHASE === 'warm' ? env.CACHE_HIT === 'true' : env.CACHE_HIT !== 'true';
-  const workloadValid = testTasks.some(({ task }) => task === ':modules:audio:test');
+  const workloadValid = testTasks.some(({ task }) => task === ':modules:catalog:test');
   const taskCacheValid = env.PHASE === 'seed' || env.PHASE === 'cold'
     ? testTasks.every(({ outcome }) => outcome !== 'FROM-CACHE')
     : testTasks.some(({ outcome }) => outcome === 'FROM-CACHE');
@@ -35,7 +35,7 @@ export function buildSample(env, log, exitCode, startedAt, completedAt) {
       cache_restore_hit: env.CACHE_HIT === 'true',
     },
     environment: { runner_os: env.RUNNER_OS || 'unknown', java_version: env.JAVA_VERSION || 'unknown', gradle_version: env.GRADLE_VERSION || 'unknown' },
-    workload: { task: ':modules:audio:test', task_outcomes: testTasks },
+    workload: { task: ':modules:catalog:test', task_outcomes: testTasks },
     gradle_exit_code: Number(exitCode),
     duration_seconds: Math.max(0, (Date.parse(completedAt) - Date.parse(startedAt)) / 1000),
     validity: { identity: identityValid, expected_cache_hit: expectedCacheHit, restore: restoreValid, workload: workloadValid, task_cache: taskCacheValid },
@@ -59,7 +59,7 @@ async function main() {
   const output = join(temp, 'gradle-cache-experiment.json');
   await mkdir(temp, { recursive: true });
   await writeFile(output, `${JSON.stringify(sample, null, 2)}\n`);
-  if (env.GITHUB_STEP_SUMMARY) await writeFile(env.GITHUB_STEP_SUMMARY, `## Gradle Build Cache sample\n\n- status: \`${sample.status}\`\n- phase: \`${sample.experiment.phase}\`\n- duration: ${sample.duration_seconds.toFixed(1)} s\n- cache restore hit: \`${sample.experiment.cache_restore_hit}\`\n- audio test task: \`${sample.workload.task_outcomes.map(x => x.outcome).join(', ') || 'unavailable'}\`\n`, { flag: 'a' });
+  if (env.GITHUB_STEP_SUMMARY) await writeFile(env.GITHUB_STEP_SUMMARY, `## Gradle Build Cache sample\n\n- status: \`${sample.status}\`\n- phase: \`${sample.experiment.phase}\`\n- duration: ${sample.duration_seconds.toFixed(1)} s\n- cache restore hit: \`${sample.experiment.cache_restore_hit}\`\n- catalog test task: \`${sample.workload.task_outcomes.map(x => x.outcome).join(', ') || 'unavailable'}\`\n`, { flag: 'a' });
   if (sample.status !== 'success') process.exitCode = 1;
 }
 

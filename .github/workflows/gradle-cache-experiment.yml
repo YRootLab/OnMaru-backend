@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  audio-test:
+  catalog-test:
     if: github.repository == 'YRootLab/OnMaru-backend' && github.ref == 'refs/heads/feature/867-controlled-build-cache-cohort' && github.sha == inputs.application_sha && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -80,8 +80,8 @@ jobs:
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ inputs.seed_cache_key }}
-      - name: Run fixed audio leaf test workload
-        id: audio_test
+      - name: Run fixed catalog leaf test workload
+        id: catalog_test
         env:
           PHASE: ${{ inputs.phase }}
           SEED_CACHE_KEY: ${{ inputs.seed_cache_key }}
@@ -92,7 +92,7 @@ jobs:
             rm -rf "$HOME/.gradle/caches/build-cache-1"
           fi
           set +e
-          ./gradlew --init-script build-logic/ci-performance.gradle.kts :modules:audio:test --no-daemon \
+          ./gradlew --init-script build-logic/ci-performance.gradle.kts :modules:catalog:test --no-daemon \
             -Ponmaru.ci.performance.enabled=true \
             -Ponmaru.ci.performance.build-cache="$([[ "$PHASE" == seed || "$PHASE" == warm ]] && echo true || echo false)" \
             2>&1 | tee "$RUNNER_TEMP/gradle.log"
@@ -105,7 +105,7 @@ jobs:
           fi
           exit "$gradle_status"
       - name: Save seed cache
-        if: ${{ always() && inputs.phase == 'seed' && steps.audio_test.outcome == 'success' }}
+        if: ${{ always() && inputs.phase == 'seed' && steps.catalog_test.outcome == 'success' }}
         uses: actions/cache/save@v4
         with:
           path: ~/.gradle/caches/build-cache-1
