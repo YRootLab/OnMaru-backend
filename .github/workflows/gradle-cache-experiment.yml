@@ -88,6 +88,9 @@ jobs:
         run: |
           set -euo pipefail
           date -u +%Y-%m-%dT%H:%M:%S.%NZ > "$RUNNER_TEMP/gradle-started-at"
+          if [ "$PHASE" = cold ]; then
+            rm -rf "$HOME/.gradle/caches/build-cache-1"
+          fi
           set +e
           ./gradlew --init-script build-logic/ci-performance.gradle.kts :modules:audio:test --no-daemon \
             -Ponmaru.ci.performance.enabled=true \
