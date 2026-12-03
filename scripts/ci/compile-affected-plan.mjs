@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 const ALWAYS_FULL = [
   '.github/', 'build-logic/', 'gradle/', 'scripts/ci/', 'scripts/test/',
   'docs/database/',
+  'docs/contracts/openapi/journey.openapi.yaml',
   'settings.gradle.kts', 'build.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat',
   'gradle/libs.versions.toml',
 ];

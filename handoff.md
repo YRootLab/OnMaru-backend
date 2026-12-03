@@ -1,4 +1,11 @@
 # handoff.md
+
+## 2026-12-03 Journey runtime OpenAPI 계약 가드 (#886)
+
+- 브랜치: `feature/886-openapi-contract-guard`, 기준 `origin/develop` `3589a5c1`.
+- 실제 MVC 문서의 `CreateRequest` 충돌 재현 후 요청 스키마 이름을 고유하게 지정했다. 정본 Journey YAML을 기존 Swagger YAML mapper로 읽는 요청·202 응답 필드 가드와 정본 단독 변경 시 Java 테스트 실행 규칙을 추가했다.
+- 다음 단계/열린 위험: draft PR 검토 및 CI 확인 후 저장소 release 절차로 배포하고, 접근 가능한 API에서 최신 schema·실제 회원 POST 202·snapshot/SSE 복구·FE 렌더링을 검증해야 한다. 코드 수준 부분 완료이므로 `Refs #886`을 사용하며 Issue는 OPEN으로 유지한다.
+- 배포·staging/secret 접근·DNS 변경은 수행하지 않았다. 이 세션의 검증 결과는 PR과 #886 comment에 기록한다.
 ## 2026-11-20 CI 최적화 설계 재검증 (#867)
 
 - 브랜치: `feature/867-affected-ci-optimization`. origin/develop `b048c275`를 merge한 `7000fd76` 이후 설계 보강 중.

@@ -544,6 +544,7 @@ public final class ExplorationController {
         Set<String> unknownFields();
     }
 
+    @Schema(name = "CreateExplorationRequest")
     static final class CreateRequest implements StrictRequest {
         private final String query;
         private final String locale;
