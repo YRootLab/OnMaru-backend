@@ -4,13 +4,13 @@
 |---|---|
 | 구분 | Engineering Initiative |
 | 패키지 경로 | `docs/engineering/ci-plan-compiler/` |
-| 문서 상태 | In Review · 표시명 변경은 구현 diff, 영향 테스트 compiler는 설계/후속 작업 |
+| 문서 상태 | In Review · 표시명과 affected module test 실행 경로 구현, 계층별 성능 계측은 후속 |
 | 관련 Issue / PR | Issue [#867](https://github.com/YRootLab/OnMaru-backend/issues/867); PR [#920](https://github.com/YRootLab/OnMaru-backend/pull/920) |
 | 갱신일 | 2026-12-02 |
 
 ## 핵심 요약
 
-Git diff를 모듈·의존 그래프·테스트 계약으로 컴파일해 필요한 검증을 고르고, 불확실하면 전체 검증으로 안전하게 돌아가는 CI 구조를 설계한다. 이번 변경은 Actions의 job/step 표시명을 영어 개념과 한국어 설명으로 개선했다. 영향 모듈 계획은 현재 shadow이며 필수 테스트 실행 경로에 연결되지 않았다.
+Git diff를 모듈·역방향 의존 그래프·테스트 catalog로 컴파일해 PR에서 필요한 모듈 테스트를 실행한다. 공통 build/CI/schema, Spring API 직접 변경, 미분류·빈 변경은 전체 테스트로 fallback한다. 성능 개선률은 아직 실측하지 않았다.
 
 ## 진입 문서
 

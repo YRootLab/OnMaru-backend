@@ -22,5 +22,5 @@
 |---|---|---|---|---|
 | DEC-01 | 화면 이름 | `Backend Tests · 백엔드 전체 회귀 테스트`처럼 영어+한국어 사용 | `Java lane`은 업무 의미 불명확 | [확인됨] workflow diff에 반영 |
 | DEC-02 | Stable identity | `CI`, 내부 job IDs/needs/output keys와 `verify` 이름 유지 | 표시명 변경으로 required check/collector 식별 깨지는 위험 | [확인됨] |
-| DEC-03 | 영향 테스트 rollout | shadow 비교 후 검증된 변경 유형부터 승격, 불확실하면 full suite | 즉시 required affected plan 전환은 false negative 위험 | [제안 Proposed] |
+| DEC-03 | 영향 테스트 실행 | 검증된 catalog edge로 PR module test 선택, 공통/불명확 경로는 full suite | 안전망 없는 module selection은 false negative 위험 | [구현 Implemented] |
 | DEC-04 | job 분할 | 한 Gradle invocation 유지, 필요 시 명확한 step 이름 | 별도 runner는 setup/checkout/config 비용을 반복할 수 있음 | [제안 Proposed] |

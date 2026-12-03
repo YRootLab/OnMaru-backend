@@ -6,7 +6,7 @@
 - REQ-02 `verify` required check 이름과 aggregator 동작은 유지한다.
 - REQ-03 단계 plan은 변경 경로부터 결과까지 선택 이유·입출력을 보존한다.
 - REQ-04 selector/catalog/graph가 불완전하면 전체 검증을 고른다.
-- REQ-05 affected 계획은 full regression과 shadow 비교 및 false-negative 측정 전 required가 되지 않는다.
+- REQ-05 affected 실행을 계층별 성능 개선으로 보고하지 않는다. 동일 경계의 반복 측정 전 개선률은 미확정으로 둔다.
 - REQ-06 성능 주장은 동일 SHA/환경 및 표본이 있는 측정만 허용한다.
 
 ## Acceptance Criteria
@@ -17,14 +17,14 @@
 | REQ-02 | protected `verify` | 결과 집계 | 기존 check context를 유지하고 실패/skip을 판정 |
 | REQ-03 | 변경 파일 목록과 module catalog | plan compiler 수행 | 선택 모듈·task·이유 및 SHA가 artifact에 기록 |
 | REQ-04 | unknown path, graph error, empty selection, shared change | planning | affected-only 실행 금지, full suite 선택 |
-| REQ-05 | shadow plan과 full test 증거 | promotion review | 불일치가 해결되고 승인 전까지 shadow 유지 |
+| REQ-05 | JUnit 및 CI duration evidence | 동일 조건 비교 | 표본이 모이기 전에는 runtime 개선률을 주장하지 않음 |
 | REQ-06 | benchmark 비교 | 성과 보고 | n, 환경, metric boundary, median/p95 명시 |
 
 ## FAIL
 
 | ID | 위험 | 방어 |
 |---|---|---|
-| FAIL-01 | 모듈 mapping 누락으로 테스트 빠짐 | unknown→full fallback; shadow mismatch 검사 |
+| FAIL-01 | 모듈 mapping 누락으로 테스트 빠짐 | unknown→full fallback; catalog/build graph drift 검사 |
 | FAIL-02 | dependency edge 역방향 전파 누락 | graph/catalog drift 검증과 fixture |
 | FAIL-03 | verify identity 변경으로 보호 규칙 깨짐 | 이름 고정, workflow contract assertion |
 | FAIL-04 | rename/deletion 경로 미처리 | base/head diff fixture, unresolved path→full |

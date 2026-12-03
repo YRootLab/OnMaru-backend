@@ -68,41 +68,63 @@ jobs:
           node scripts/validate-odii-fixtures.mjs
 
   java:
-    name: Backend Tests · 백엔드 전체 회귀 테스트
+    name: Backend Tests · 영향 모듈 테스트
     needs: plan
     if: ${{ needs.plan.outputs.java == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      plan_mode: ${{ steps.test_plan.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: temurin
           cache: gradle
-      - name: Module & Spring Tests · 모듈·Spring 테스트와 JAR 패키징
+      - name: Test Plan Compilation · 영향 테스트 계획 생성
+        id: test_plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          CHANGED_FILES="$RUNNER_TEMP/changed-files.txt"
+          if [ "$EVENT_NAME" = pull_request ]; then
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$CHANGED_FILES"
+          else
+            git ls-files > "$CHANGED_FILES"
+          fi
+          node scripts/ci/compile-affected-plan.mjs --changed-files "$RUNNER_TEMP/changed-files.txt" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/test-plan.json"
+          python3 - "$RUNNER_TEMP/test-plan.json" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          plan = json.load(open(sys.argv[1]))
+          with open(sys.argv[2], 'a') as output:
+              output.write(f"mode={plan['mode']}\n")
+          with open(sys.argv[3], 'a') as summary:
+              summary.write('## Test Plan Compilation · 영향 테스트 계획 생성\n')
+              summary.write(f"- mode: `{plan['mode']}`\n")
+              summary.write(f"- reason: `{plan['reason']}`\n")
+              summary.write('- modules: ' + (', '.join(f"`{x}`" for x in plan['selected_modules']) or '`none`') + '\n')
+          PY
+      - name: Run selected Backend Tests · 선택된 백엔드 테스트 실행
+        run: |
+          python3 - "$RUNNER_TEMP/test-plan.json" > "$RUNNER_TEMP/gradle-tasks.txt" <<'PY'
+          import json, sys
+          print('\n'.join(json.load(open(sys.argv[1]))['gradle_tasks']))
+          PY
+          mapfile -t tasks < "$RUNNER_TEMP/gradle-tasks.txt"
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
-            :adapters:tourism-api:test \
-            :modules:insights:test \
-            :modules:catalog:test \
-            :modules:kcontents:test \
-            :modules:audio:test \
-            :modules:community:test \
-            :modules:identity:test \
-            :modules:journey:test \
-            :adapters:persistence-jdbc:test \
-            :modules:shared-web:test \
-            :modules:stamp:test \
-            :modules:map-collab:test \
-            :modules:operations:test \
-            :apps:spring-api:test \
-            :apps:spring-api:bootJar \
+            "${tasks[@]}" \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
+          if [ "$(python3 -c "import json; print(str(json.load(open('$RUNNER_TEMP/test-plan.json'))['mode'] == 'full-suite').lower())")" = true ]; then
+            ./gradlew :apps:spring-api:bootJar --no-daemon
+          fi
       - name: Test Evidence · JUnit 실행 증거 생성
         if: ${{ always() }}
         env:
@@ -166,59 +188,6 @@ jobs:
           uv run --project ai python scripts/run-ai-evals --input ai/evals/journey-held-out-v1.json --output "${RUNNER_TEMP}/ai-eval-report.json" --schema-output "${RUNNER_TEMP}/ai-eval-report.schema.json"
           cmp ai/evals/report.schema.json "${RUNNER_TEMP}/ai-eval-report.schema.json"
           cd ai && uv run ruff check && uv run mypy
-
-  affected-plan-shadow:
-    # Non-required shadow: computes the toolkit affected plan for PR Java changes.
-    # It never runs tests and is intentionally absent from verify's needs.
-    name: Affected Test Plan (Shadow) · 영향 모듈 계획 확인 (관찰 전용)
-    needs: plan
-    if: ${{ github.event_name == 'pull_request' && needs.plan.outputs.java == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: YRootLab/OnMaru-backend-ci-toolkit
-          ref: 27dae3a94c80c3805157cd69b71ac2185d3f9977
-          path: _toolkit
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Module Mapping & Dependency Analysis · 영향 모듈 계획 생성
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          python3 -m pip install -q pyyaml
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
-          args=()
-          while IFS= read -r file; do [ -n "$file" ] && args+=(--changed-path "$file"); done < "$RUNNER_TEMP/changed.txt"
-          mkdir -p affected-plan
-          PYTHONPATH=_toolkit/src python3 -c "import sys; from pipeline_toolkit.cli import main; sys.exit(main(sys.argv[1:]))" \
-            module-plan --catalog .github/benchmark-modules.yml "${args[@]}" > affected-plan/plan.json
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          plan = json.load(open("affected-plan/plan.json"))
-          print("## Affected Test Plan (Shadow) · 영향 모듈 계획 (필수 검사 아님)")
-          print(f"- reason: `{plan['reason']}`")
-          print(f"- full_suite: `{plan['full_suite']}`")
-          print("- selected modules:")
-          for module in plan["modules"]:
-              print(f"  - `{module['id']}`")
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: affected-plan-shadow-${{ github.run_id }}
-          path: affected-plan/
-          retention-days: 14
 
   verify:
     # Keep the job's displayed/check-run name as `verify`: branch protection and the baseline collector use it.
