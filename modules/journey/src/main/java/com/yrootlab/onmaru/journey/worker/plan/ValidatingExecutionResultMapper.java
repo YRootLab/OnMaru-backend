@@ -180,14 +180,19 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
 
         var conditionStatus = conditionStatus(proposal.get("unverifiedConditionsStatus"));
         var conditions = conditionList(proposal.get("unverifiedConditions"));
-        Map<String,List<String>> needState = needState(plan);
+        boolean updatesContext = !placeIds.isEmpty() && "GENERATED".equals(generation)
+                && !"DEGRADED".equals(retrievalStatus) && plan.clarification() == null
+                && plan.failureCode() == null && result.failureCode() == null;
+        Map<String,List<String>> needState = updatesContext ? needState(plan) : Map.of();
         return new JourneyWorkerPlan(
                 placeIds,
                 placeIds.isEmpty() ? "NO_RESULTS" : "PROPOSAL",
                 placeReasons,
                 summaryText,
                 null,
-                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding,conditionStatus,conditions)).withNeedState(needState);
+                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding,conditionStatus,conditions)).withNeedState(needState)
+                .withContextTransition(updatesContext ? (plan.contextTransition() == null
+                        ? AiJourneyContracts.ContextTransition.CONTINUE : plan.contextTransition()) : null);
     }
 
     private static Map<String,List<String>> needState(PlanProposal plan) {

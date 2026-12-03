@@ -31,6 +31,10 @@ public final class DefaultPlanAuthorityGate implements PlanAuthorityGate {
             require("questions-1".equals(current.questionDictionaryVersion()) && current.sourceRevocationSequence() >= 0);
             require(plan.limits().equals(request.limits()) && plan.limits().equals(new Limits(20,20,30,12,5)));
             require(codec.planHash(plan).equals(plan.planHash()));
+            if (plan.contextTransition() != null) {
+                require(plan.route() != Route.CLARIFY_OR_SCOPE && plan.failureCode() == null);
+                require(plan.stepSummary() == null || !"ASK".equals(plan.stepSummary().get("decision")));
+            }
             validateSteps(request, plan);
             require(plan.reasonCodes().size() >= 1 && plan.reasonCodes().size() <= 32 && REASONS.containsAll(plan.reasonCodes()));
             unique(plan.reasonCodes()); unique(plan.requestedCanonicalFields());
