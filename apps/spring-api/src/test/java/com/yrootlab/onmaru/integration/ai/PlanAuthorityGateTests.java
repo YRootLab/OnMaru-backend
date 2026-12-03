@@ -69,6 +69,13 @@ class PlanAuthorityGateTests {
                     .isInstanceOf(AiProposalException.class);
             var binding = gate.approve(request, rehashed(candidate), request.versions());
             assertThat(mapper.readTree(codec.write(binding.plan())).path("contextTransition").asText()).isEqualTo(signal);
+            var ask = candidate.deepCopy();
+            ask.set("stepSummary", mapper.createObjectNode().put("decision", "ASK"));
+            assertThatThrownBy(() -> gate.approve(request, rehashed(ask), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var malformedDiagnostic = candidate.deepCopy().put("failureCode", 123);
+            assertThatThrownBy(() -> codec.readPlan(mapper.writeValueAsBytes(malformedDiagnostic)))
+                    .isInstanceOf(AiProposalException.class);
         }
         for (var unsupported : List.of(mapper.getNodeFactory().textNode("reset"), mapper.getNodeFactory().numberNode(0),
                 mapper.getNodeFactory().booleanNode(true))) {
