@@ -25,7 +25,6 @@ jobs:
       java: ${{ steps.checks.outputs.java }}
       contract: ${{ steps.checks.outputs.contract }}
       ai: ${{ steps.checks.outputs.ai }}
-      changed_files: ${{ steps.checks.outputs.changed_files }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +44,6 @@ jobs:
             git ls-files > "$CHANGED_FILES"
           fi
           node scripts/ci/select-ci-checks.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
-          echo "changed_files=$CHANGED_FILES" >> "$GITHUB_OUTPUT"
 
   hygiene:
     name: Repository Checks · 저장소 규칙 검사
@@ -88,7 +86,17 @@ jobs:
           cache: gradle
       - name: Test Plan Compilation · 영향 테스트 계획 생성
         id: test_plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          CHANGED_FILES="$RUNNER_TEMP/changed-files.txt"
+          if [ "$EVENT_NAME" = pull_request ]; then
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$CHANGED_FILES"
+          else
+            git ls-files > "$CHANGED_FILES"
+          fi
           node scripts/ci/compile-affected-plan.mjs --changed-files "$RUNNER_TEMP/changed-files.txt" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/test-plan.json"
           echo "mode=$(node -p \"require('$RUNNER_TEMP/test-plan.json').mode\")" >> "$GITHUB_OUTPUT"
           python3 - "$RUNNER_TEMP/test-plan.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
