@@ -119,6 +119,42 @@ def validate_value(value: Any, schema: dict[str, Any], definitions: dict[str, An
         fail(f"{source}: {errors[0].message}")
 
 
+def validate_board_cardinality(definitions: dict[str, Any]) -> None:
+    fixture = json.loads((FIXTURE_DIR / "exploration-snapshot-normal.json").read_text())
+    template = fixture["response"]["body"]["board"]
+    for count in range(7):
+        board = copy.deepcopy(template)
+        board["candidates"] = [
+            {**copy.deepcopy(template["candidates"][0]), "placeRef": {"type": "PLACE", "id": f"place-{i}"}}
+            for i in range(count)
+        ]
+        refs = [item["placeRef"] for item in board["candidates"]]
+        proposal = {"id": "11111111-1111-4111-8111-111111111111", "baseVersion": 1,
+                    "expiresAt": "2026-12-03T00:00:00Z", "status": "PENDING", "keptRefs": [],
+                    "addedRefs": refs, "removedRefs": [], "orderedRefs": refs, "board": board, "unknowns": []}
+        # Check each array independently so the nested board cannot mask an orderedRefs regression.
+        for name, value in [("JourneyBoard", board), ("JourneyProposal", {**proposal, "board": template})]:
+            schema = {"$ref": f"#/components/schemas/{name}"}
+            if 1 <= count <= 5:
+                validate_value(value, schema, definitions, f"{name} {count} places")
+            else:
+                try:
+                    validate_value(value, schema, definitions, f"{name} {count} places")
+                except AssertionError:
+                    continue
+                fail(f"{name} unexpectedly accepted {count} places")
+        if 1 <= count <= 5:
+            for response in [
+                {"board": board, "proposal": None},
+                {"board": None, "proposal": proposal},
+            ]:
+                validate_value({"status": "COMPLETED", "outcome": "PROPOSAL", "summary": None,
+                                "clarification": None, "error": None, **response},
+                               {"$ref": "#/components/schemas/TurnResponse"}, definitions,
+                               f"PROPOSAL transcript {count} places")
+    assert definitions["ExplorationSnapshot"]["properties"]["pinnedRefs"]["maxItems"] == 3
+
+
 def validate_turn_grounding_invariants(definitions: dict[str, Any]) -> None:
     fixture = json.loads((FIXTURE_DIR / "exploration-snapshot-grounding-tier-a.json").read_text())
     board = fixture["response"]["body"]["board"]
@@ -336,6 +372,7 @@ def main() -> None:
     definitions = {name: rewrite_refs(schema) for name, schema in schemas.items()}
     validate_run_snapshot_invariants(definitions)
     validate_turn_grounding_invariants(definitions)
+    validate_board_cardinality(definitions)
     parameter_definitions = openapi.get("components", {}).get("parameters", {})
     for fixture_path, fixture in fixtures:
         request = fixture["request"]

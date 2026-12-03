@@ -129,7 +129,7 @@ type RunSnapshot = {
 확인 질문은 1..200 code points, choices 0..5개다. allowFreeText=true일 때 자유 답변을 허용한다. answer의 choiceId/text는 정확히 하나만 non-null이고 choiceId는 제공한 선택지여야 한다. 같은 exploration의 최신 완료 확인 질문에만 답할 수 있다. 오래된 ID는409 VERSION_CONFLICT다. 지역 미확정이면 검색 없이 COMPLETED+CLARIFICATION_REQUIRED를 반환한다. 후속 turn은 board=null이어도 새 run을 만든다.
 
 - COMPLETED만 outcome이 필수다. FAILED/CANCELLED는 outcome/clarification=null. QUEUED는 startedAt/stage=null. 모든 terminal은 retryAfterMs=0, FAILED만 error가 필수다. `degradedReason`은 `engine=BASELINE`이고 LLM을 요청했으나 quota/provider 결과를 쓰지 못했을 때만 non-null이며, FE는 이를 raw 장애 문구가 아닌 기본 탐색 결과 표시로 쓴다.
-- Snapshot은 기존 board/pinnedRefs/pendingProposal/recentHistory에 excludedRefs:PlaceRef[], latestRun:RunSnapshot|null, execution:{dataMode,engine,rankingVersion,datasetRevision}를 추가한다. 최초 board/pendingProposal/latestRun은 null이며 후보는 최대3개다.
+- Snapshot은 기존 board/pinnedRefs/pendingProposal/recentHistory에 excludedRefs:PlaceRef[], latestRun:RunSnapshot|null, execution:{dataMode,engine,rankingVersion,datasetRevision}를 추가한다. 최초 board/pendingProposal/latestRun은 null이며 성공한 공개 보드/제안 후보는 1~5개다. pinnedRefs는 별도로 최대 3개를 유지한다.
 - Proposal의 orderedRefs:PlaceRef[]는 최종 board의 완전한 순서다. 중복이 없고 kept+added의 집합과 같다. Spring은 해당 순서로 leg를 재계산하며 AI가 이동시간을 생성하지 않는다.
 - PIN/UNPIN/EXCLUDE/UNEXCLUDE/APPLY는 실제 상태가 바뀌면 stateVersion+1, no-op은 version 불변이다. EXCLUDE는 pin 상태면409 PINNED_REF이며 UNPIN이 먼저 필요하다. EXCLUDE는 board에서 제거·excluded 추가·leg 재계산을 원자적으로 수행한다. 모두 제외되면 board=null이지만 version은 계속 증가한다. UNEXCLUDE는 검색 허용만 복구하며 board에 자동 추가하지 않는다. excluded는 exploration 수명 동안 최대100개다.
 - command는 baseVersion을 반드시 검사한다. active run 중 action/save는409 ACTIVE_RUN이며 먼저cancel할 수 있다. pending proposal 중 pin/exclude 변경은 proposal을 INVALIDATED로 만든다. DISMISS는 version을 바꾸지 않고 pending만 제거한다. APPLY는 version/expiry/pin/exclude/공개 상태를 재검증하고 단일 transaction으로 교체한다.
@@ -222,4 +222,8 @@ TurnResponse와 JourneyBoard의 optional `grounding`은 기존 이유·응답 �
 
 `unverifiedConditionsStatus=NOT_REPORTED`와 `unverifiedConditions=[]`는 보고없음이며 모든 조건 충족/확인된 빈목록이 아니다. 현재REPORTED는 발행하지 않고 실제 목록 계약은 [AI#165](https://github.com/YRootLab/onmaru-ai-engine/issues/165)로 남긴다. #895는 부분 구현으로OPEN 유지 대상이다.
 
-기존 transcript serializer의 placeReasons를 optional map으로 문서화했다. PROPOSAL TurnResponse는 기존 board=null/proposal-object와 기존 hydration의 board-object/proposal=null을 각각 명시variant로 허용한다. 둘다object/둘다null의 무조건 허용은 추가하지 않는다. 공개카드 최대3과 runtime/AI 최대5의 선행 상한 드리프트는 [BE#906](https://github.com/YRootLab/OnMaru-backend/issues/906)에서 결정하며 이 PR에서 max를 늘리지 않는다. 운영 OpenAPI 동기화는 #886의 별도 범위이고 배포하지 않는다.
+기존 transcript serializer의 placeReasons를 optional map으로 문서화했다. PROPOSAL TurnResponse는 기존 board=null/proposal-object와 기존 hydration의 board-object/proposal=null을 각각 명시variant로 허용한다. 둘다object/둘다null의 무조건 허용은 추가하지 않는다.
+
+[BE#906](https://github.com/YRootLab/OnMaru-backend/issues/906)의 2026-12-03 사용자 승인으로 성공한 `JourneyBoard.candidates`와 `JourneyProposal.orderedRefs`는 1~5곳을 정본으로 한다. 0개와 6개 이상은 성공 보드/제안이 아니다. runtime mapper와 snapshot/transcript hydration의 기존 최대 5곳은 유지하며 기존 1~3곳 및 4~5곳 저장 데이터는 재작성·migration 없이 같은 순서로 재조회한다.
+
+모든 참조가 비공개/삭제된 PROPOSAL은 기존처럼 outcome/summary를 유지하고 snapshot board=null, transcript board=null/proposal=null로 직렬화하며 빈 성공 보드를 만들지 않는다. 이 all-unavailable transcript와 OpenAPI oneOf 사이의 기존 차이는 #886에서 별도로 다루며, 이번 변경에서 일반 PROPOSAL의 둘다null 허용이나 다른 상태 정책을 넓히지 않는다. `pinnedRefs`, 저장 여정 전용 `SavedJourneyBoard`/candidateCount, legs, 근거 상한은 이 결정의 변경 대상이 아니다. 운영 OpenAPI 동기화는 #886의 별도 범위이고 배포하지 않는다.
