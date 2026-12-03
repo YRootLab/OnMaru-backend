@@ -19,6 +19,73 @@ class PlanAuthorityGateTests {
     private final DefaultPlanAuthorityGate gate = new DefaultPlanAuthorityGate(codec);
 
     @Test
+    void consumesPairedAi170TransitionFixturesAt115fb1fd() throws Exception {
+        for (String name : List.of("accepted-plan-context-transition-continue", "accepted-plan-context-transition-reset",
+                "rejected-plan-context-transition-change-hash", "rejected-plan-context-transition-clarify",
+                "rejected-plan-context-transition-failed", "rejected-plan-context-transition-remove-hash",
+                "rejected-plan-context-transition-unknown")) {
+            com.fasterxml.jackson.databind.JsonNode fixture;
+            try (var stream = getClass().getResourceAsStream("/ai-plan-execute/" + name + ".json")) {
+                fixture = mapper.readTree(stream);
+            }
+            var request = codec.readSafeQuery(mapper.writeValueAsBytes(fixture.path("context").path("request")));
+            byte[] payload = mapper.writeValueAsBytes(fixture.path("payload"));
+            if (name.startsWith("accepted")) {
+                var approved = gate.approve(request, codec.readPlan(payload), request.versions());
+                assertThat(approved.plan().contextTransition().name()).isEqualTo(name.endsWith("reset") ? "RESET" : "CONTINUE");
+                assertThat(codec.planHash(approved.plan())).isEqualTo(approved.plan().planHash());
+                if (name.endsWith("continue")) {
+                    var alternative = new SafeQueryRequest(request.schemaVersion(), request.runId(), "그거 말고 다른 데 추천해줘",
+                            request.confirmedContext(), request.authorityBounds(), request.versions(), request.limits(), request.conversationContext());
+                    assertThat(gate.approve(alternative, approved.plan(), request.versions()).plan().contextTransition())
+                            .isEqualTo(ContextTransition.CONTINUE);
+                }
+            } else {
+                assertThatThrownBy(() -> gate.approve(request, codec.readPlan(payload), request.versions()))
+                        .as(name).isInstanceOf(AiProposalException.class);
+            }
+        }
+    }
+
+    @Test
+    void contextTransitionIsClosedHashBoundAndLegacyOmissionKeepsItsHash() throws Exception {
+        var fixture = fixture("hybrid");
+        var request = codec.readSafeQuery(mapper.writeValueAsBytes(fixture.path("context").get("request")));
+        var legacy = (ObjectNode) fixture.get("payload");
+        var old = codec.readPlan(mapper.writeValueAsBytes(legacy));
+        assertThat(codec.planHash(old)).isEqualTo(old.planHash());
+        var legacyNull = codec.readPlan(mapper.writeValueAsBytes(legacy.deepCopy().putNull("contextTransition")));
+        assertThat(codec.planHash(legacyNull)).isEqualTo(old.planHash());
+        assertThat(mapper.readTree(codec.write(legacyNull)).has("contextTransition")).isFalse();
+        for (String signal : List.of("CONTINUE", "RESET")) {
+            var candidate = legacy.deepCopy().put("contextTransition", signal);
+            var unsigned = codec.readPlan(mapper.writeValueAsBytes(candidate));
+            assertThat(codec.planHash(unsigned)).isNotEqualTo(old.planHash());
+            // Independent Python hashlib/json UTF-8 vectors over the pinned AI hybrid fixture.
+            assertThat(codec.planHash(unsigned)).isEqualTo("CONTINUE".equals(signal)
+                    ? "sha256:98024cfa2ce8df57ada5bdc59740c3026dbc9f0f3ae27789c9ff97029692cc5e"
+                    : "sha256:2f0ac15455e4284bb8919a0d8ad3ada49440d4f722f3d1875d930dc758779f40");
+            assertThatThrownBy(() -> gate.approve(request, unsigned, request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var binding = gate.approve(request, rehashed(candidate), request.versions());
+            assertThat(mapper.readTree(codec.write(binding.plan())).path("contextTransition").asText()).isEqualTo(signal);
+            var ask = candidate.deepCopy();
+            ask.set("stepSummary", mapper.createObjectNode().put("decision", "ASK"));
+            assertThatThrownBy(() -> gate.approve(request, rehashed(ask), request.versions()))
+                    .isInstanceOf(AiProposalException.class);
+            var malformedDiagnostic = candidate.deepCopy().put("failureCode", 123);
+            assertThatThrownBy(() -> codec.readPlan(mapper.writeValueAsBytes(malformedDiagnostic)))
+                    .isInstanceOf(AiProposalException.class);
+        }
+        for (var unsupported : List.of(mapper.getNodeFactory().textNode("reset"), mapper.getNodeFactory().numberNode(0),
+                mapper.getNodeFactory().booleanNode(true))) {
+            var candidate = legacy.deepCopy();
+            candidate.set("contextTransition", unsupported);
+            assertThatThrownBy(() -> codec.readPlan(mapper.writeValueAsBytes(candidate))).isInstanceOf(AiProposalException.class);
+        }
+    }
+
+    @Test
     void acceptsPinnedPythonFixturesAndComputesIdenticalUnicodePlanHash() throws Exception {
         for (String name : List.of("sql_only", "hybrid")) {
             var fixture = fixture(name);

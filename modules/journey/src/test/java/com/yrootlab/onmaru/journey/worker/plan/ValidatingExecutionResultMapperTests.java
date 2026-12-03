@@ -28,6 +28,37 @@ class ValidatingExecutionResultMapperTests {
             new JourneyCandidate("place-1"), new JourneyCandidate("place-2"), new JourneyCandidate("place-3")));
 
     @Test
+    void onlyValidatedNonDegradedAnswersCarryTransitionAndLegacyAlternativesContinue() {
+        var old = binding(filters(null, List.of())).plan();
+        for (var transition : java.util.Arrays.asList(null, ContextTransition.CONTINUE, ContextTransition.RESET)) {
+            var approved = new ApprovedPlanBinding(new PlanProposal(old.schemaVersion(), old.planVersion(), old.runId(), old.route(),
+                    old.retrievalMode(), old.reasonCodes(), old.questionFrame(), old.retrievalExpression(), old.requestedCanonicalFields(),
+                    old.proposedFilters(), old.semanticQuery(), old.versions(), old.limits(), old.clarification(), old.planHash(),
+                    null, null, null, transition));
+            var proposal = proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1")));
+            var evidence = evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")));
+            var mapped = mapper.map(approved, result(proposal, evidence), candidates);
+            assertThat(mapped.contextTransition()).isEqualTo(transition == null ? ContextTransition.CONTINUE : transition);
+            assertThat(mapped.withDiagnostics(null).contextTransition()).isEqualTo(mapped.contextTransition());
+            var degraded = new HashMap<>(proposal);
+            degraded.put("retrievalStatus", "DEGRADED");
+            var mappedDegraded = mapper.map(approved, result(degraded, evidence), candidates);
+            assertThat(mappedDegraded.contextTransition()).isNull();
+            assertThat(mappedDegraded.needState()).isEmpty();
+            var success = result(proposal, evidence);
+            var failed = new ExecutionResult(success.schemaVersion(), success.runId(), success.planHash(), success.versions(),
+                    success.proposal(), success.evidence(), success.resultReason(), null, "PROVIDER_ERROR");
+            assertThat(mapper.map(approved, failed, candidates).contextTransition()).isNull();
+            var empty = mapper.map(approved, result(proposal(List.of(), "NOT_RUN", List.of()), evidence(List.of(), List.of())), candidates);
+            assertThat(empty.contextTransition()).isNull();
+            assertThat(empty.needState()).isEmpty();
+            var invalid = new HashMap<>(proposal);
+            invalid.put("planHash", "sha256:" + "f".repeat(64));
+            assertThatThrownBy(() -> mapper.map(approved, result(invalid, evidence), candidates)).isInstanceOf(AiProposalException.class);
+        }
+    }
+
+    @Test
     void successfulProposalsKeepOneThroughFivePlacesAndRejectSix() {
         for (int count = 1; count <= 6; count++) {
             var ids = java.util.stream.IntStream.rangeClosed(1, count).mapToObj(i -> "place-" + i).toList();

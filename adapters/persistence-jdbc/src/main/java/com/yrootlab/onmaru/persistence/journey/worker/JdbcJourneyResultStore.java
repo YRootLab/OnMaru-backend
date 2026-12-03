@@ -75,11 +75,11 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
         try (var statement = connection.prepareStatement("""
                      UPDATE onmaru.discovery_explorations exploration
                      SET board = ?::jsonb,
-                         need_state = CASE WHEN ? THEN ?::jsonb ELSE exploration.need_state END,
+                         need_state = CASE WHEN ? THEN (CASE WHEN ? THEN '{}'::jsonb ELSE exploration.need_state END) || ?::jsonb ELSE exploration.need_state END,
                          shown_place_ids = CASE WHEN ? THEN (
                            SELECT to_jsonb(array_agg(value ORDER BY ord)) FROM (
                              SELECT value, min(ord) AS ord FROM jsonb_array_elements_text(
-                               COALESCE(exploration.shown_place_ids, '[]'::jsonb) || ?::jsonb) WITH ORDINALITY AS x(value, ord)
+                               (CASE WHEN ? THEN '[]'::jsonb ELSE COALESCE(exploration.shown_place_ids, '[]'::jsonb) END) || ?::jsonb) WITH ORDINALITY AS x(value, ord)
                              GROUP BY value ORDER BY min(ord) LIMIT 10
                            ) dedup
                          ) ELSE exploration.shown_place_ids END,
@@ -97,16 +97,18 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                        )
                      """)) {
             statement.setString(1, boardJson(command));
-            boolean validated = command.engine() == com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM
-                    && command.degradedReason() == null && !command.grounding().places().isEmpty();
+            boolean validated = command.updatesContext();
+            boolean reset = command.contextTransition() == com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ContextTransition.RESET;
             statement.setBoolean(2, validated);
-            statement.setString(3, needStateJson(command));
-            statement.setBoolean(4, validated);
-            statement.setString(5, refsJson(command));
-            statement.setObject(6, command.explorationId());
-            statement.setInt(7, command.baseVersion());
-            statement.setObject(8, command.runId());
-            statement.setTimestamp(9, Timestamp.from(clock.instant()));
+            statement.setBoolean(3, reset);
+            statement.setString(4, needStateJson(command));
+            statement.setBoolean(5, validated);
+            statement.setBoolean(6, reset);
+            statement.setString(7, refsJson(command));
+            statement.setObject(8, command.explorationId());
+            statement.setInt(9, command.baseVersion());
+            statement.setObject(10, command.runId());
+            statement.setTimestamp(11, Timestamp.from(clock.instant()));
             return statement.executeUpdate() == 1;
         }
     }
@@ -126,17 +128,15 @@ public final class JdbcJourneyResultStore implements JourneyResultStore {
                          ordered_refs = ?::jsonb,
                          place_reasons = ?::jsonb,
                          result_reason = ?,
-                         need_state = CASE WHEN ? THEN ?::jsonb ELSE need_state END
+                         need_state = CASE WHEN ? THEN (SELECT need_state FROM onmaru.discovery_explorations WHERE id = ?) ELSE need_state END
                      WHERE run_id = ?
                      """)) {
             statement.setString(1, turnResponseJson(command));
             statement.setString(2, refsJson(command));
             statement.setString(3, placeReasonsJson(command.placeReasons()));
             statement.setString(4, command.resultReason());
-            boolean validated = command.engine() == com.yrootlab.onmaru.journey.worker.JourneyResultEngine.LLM
-                    && command.degradedReason() == null && !command.grounding().places().isEmpty();
-            statement.setBoolean(5, validated);
-            statement.setString(6, needStateJson(command));
+            statement.setBoolean(5, command.updatesContext());
+            statement.setObject(6, command.explorationId());
             statement.setObject(7, command.runId());
             statement.executeUpdate();
         }

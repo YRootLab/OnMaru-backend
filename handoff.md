@@ -6,6 +6,16 @@
 - 실제 MVC 문서의 `CreateRequest` 충돌 재현 후 요청 스키마 이름을 고유하게 지정했다. 정본 Journey YAML을 기존 Swagger YAML mapper로 읽는 요청·202 응답 필드 가드와 정본 단독 변경 시 Java 테스트 실행 규칙을 추가했다.
 - 다음 단계/열린 위험: draft PR 검토 및 CI 확인 후 저장소 release 절차로 배포하고, 접근 가능한 API에서 최신 schema·실제 회원 POST 202·snapshot/SSE 복구·FE 렌더링을 검증해야 한다. 코드 수준 부분 완료이므로 `Refs #886`을 사용하며 Issue는 OPEN으로 유지한다.
 - 배포·staging/secret 접근·DNS 변경은 수행하지 않았다. 이 세션의 검증 결과는 PR과 #886 comment에 기록한다.
+
+## 2026-12-03 #917 context transition BE consumer
+
+- 기준: 최초 `3589a5c1`에서 시작하여 #886/#924 반영된 최신 origin/develop `7b116d2c66bf79d1871d9e311f37c1b1a30f2aab`로 충돌 없이 rebase했다. 브랜치 `feature/917-context-transition`; AI-engine #152의 [paired PR #170](https://github.com/YRootLab/onmaru-ai-engine/pull/170), head `115fb1fdd4162371581f2a80d3a80c0eadb3a673`에 의존한다.
+- 재검증: #886 계약 가드·CI 선택 규칙은 develop과 동일하게 보존했다. [PR #923](https://github.com/YRootLab/OnMaru-backend/pull/923)의 새 head에 targeted 및 full CI 검증을 다시 연결하며 merge하지 않고 #917은 staging acceptance 전 OPEN으로 유지한다.
+- 합의된 설계: optional `PlanProposal.contextTransition`은 CONTINUE/RESET만 수용하고 존재할 때 hash에 포함한다. 생략/null은 기존 hash 및 CONTINUE 의미를 유지한다. AI head의 portable fixture 7개를 고정하여 수용/거부·hash를 교차 검증한다.
+- 구현: closed parser/hash, validated mapper/service 전달, JDBC board/turn/context 원자적 CONTINUE 슬롯 병합·shown append 및 RESET 교체를 추가했다. 두 번째 턴의 turn write 실패가 board/context까지 rollback됨을 검증한다.
+- 검증: journey 117개·확장 Spring 86개·paired authority 8개(실제 AI fixture 7개 포함), 계약 단위 15개·전체 verify-contracts·Node hygiene 258개 통과. 전체 Java suite 및 최종 bootJar 결과는 PR에 기록한다.
+- 실패/timeout/baseline/clarification/plan-only/degraded 결과는 context를 갱신하지 않는다. FE nullable needState polling 계약은 유지하며 양쪽 head·cross-repo wire review 전 merge 및 운영 호출/배포를 하지 않는다.
+
 ## 2026-11-20 CI 최적화 설계 재검증 (#867)
 
 - 브랜치: `feature/867-affected-ci-optimization`. origin/develop `b048c275`를 merge한 `7000fd76` 이후 설계 보강 중.

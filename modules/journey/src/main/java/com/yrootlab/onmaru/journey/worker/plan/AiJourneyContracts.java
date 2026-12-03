@@ -13,6 +13,7 @@ public final class AiJourneyContracts {
         public boolean requiresLookup() { return this == SQL_ONLY || this == SQL_PLUS_RETRIEVAL; }
     }
     public enum RetrievalMode { NONE, LEXICAL_ONLY, DENSE_ONLY, HYBRID }
+    public enum ContextTransition { CONTINUE, RESET }
     public enum CanonicalField { PUBLIC_ADDRESS, REGION_CODE, CATEGORY_CODE, PUBLIC_STATUS }
     public record Versions(String corpusRevision, String configHash, String questionDictionaryVersion,
                            long sourceRevocationSequence) { }
@@ -71,7 +72,16 @@ public final class AiJourneyContracts {
                                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
                                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
                                Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode,
-                               List<PlanStep> steps) {
+                               List<PlanStep> steps, ContextTransition contextTransition) {
+        public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
+                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
+                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
+                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
+                Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode,
+                List<PlanStep> steps) {
+            this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,stepSummary,failureCode,steps,null);
+        }
         public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
                 RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
                 RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,

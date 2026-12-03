@@ -134,6 +134,69 @@ class JdbcExplorationStoreIntegrationTests {
         assertThat(context.shownPlaceIds()).containsExactly("p-1");
         assertThat(safe.authorityBounds().filters().excludedPlaceIds()).contains("p-1");
         assertThat(new ObjectMapper().writeValueAsString(safe)).doesNotContain("전주 한옥 산책");
+
+        // A real second turn: failure after the board update must roll back context and board together.
+        var secondRun = UUID.randomUUID();
+        try (var c = dataSource.getConnection(); var s = c.createStatement()) {
+            s.execute("UPDATE onmaru.discovery_runs SET status='COMPLETED', outcome='PROPOSAL' WHERE id='" + runId + "'");
+        }
+        store.appendTurn(explorationId, new StoredExplorationTurn(UUID.randomUUID(), 1, "다른 데 추천해줘", "kr-45-jeonju", null,
+                new ExplorationRun(secondRun, ExplorationRunStatus.RUNNING, "LLM", "PERSISTING", null, null, now, now, now.plusSeconds(60)), now));
+        var second = new PersistJourneyResultCommand(secondRun, explorationId, 1, JourneyResultEngine.LLM, null,
+                List.of("p-1"), "PROPOSAL", java.util.Map.of(), "다음 추천", null, null, grounding,
+                java.util.Map.of("what", List.of("QUIET")), com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ContextTransition.RESET);
+        try (var c = dataSource.getConnection(); var s = c.createStatement()) {
+            s.execute("ALTER TABLE onmaru.discovery_turns ADD CONSTRAINT test_reject_second_context CHECK (need_state <> '{\"what\":[\"QUIET\"]}'::jsonb)");
+        }
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new JdbcJourneyResultStore(dataSource).persist(second)).isInstanceOf(IllegalStateException.class);
+        assertThat(reader.read(explorationId).needState()).isEqualTo(needState);
+        assertThat(store.find(explorationId).orElseThrow().stateVersion()).isEqualTo(1);
+        try (var c = dataSource.getConnection(); var s = c.createStatement()) {
+            s.execute("ALTER TABLE onmaru.discovery_turns DROP CONSTRAINT test_reject_second_context");
+        }
+        assertThat(new JdbcJourneyResultStore(dataSource).persist(second)).isEqualTo(PersistJourneyResultResult.PERSISTED);
+        assertThat(reader.read(explorationId).needState()).containsOnlyKeys("what").containsEntry("what", List.of("QUIET"));
+        assertThat(reader.read(explorationId).shownPlaceIds()).containsExactly("p-1");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "CONTINUE,LLM,,PROPOSAL,true,false", "RESET,LLM,,PROPOSAL,true,true",
+            "RESET,BASELINE,,PROPOSAL,false,false", "RESET,LLM,AI_TIMEOUT,PROPOSAL,false,false",
+            "RESET,LLM,,NO_RESULTS,false,false", "RESET,LLM,,CLARIFICATION_REQUIRED,false,false",
+            "RESET,LLM,,INITIAL_BOARD,false,false"})
+    void contextPersistenceIsAtomicAndOnlySuccessfulGroundedProposalsCanTransition(
+            com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ContextTransition transition,
+            JourneyResultEngine engine, WorkerDegradedReason degraded, String outcome, boolean updates, boolean resets) throws Exception {
+        var memberId = UUID.randomUUID();
+        insertMember(memberId);
+        var explorationId = UUID.randomUUID(); var runId = UUID.randomUUID(); var now = Instant.now();
+        store.create(new ExplorationState(explorationId, ExplorationActor.member(memberId), 0, "kr-45-jeonju",
+                new ExplorationRun(runId, ExplorationRunStatus.RUNNING, "LLM", "PERSISTING", null, null, now, now, now.plusSeconds(60)), now), UUID.randomUUID(), "다른 데 추천해줘", now);
+        try (var c = dataSource.getConnection(); var s = c.createStatement()) {
+            s.execute("UPDATE onmaru.discovery_explorations SET need_state='{\"where\":[\"kr-45-jeonju\"],\"what\":[\"HANOK\"]}', shown_place_ids='[\"p-old\"]' WHERE id='" + explorationId + "'");
+            s.execute("UPDATE onmaru.discovery_turns SET run_id='" + runId + "' WHERE exploration_id='" + explorationId + "'");
+        }
+        var source = new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e1", "p-new", "src", "rev", null);
+        var claim = new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1", "FACT", "근거", null, List.of(source));
+        var grounding = new com.yrootlab.onmaru.journey.exploration.GroundingDetails(java.util.Map.of("p-new", new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(claim))), List.of(), null, null, List.of());
+        var command = new PersistJourneyResultCommand(runId, explorationId, 0, engine, degraded,
+                List.of("p-new"), outcome, java.util.Map.of(), "요약", null, null, grounding, java.util.Map.of("what", List.of("QUIET")), transition);
+        var results = new JdbcJourneyResultStore(dataSource);
+        assertThat(results.persist(command)).isEqualTo(PersistJourneyResultResult.PERSISTED);
+        var context = new JdbcExplorationContextReader(dataSource, new ObjectMapper()).read(explorationId);
+        if (resets) assertThat(context.needState()).doesNotContainKey("where");
+        else assertThat(context.needState()).containsEntry("where", List.of("kr-45-jeonju"));
+        assertThat(context.needState()).containsEntry("what", List.of(updates ? "QUIET" : "HANOK"));
+        var expectedShown = resets ? List.of("p-new") : updates ? List.of("p-old", "p-new") : List.of("p-old");
+        assertThat(context.shownPlaceIds()).containsExactlyElementsOf(expectedShown);
+        try (var c = dataSource.getConnection(); var s = c.createStatement(); var rs = s.executeQuery("SELECT need_state::text, ordered_refs::text FROM onmaru.discovery_turns WHERE run_id='" + runId + "'")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(new ObjectMapper().readTree(rs.getString(1))).isEqualTo(new ObjectMapper().valueToTree(updates ? context.needState() : java.util.Map.of()));
+            assertThat(new ObjectMapper().readTree(rs.getString(2)).get(0).asText()).isEqualTo("p-new");
+        }
+        assertThat(results.persist(command)).isEqualTo(PersistJourneyResultResult.DISCARDED_TERMINAL);
+        assertThat(new JdbcExplorationContextReader(dataSource, new ObjectMapper()).read(explorationId).shownPlaceIds()).containsExactlyElementsOf(expectedShown);
     }
 
     @Test

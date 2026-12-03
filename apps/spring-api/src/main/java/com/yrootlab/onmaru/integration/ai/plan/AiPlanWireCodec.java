@@ -39,6 +39,9 @@ public final class AiPlanWireCodec {
             if (body.length > 262_144) throw invalid();
             var root = (ObjectNode) mapper.readTree(body);
             if (type == PlanProposal.class) {
+                if (!root.has("contextTransition")) root.putNull("contextTransition");
+                else if (!root.get("contextTransition").isNull() && (!root.get("contextTransition").isTextual()
+                        || !java.util.Set.of("CONTINUE", "RESET").contains(root.get("contextTransition").textValue()))) throw invalid();
                 if (!root.has("steps")) root.putNull("steps");
                 if (!root.get("steps").isNull() && !planV2Enabled()) validatePlanV2Disabled();
                 if (!root.get("steps").isNull()) normalizePlanSteps(root.get("steps"));
@@ -53,6 +56,7 @@ public final class AiPlanWireCodec {
                 var data=new com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticData(summary,failure.isNull()?null:failure.textValue(),java.util.Map.of());
                 if(summary!=null) root.set("stepSummary",mapper.valueToTree(data.summary()));
             } catch (IllegalArgumentException diagnosticValidationFailure) {
+                if (type == PlanProposal.class && !root.path("contextTransition").isNull()) throw invalid();
                 com.yrootlab.onmaru.journey.diagnostics.JourneyDiagnosticSink.reportFailure("wire_validation");
                 root.putNull("stepSummary");root.putNull("failureCode");
             }
@@ -96,6 +100,11 @@ public final class AiPlanWireCodec {
 
     public byte[] write(Object value) {
         try {
+            if (value instanceof PlanProposal plan) {
+                ObjectNode root = mapper.valueToTree(plan);
+                if (plan.contextTransition() == null) root.remove("contextTransition");
+                return mapper.writeValueAsBytes(root);
+            }
             var writer = value instanceof SafeQueryRequest
                     ? mapper.copy().setSerializationInclusion(JsonInclude.Include.NON_NULL)
                     : mapper;
@@ -115,6 +124,7 @@ public final class AiPlanWireCodec {
         ObjectNode root = mapper.valueToTree(plan);
         root.remove("planHash"); root.remove("semanticQuery");
         if (plan.steps() == null) root.remove("steps");
+        if (plan.contextTransition() == null) root.remove("contextTransition");
         root.remove("stepSummary"); root.remove("failureCode");
         if (plan.semanticQuery() == null) root.putNull("semanticQueryHash");
         else root.put("semanticQueryHash", digest(plan.semanticQuery().getBytes(StandardCharsets.UTF_8)));
