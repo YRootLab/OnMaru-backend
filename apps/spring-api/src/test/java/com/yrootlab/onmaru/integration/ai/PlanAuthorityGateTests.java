@@ -34,6 +34,12 @@ class PlanAuthorityGateTests {
                 var approved = gate.approve(request, codec.readPlan(payload), request.versions());
                 assertThat(approved.plan().contextTransition().name()).isEqualTo(name.endsWith("reset") ? "RESET" : "CONTINUE");
                 assertThat(codec.planHash(approved.plan())).isEqualTo(approved.plan().planHash());
+                if (name.endsWith("continue")) {
+                    var alternative = new SafeQueryRequest(request.schemaVersion(), request.runId(), "그거 말고 다른 데 추천해줘",
+                            request.confirmedContext(), request.authorityBounds(), request.versions(), request.limits(), request.conversationContext());
+                    assertThat(gate.approve(alternative, approved.plan(), request.versions()).plan().contextTransition())
+                            .isEqualTo(ContextTransition.CONTINUE);
+                }
             } else {
                 assertThatThrownBy(() -> gate.approve(request, codec.readPlan(payload), request.versions()))
                         .as(name).isInstanceOf(AiProposalException.class);
