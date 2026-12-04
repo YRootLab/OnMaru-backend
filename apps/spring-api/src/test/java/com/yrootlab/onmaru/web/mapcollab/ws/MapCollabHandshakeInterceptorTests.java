@@ -64,7 +64,7 @@ class MapCollabHandshakeInterceptorTests {
         );
 
         when(memberLifecycleService.currentMember(sessionToken))
-                .thenReturn(Optional.of(new MemberSummary(memberId, "tester", "char1", "bg1")));
+                .thenReturn(Optional.of(new MemberSummary(memberId, "tester", "char1", "bg1", true)));
     }
 
     private ServletServerHttpRequest createRequest(String origin, String sessionCookie, String path) {

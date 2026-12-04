@@ -133,7 +133,8 @@ class MemberProfileServiceTests {
                 MemberProfileCharacter.CHARACTER_01,
                 MemberProfileBackground.BACKGROUND_01,
                 CREATED_AT,
-                CREATED_AT);
+                CREATED_AT,
+                false);
     }
 
     private static final class FakeStore implements MemberProfileStore {
@@ -185,7 +186,8 @@ class MemberProfileServiceTests {
                     characterId == null ? current.characterId() : characterId,
                     backgroundId == null ? current.backgroundId() : backgroundId,
                     current.createdAt(),
-                    updatedAt);
+                    updatedAt,
+                    true);
             profiles.put(memberId, updated);
             return Optional.of(updated);
         }

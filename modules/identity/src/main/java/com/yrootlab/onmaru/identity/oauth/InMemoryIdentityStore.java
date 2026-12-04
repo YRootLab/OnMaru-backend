@@ -109,7 +109,8 @@ public final class InMemoryIdentityStore implements IdentityStore, MemberLifecyc
                 member.id(),
                 profile.displayName(),
                 profile.characterId().name(),
-                profile.backgroundId().name()));
+                profile.backgroundId().name(),
+                profile.onboardingCompleted()));
     }
 
     @Override
@@ -177,7 +178,8 @@ public final class InMemoryIdentityStore implements IdentityStore, MemberLifecyc
                 profile.characterId(),
                 profile.backgroundId(),
                 now,
-                now));
+                now,
+                false));
     }
 
     private boolean displayNameExists(String displayName) {
@@ -228,7 +230,8 @@ public final class InMemoryIdentityStore implements IdentityStore, MemberLifecyc
                 characterId == null ? current.characterId() : characterId,
                 backgroundId == null ? current.backgroundId() : backgroundId,
                 current.createdAt(),
-                updatedAt);
+                updatedAt,
+                true);
         profiles.put(memberId, updated);
         return Optional.of(updated);
     }

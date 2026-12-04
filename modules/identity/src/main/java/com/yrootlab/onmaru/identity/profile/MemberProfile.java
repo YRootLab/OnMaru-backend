@@ -10,7 +10,8 @@ public record MemberProfile(
         MemberProfileCharacter characterId,
         MemberProfileBackground backgroundId,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        boolean onboardingCompleted) {
 
     public MemberProfile {
         Objects.requireNonNull(memberId, "memberId");

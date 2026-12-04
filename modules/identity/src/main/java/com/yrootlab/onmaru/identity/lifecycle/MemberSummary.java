@@ -6,5 +6,6 @@ public record MemberSummary(
         UUID id,
         String displayName,
         String characterId,
-        String backgroundId) {
+        String backgroundId,
+        boolean onboardingCompleted) {
 }

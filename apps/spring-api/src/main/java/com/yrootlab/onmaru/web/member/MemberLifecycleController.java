@@ -258,7 +258,8 @@ public final class MemberLifecycleController {
             String id,
             String displayName,
             String characterId,
-            String backgroundId) {
+            String backgroundId,
+            boolean onboardingCompleted) {
 
         static MemberMeResponse from(MemberSummary member) {
             return new MemberMeResponse(
@@ -266,7 +267,8 @@ public final class MemberLifecycleController {
                     member.id().toString(),
                     member.displayName(),
                     member.characterId(),
-                    member.backgroundId());
+                    member.backgroundId(),
+                    member.onboardingCompleted());
         }
 
         static MemberMeResponse from(MemberProfile profile) {
@@ -275,7 +277,8 @@ public final class MemberLifecycleController {
                     profile.memberId().toString(),
                     profile.displayName(),
                     profile.characterId().name(),
-                    profile.backgroundId().name());
+                    profile.backgroundId().name(),
+                    profile.onboardingCompleted());
         }
     }
 

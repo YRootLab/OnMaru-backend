@@ -142,3 +142,7 @@ This project uses semantic version tags from `master`. Maintainers curate releas
 - Document post-audit backend planning refinements, DBML ERD modules, and Azimutt PNG handoff workflow.
 - Prepare backend implementation issue graph, P0 triage, and runtime ADR follow-up after PR #48.
 - Initialize project operating harness, Git Flow policy, release automation baseline, and ADR directory.
+
+## #844 회원 온보딩 상태
+
+- 회원 API에 서버 기반 onboardingCompleted를 추가하고 프로필 저장과 동시에 완료 처리한다. 기존 회원은 완료로 이관하고 신규 회원은 미완료로 시작한다.
