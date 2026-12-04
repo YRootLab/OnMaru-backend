@@ -38,8 +38,8 @@ final class ExplorationIntakePolicy {
     String validateCreate(String rawQuery) {
         var query = normalize(rawQuery);
         validateSafetyAndPrivacy(query);
-        if (containsAny(query, UNSUPPORTED)
-                || (!containsAny(query.toLowerCase(), THEMES) && detectRegion(query) == null)) {
+        // Scope (region/theme) understanding is delegated to the AI engine.
+        if (containsAny(query, UNSUPPORTED)) {
             throw new ExplorationInputRejectedException("JOURNEY_SCOPE_UNSUPPORTED");
         }
         return query;
