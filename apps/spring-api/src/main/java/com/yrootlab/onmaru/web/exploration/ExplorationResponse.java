@@ -9,6 +9,9 @@ import com.yrootlab.onmaru.journey.exploration.PersistedExplorationBoard;
 import com.yrootlab.onmaru.journey.actions.JourneyActionState;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationSafeContext;
 import com.yrootlab.onmaru.operations.credit.CreditProjection;
+import com.yrootlab.onmaru.journey.exploration.GroundingDetails;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,7 +22,7 @@ record ExplorationResponse(
         String schemaVersion,
         UUID explorationId,
         int stateVersion,
-        Object board,
+        @Schema(implementation = JourneyBoardSchema.class) Object board,
         List<Object> pinnedRefs,
         List<Object> excludedRefs,
         List<Object> unavailableRefs,
@@ -39,7 +42,7 @@ record ExplorationResponse(
             ExplorationSnapshot snapshot,
             ExplorationSnapshotHydrator.HydratedSnapshot hydrated) {
         return new ExplorationResponse(
-                "1.2",
+                "1.3",
                 snapshot.explorationId(),
                 snapshot.stateVersion(),
                 hydrated.board(),
@@ -77,13 +80,15 @@ record ExplorationResponse(
             CreditProjection credit,
             ExplorationSafeContext context) {
         return new ExplorationResponse(
-                "1.2", snapshot.explorationId(), snapshot.stateVersion(), hydrated.board(),
+                "1.3", snapshot.explorationId(), snapshot.stateVersion(), hydrated.board(),
                 List.copyOf(actions.pinnedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()),
                 List.copyOf(actions.excludedRefs().stream().map(ref -> (Object) Map.of("type", ref.type(), "id", ref.id())).toList()), hydrated.unavailableRefs(),
                 hydrated.execution(), RunResponse.from(snapshot), NeedStateResponse.from(snapshot, context), credit, null, List.of(), snapshot.updatedAt());
     }
 
-    record NeedStateResponse(List<String> where, List<String> what) {
+    record NeedStateResponse(
+            @ArraySchema(maxItems = 10, schema = @Schema(maxLength = 120)) List<String> where,
+            @ArraySchema(maxItems = 10, schema = @Schema(maxLength = 120)) List<String> what) {
         static boolean isEligible(ExplorationSnapshot snapshot) {
             var run = snapshot.run();
             return run != null
@@ -105,6 +110,80 @@ record ExplorationResponse(
             return new NeedStateResponse(List.copyOf(where), List.copyOf(what));
         }
     }
+
+    @Schema(name = "JourneyBoard")
+    record JourneyBoardSchema(
+            @Schema(implementation = GroundingDetails.class) GroundingDetails grounding,
+            String title,
+            String querySummary,
+            BoardRefSchema regionRef,
+            List<BoardCandidateSchema> candidates,
+            List<BoardLegSchema> legs,
+            List<BoardResourceSchema> resources,
+            List<BoardRelationSchema> relations,
+            List<BoardEvidenceSchema> evidence) { }
+
+    @Schema(name = "ResourceRef")
+    record BoardRefSchema(String type, String id) { }
+
+    @Schema(name = "JourneyCandidate")
+    record BoardCandidateSchema(
+            BoardRefSchema placeRef,
+            String reason,
+            List<String> evidenceRefs,
+            List<String> relationRefs,
+            List<BoardConstraintCheckSchema> constraintChecks) { }
+
+    @Schema(name = "ConstraintCheck")
+    record BoardConstraintCheckSchema(String key, String status, String label, List<String> evidenceRefs) { }
+
+    @Schema(name = "JourneyLeg")
+    record BoardLegSchema(
+            BoardRefSchema fromRef,
+            BoardRefSchema toRef,
+            int order,
+            Integer distanceMeters,
+            String distanceKind,
+            String distanceBand) { }
+
+    @Schema(name = "ImageAsset")
+    record BoardImageSchema(String url, String alt, String sourceName) { }
+
+    @Schema(name = "GeoPoint")
+    record BoardGeoPointSchema(double latitude, double longitude, String accuracy) { }
+
+    @Schema(name = "JourneyResource")
+    record BoardResourceSchema(
+            BoardRefSchema ref,
+            String title,
+            String category,
+            String description,
+            BoardRefSchema regionRef,
+            String summary,
+            String address,
+            BoardImageSchema image,
+            BoardGeoPointSchema location,
+            List<String> sourceRefs,
+            List<String> unavailableFields) { }
+
+    @Schema(name = "Relation")
+    record BoardRelationSchema(
+            String id,
+            BoardRefSchema sourceRef,
+            BoardRefSchema targetRef,
+            String type,
+            String label,
+            List<String> evidenceRefs) { }
+
+    @Schema(name = "Evidence")
+    record BoardEvidenceSchema(
+            String id,
+            String kind,
+            String sourceName,
+            String sourceUrl,
+            String sourceRevision,
+            String summary,
+            Instant asOf) { }
 
     record RunResponse(
             String schemaVersion,
@@ -155,7 +234,7 @@ record ExplorationResponse(
                             "run-" + run.id())
                     : null;
             return new RunResponse(
-                    "1.2",
+                    "1.3",
                     run.id(),
                     run.status().name(),
                     engine,
@@ -173,10 +252,23 @@ record ExplorationResponse(
 
     record ClarificationResponse(
             String id,
+            @Schema(allowableValues = {"REGION_MISSING", "REGION_AMBIGUOUS", "UNSUPPORTED_CONDITION", "AMBIGUOUS_TARGET", "CONFLICTING_CONDITIONS", "UNSUPPORTED_SCOPE", "SEMANTIC_LOSS"})
             String reason,
             String question,
-            List<Object> choices,
-            boolean allowFreeText) {
+            @ArraySchema(maxItems = 5, schema = @Schema(implementation = ClarificationChoiceResponse.class))
+            List<ClarificationChoiceResponse> choices,
+            boolean allowFreeText,
+            @Schema(minLength = 1)
+            String slot,
+            @Schema(maxLength = 500)
+            String preface,
+            @ArraySchema(maxItems = 5, schema = @Schema(implementation = ClarificationOptionResponse.class))
+            List<ClarificationOptionResponse> options,
+            boolean allowSkip,
+            @Schema(minimum = "1")
+            int round,
+            @Schema(minimum = "2", maximum = "5")
+            int maxRounds) {
 
         static ClarificationResponse from(ExplorationClarification clarification) {
             if (clarification == null) {
@@ -187,7 +279,26 @@ record ExplorationResponse(
                     clarification.reason(),
                     clarification.question(),
                     List.of(),
-                    clarification.allowFreeText());
+                    clarification.allowFreeText(),
+                    clarification.slot(),
+                    clarification.preface(),
+                    clarification.options().stream()
+                            .map(option -> new ClarificationOptionResponse(option.id(), option.label()))
+                            .toList(),
+                    clarification.allowSkip(),
+                    clarification.round(),
+                    clarification.maxRounds());
         }
     }
+
+    @Schema(name = "ClarificationOption")
+    record ClarificationOptionResponse(
+            @Schema(minLength = 1, maxLength = 80) String id,
+            @Schema(minLength = 1, maxLength = 100) String label) { }
+
+    @Schema(name = "ClarificationChoice")
+    record ClarificationChoiceResponse(
+            @Schema(minLength = 1, maxLength = 80) String id,
+            @Schema(minLength = 1, maxLength = 100) String label,
+            @Schema(maxLength = 32) String regionCode) { }
 }

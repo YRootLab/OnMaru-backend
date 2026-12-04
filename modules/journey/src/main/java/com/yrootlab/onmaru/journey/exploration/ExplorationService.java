@@ -391,10 +391,8 @@ public final class ExplorationService {
                     "BASELINE",
                     ExplorationRunOutcome.CLARIFICATION_REQUIRED,
                     new ExplorationClarification(
-                            "region",
-                            "REGION_MISSING",
-                            "어느 지역을 둘러보고 싶으신가요?",
-                            true),
+                            "region", "REGION_MISSING", "region", null,
+                            "어느 지역을 둘러보고 싶으신가요?", java.util.List.of(), true, false, 1, 3),
                     now,
                     now,
                     now.plus(RUN_BUDGET));

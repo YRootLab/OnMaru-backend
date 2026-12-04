@@ -151,7 +151,15 @@ public final class PlanExecuteAiProposalClient implements AiProposalClient {
             case "PRESERVE_MEANING" -> "요청하신 의미를 정확히 이해할 수 있도록 여행 조건을 조금 더 구체적으로 알려주시겠어요?";
             default -> "안내 가능한 여행 지역이나 주제를 조금 더 구체적으로 알려주시겠어요?";
         };
-        return new ExplorationClarification(code,reason,question,true);
+        return new ExplorationClarification(code, reason, slotFor(code, reason), null, question,
+                java.util.List.of(), true, false, 1, 3);
+    }
+    private static String slotFor(String questionCode, String reason) {
+        if ("CHOOSE_TARGET".equals(questionCode)) return "target";
+        if ("RESOLVE_CONDITIONS".equals(questionCode)) return "conditions";
+        if ("PRESERVE_MEANING".equals(questionCode)) return "meaning";
+        if (reason != null && reason.startsWith("REGION_")) return "region";
+        return "scope";
     }
     private void requireBeforeDeadline(JourneyWorkerRequest request) {
         if(request==null || request.deadlineAt()==null || !clock.instant().isBefore(request.deadlineAt()))
