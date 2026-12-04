@@ -220,6 +220,7 @@ public class JourneyContractE2ETests {
         var explorationUuid = UUID.fromString(explorationId);
         explorationService.claimRun(explorationUuid, queuedRunId, "INTERPRETING");
         explorationService.completeRun(explorationUuid, queuedRunId, ExplorationRunOutcome.INITIAL_BOARD);
+        seedPersistedBoard(explorationUuid, List.of(JEONJU_PLACE_ID));
 
         // 4. Fetch exploration snapshot -> contains board with items, summaryRefs, candidate place
         var boardSnapshot = mockMvc.perform(get("/api/v1/explorations/{id}", explorationId)
@@ -486,15 +487,15 @@ public class JourneyContractE2ETests {
     }
 
     @Test
-    void aiOutageFallbackAndQuota() throws Exception {
-        // 1. Member test-period AI quota enforcement (Limit 2 total)
+    void aiOutageFallbackAndCancelledRunsDoNotConsumeQuota() throws Exception {
+        // 1. Cancelling runs refunds the member test-period quota (limit 2).
         var first = OBJECT_MAPPER.readTree(createMemberExploration("member-session", JEONJU_REGION));
         cancelMemberRun("member-session", first.path("explorationId").asText(), first.path("runId").asText());
 
         var second = OBJECT_MAPPER.readTree(createMemberExploration("member-session", JEONJU_REGION));
         cancelMemberRun("member-session", second.path("explorationId").asText(), second.path("runId").asText());
 
-        // 3rd exploration attempt in the same test period triggers 429 RATE_LIMITED
+        // The third attempt is admitted because both cancelled runs were refunded.
         mockMvc.perform(post("/api/v1/explorations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(OBJECT_MAPPER.writeValueAsBytes(Map.of(
@@ -504,10 +505,7 @@ public class JourneyContractE2ETests {
                         .cookie(memberCookie("member-session"), CSRF_COOKIE)
                         .header("X-CSRF-TOKEN", "csrf-token")
                         .header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(header().exists("Retry-After"))
-                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
-                .andExpect(jsonPath("$.details.retryAfterMs", greaterThan(0L)));
+                .andExpect(status().isAccepted());
 
         // 2. AI Fallback: completing run with degraded baseline reason produces stable board
         var fallbackExp = OBJECT_MAPPER.readTree(createMemberExploration("other-session", JEONJU_REGION));
@@ -516,6 +514,7 @@ public class JourneyContractE2ETests {
 
         // Complete with outcome INITIAL_BOARD
         explorationService.completeRun(expUuid, runUuid, ExplorationRunOutcome.INITIAL_BOARD);
+        seedPersistedBoard(expUuid, List.of(JEONJU_PLACE_ID));
 
         mockMvc.perform(get("/api/v1/explorations/{id}", expUuid)
                         .cookie(memberCookie("other-session")))
@@ -1055,4 +1054,19 @@ public class JourneyContractE2ETests {
             cancellations.clear();
         }
     }
+
+    private void seedPersistedBoard(UUID explorationId, List<String> orderedRefs) {
+        var state = explorationStore.find(explorationId).orElseThrow();
+        explorationStore.update(new ExplorationState(
+                state.id(),
+                state.owner(),
+                state.stateVersion(),
+                state.regionCode(),
+                state.latestRun(),
+                state.updatedAt(),
+                new PersistedExplorationBoard("LLM", null, "INITIAL_BOARD", orderedRefs, java.util.Map.of(), "테스트 요약"),
+                state.pinnedRefs(),
+                state.excludedRefs()));
+    }
+
 }

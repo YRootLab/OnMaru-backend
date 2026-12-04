@@ -15,6 +15,7 @@ import com.yrootlab.onmaru.journey.actions.JourneyActionService;
 import com.yrootlab.onmaru.journey.actions.JourneyActionState;
 
 public final class ExplorationService {
+    private static final int MAX_CLARIFICATION_ROUNDS = 3;
 
     private static final int MAX_QUERY_LENGTH = 1000;
     private static final int MAX_REGION_CODE_LENGTH = 32;
@@ -84,6 +85,15 @@ public final class ExplorationService {
     }
 
     public ExplorationSnapshot create(ExplorationActor actor, CreateExplorationCommand command) {
+        return create(actor, command, UUID.randomUUID());
+    }
+
+    public ExplorationSnapshot create(ExplorationActor actor, CreateExplorationCommand command, UUID runId) {
+        return create(null, actor, command, runId);
+    }
+
+    public ExplorationSnapshot create(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+            ExplorationActor actor, CreateExplorationCommand command, UUID runId) {
         validateActor(actor);
         var query = intakePolicy.validateCreate(validateQuery(command == null ? null : command.query()));
         validateLocale(command.locale());
@@ -93,11 +103,12 @@ public final class ExplorationService {
         }
         var now = clock.instant();
         var explorationId = UUID.randomUUID();
-        var run = newRun(regionCode, now);
+        var run = newRun(regionCode, now, runId);
         var state = new ExplorationState(explorationId, actor, 0, regionCode, run, now);
-        store.create(state, UUID.randomUUID(), query, now);
-        publish(run);
-        dispatchIfNeeded(state);
+        if (context == null) store.create(state, UUID.randomUUID(), query, now);
+        else store.create(context, state, UUID.randomUUID(), query, now);
+        if (context == null) { publish(run); dispatchIfNeeded(state); }
+        else { context.afterCommit(() -> publish(run)); context.afterCommit(() -> dispatchIfNeeded(state)); }
         return state.snapshot();
     }
 
@@ -181,6 +192,16 @@ public final class ExplorationService {
             ExplorationActor actor,
             UUID explorationId,
             CreateExplorationTurnCommand command) {
+        return createTurn(actor, explorationId, command, UUID.randomUUID());
+    }
+
+    public ExplorationSnapshot createTurn(ExplorationActor actor, UUID explorationId,
+            CreateExplorationTurnCommand command, UUID runId) {
+        return createTurn(null, actor, explorationId, command, runId);
+    }
+
+    public ExplorationSnapshot createTurn(com.yrootlab.onmaru.journey.worker.JourneyTransactionContext context,
+            ExplorationActor actor, UUID explorationId, CreateExplorationTurnCommand command, UUID runId) {
         var state = ownedState(actor, explorationId);
         validateTurn(command);
         var validatedQuery = validateQuery(command.query());
@@ -209,16 +230,22 @@ public final class ExplorationService {
             regionCode = intakePolicy.detectRegion(query);
         }
         var now = clock.instant();
-        var run = newRun(regionCode, now);
+        var run = newRun(regionCode, now, runId);
         var turn = new StoredExplorationTurn(
-                command.clientTurnId(), command.baseVersion(), query, regionCode, command.clarificationId(), run, now);
+                command.clientTurnId(), command.baseVersion(), query, regionCode, command.clarificationId(),
+                command.slot(), command.optionId(), command.choiceId(), command.text(), command.skip(), run, now);
         var updated = new ExplorationState(
                 state.id(), state.owner(), state.stateVersion(), regionCode, run, now,
                 state.board(), state.pinnedRefs(), state.excludedRefs());
-        store.appendTurn(explorationId, turn);
-        store.update(updated);
-        publish(run);
-        dispatchIfNeeded(updated);
+        if (context == null) {
+            store.appendTurn(explorationId, turn);
+            store.update(updated);
+        } else {
+            store.appendTurn(context, explorationId, turn);
+            store.update(context, updated);
+        }
+        if (context == null) { publish(run); dispatchIfNeeded(updated); }
+        else { context.afterCommit(() -> publish(run)); context.afterCommit(() -> dispatchIfNeeded(updated)); }
         return updated.snapshot();
     }
 
@@ -349,12 +376,17 @@ public final class ExplorationService {
                 || !clarification.id().equals(clarificationId)) {
             throw new ExplorationVersionConflictException(state.stateVersion());
         }
+        int maxRounds = clarification.maxRounds();
+        if (maxRounds < 2 || maxRounds > 5 || run.loopRound() < 0
+                || run.loopRound() >= Math.min(MAX_CLARIFICATION_ROUNDS, maxRounds)) {
+            throw new ExplorationInputRejectedException("clarification round limit reached");
+        }
     }
 
-    private ExplorationRun newRun(String regionCode, java.time.Instant now) {
+    private ExplorationRun newRun(String regionCode, java.time.Instant now, UUID runId) {
         if (regionCode == null) {
             return new ExplorationRun(
-                    UUID.randomUUID(),
+                    runId,
                     ExplorationRunStatus.COMPLETED,
                     "BASELINE",
                     ExplorationRunOutcome.CLARIFICATION_REQUIRED,
@@ -368,7 +400,7 @@ public final class ExplorationService {
                     now.plus(RUN_BUDGET));
         }
         return new ExplorationRun(
-                UUID.randomUUID(),
+                runId,
                 ExplorationRunStatus.QUEUED,
                 "LLM",
                 null,

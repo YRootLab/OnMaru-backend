@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light" data-mode="stage">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CI Plan Compiler · 변경 영향 기반 검증 계획 — Interactive Keynote PRD</title>
+<style>
+  :root, [data-theme="light"] {
+    --bg-canvas: #f5f5f7;
+    --bg-stage: #ffffff;
+    --bg-surface: #f9f9fb;
+    --bg-subtle: #efeff4;
+    --bg-pill: #e5e5ea;
+    --bg-pill-thumb: #ffffff;
+    --bg-hud: rgba(255, 255, 255, 0.82);
+    --ink-primary: #1d1d1f;
+    --ink-secondary: #515154;
+    --ink-muted: #86868b;
+    --line-hair: rgba(0, 0, 0, 0.08);
+    --line-strong: rgba(0, 0, 0, 0.16);
+    --accent: #0071e3;
+    --accent-soft: rgba(0, 113, 227, 0.10);
+    --state-ok: #1d7d38;
+    --state-warn: #9e6700;
+    --state-danger: #d70015;
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-stage: 0 24px 70px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    --shadow-thumb: 0 2px 6px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  }
+
+  [data-theme="dark"] {
+    --bg-canvas: #000000;
+    --bg-stage: #111113;
+    --bg-surface: #18181b;
+    --bg-subtle: #232326;
+    --bg-pill: #27272a;
+    --bg-pill-thumb: #3a3a3f;
+    --bg-hud: rgba(22, 22, 24, 0.82);
+    --ink-primary: #f5f5f7;
+    --ink-secondary: #a1a1a6;
+    --ink-muted: #86868b;
+    --line-hair: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.20);
+    --accent: #2997ff;
+    --accent-soft: rgba(41, 151, 255, 0.15);
+    --state-ok: #30d158;
+    --state-warn: #ffd60a;
+    --state-danger: #ff453a;
+    --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-stage: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.10);
+    --shadow-thumb: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    font-variant-numeric: tabular-nums;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  code, .mono { font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Readability floor: presentation text must remain legible without browser zoom. */
+  html, body { font-size: 16px; }
+  .hud-kicker, .notes-label, .muted-step, .svg-edge-pill text { font-size: 13px !important; }
+  [style*="font-size:10px"], [style*="font-size:10.5px"],
+  [style*="font-size:11px"], [style*="font-size:11.5px"],
+  [style*="font-size:12px"], [style*="font-size:12.5px"] { font-size: 13px !important; }
+  [style*="font-size:13px"] { font-size: 14px !important; }
+  .seg-btn, .hud-chip, .chap-pill, .step-indicator, .nav-btn,
+  .f-row, .bench-row, .fail-btn, .mod-chip { font-size: 13px !important; }
+  .lead-sub { font-size: 16px; }
+  svg text { font-size: 13px; }
+
+  /* ================= TOP FLOATING APPLE GLASS HUD ================= */
+  .keynote-hud {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+    background: var(--bg-hud);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .hud-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .hud-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .hud-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Spring-Physics Sliding Segmented Pill */
+  .seg-pill {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(2, 1fr);
+    background: var(--bg-pill);
+    padding: 3px;
+    border-radius: 999px;
+  }
+  .seg-glider {
+    position: absolute;
+    top: 3px; bottom: 3px; left: 3px;
+    width: calc((100% - 6px) / 2);
+    background: var(--bg-pill-thumb);
+    border-radius: 999px;
+    box-shadow: var(--shadow-thumb);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+  .seg-btn.active { color: var(--ink-primary); font-weight: 600; }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+  }
+  .hud-chip:hover { background: var(--bg-subtle); border-color: var(--line-strong); }
+  .hud-chip:active { transform: scale(0.97); }
+  .hud-chip.is-playing { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+  /* ================= KEYNOTE STAGE & READER SHELL ================= */
+  .app-shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 18px 20px 36px;
+  }
+
+  /* Slide Quick-Jump Chapter Strip */
+  .chapter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 2px 14px;
+    scrollbar-width: none;
+  }
+  .chapter-bar::-webkit-scrollbar { display: none; }
+  .chap-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .chap-pill:hover { color: var(--ink-primary); background: var(--bg-subtle); }
+  .chap-pill.active {
+    color: var(--ink-primary);
+    font-weight: 600;
+    background: var(--bg-stage);
+    border-color: var(--line-hair);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  }
+  .chap-num { color: var(--accent); font-weight: 700; margin-right: 5px; }
+
+  /* Stage Mode vs Reader Mode */
+  html[data-mode="stage"] .deck-viewport {
+    position: relative;
+    background: var(--bg-stage);
+    border-radius: 24px;
+    box-shadow: var(--shadow-stage);
+    overflow: hidden;
+  }
+  html[data-mode="stage"] .prd-slide {
+    display: none;
+    padding: 34px 40px 30px;
+    min-height: 600px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    animation: slideEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-mode="stage"] .prd-slide.is-active {
+    display: flex;
+  }
+  @keyframes slideEnter {
+    from { opacity: 0; transform: translateY(10px) scale(0.994); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Progressive Keynote Step Choreography */
+  html[data-mode="stage"] [data-step] {
+    opacity: 0.14;
+    transform: translateY(10px);
+    filter: grayscale(0.4);
+    transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.38s ease,
+                box-shadow 0.28s ease;
+  }
+  html[data-mode="stage"] [data-step].step-visible {
+    opacity: 1;
+    transform: translateY(0);
+    filter: none;
+  }
+  html[data-mode="stage"] [data-step].step-current {
+    box-shadow: 0 0 0 2px var(--accent), var(--shadow-card);
+  }
+
+  /* Reader Mode */
+  html[data-mode="reader"] .chapter-bar,
+  html[data-mode="reader"] .stage-footer { display: none; }
+  html[data-mode="reader"] .deck-viewport {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  html[data-mode="reader"] .prd-slide {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 36px 40px;
+    background: var(--bg-stage);
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line-hair);
+  }
+  html[data-mode="reader"] [data-step] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  /* Stage Bottom Transport Bar */
+  .stage-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 24px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--line-hair);
+  }
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+  .step-dots { display: flex; gap: 5px; }
+  .s-dot {
+    width: 7px; height: 7px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .s-dot.on { width: 20px; background: var(--accent); }
+  .nav-btns { display: flex; align-items: center; gap: 8px; }
+  .nav-btn {
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--bg-stage);
+    border: 1px solid var(--line-hair);
+    transition: all 0.16s ease;
+  }
+  .nav-btn:hover { background: var(--bg-subtle); }
+  .nav-btn.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+  .nav-btn.primary:hover { opacity: 0.92; }
+
+  /* Speaker Notes Drawer */
+  .speaker-notes {
+    display: none;
+    margin-top: 6px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    font-size: 13px;
+    line-height: 1.62;
+    color: var(--ink-secondary);
+  }
+  html[data-notes="open"] .speaker-notes,
+  html[data-mode="reader"] .speaker-notes { display: block; }
+  .notes-label { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+
+  /* ================= TYPOGRAPHY & COMMON CARDS ================= */
+  .slide-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
+  .eyebrow { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .h1-hero { margin: 0; font-size: clamp(28px, 3.6vw, 44px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.12; }
+  .h2-slide { margin: 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.18; }
+  .lead-sub { margin: 8px 0 0; font-size: 15px; line-height: 1.58; color: var(--ink-secondary); max-width: 780px; }
+
+  .bento-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .bento-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .bento-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 920px) {
+    .bento-grid-4, .bento-grid-3, .bento-grid-2 { grid-template-columns: 1fr; }
+    html[data-mode="stage"] .prd-slide { padding: 22px 18px; min-height: auto; }
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    border-radius: 16px;
+    padding: 16px 18px;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  }
+  .card.elevated { background: var(--bg-stage); box-shadow: var(--shadow-card); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    background: var(--bg-subtle); color: var(--ink-secondary);
+  }
+  .badge.ok { color: var(--state-ok); }
+  .badge.warn { color: var(--state-warn); }
+  .badge.danger { color: var(--state-danger); }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+  /* KPI Telemetry Card */
+  .kpi-val { font-size: clamp(26px, 3vw, 36px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; margin: 8px 0 4px; }
+  .kpi-delta { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .kpi-sub { font-size: 12px; color: var(--ink-muted); margin-top: 3px; }
+  .calib-bar { position: relative; height: 8px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; margin-top: 10px; }
+  .calib-fill { height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+  .calib-fill.muted { background: var(--ink-muted); }
+
+  /* ================= SLIDE 2: TARGET PERSONA & DYNAMIC USER FLOW JOURNEY ================= */
+  .persona-pill {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(var(--persona-cols, 3), 1fr);
+    background: var(--bg-pill);
+    padding: 3px;
+    border-radius: 999px;
+  }
+  .persona-pill .seg-glider {
+    width: calc((100% - 6px) / var(--persona-cols, 3));
+  }
+  .uf-shell {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .persona-banner {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr 1.1fr;
+    gap: 12px;
+  }
+  @media (max-width: 880px) { .persona-banner { grid-template-columns: 1fr; } }
+  .uf-node-group { cursor: pointer; transition: transform 0.2s ease; }
+  .uf-node-group:hover { opacity: 0.92; }
+
+  /* ================= SLIDE 2: LIVE AS-IS VS TO-BE RACE SIMULATOR ================= */
+  .sim-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    border-radius: 18px;
+    padding: 18px 20px;
+  }
+  .sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .sim-lane {
+    background: var(--bg-stage);
+    border: 1px solid var(--line-hair);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .sim-lane.to-be { border-color: rgba(0, 113, 227, 0.32); }
+  .lane-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+  .lane-track { position: relative; height: 14px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+  .lane-prog { height: 100%; width: 0%; border-radius: 999px; background: var(--ink-muted); transition: none; }
+  .sim-lane.to-be .lane-prog { background: var(--accent); }
+  .target-marker {
+    position: absolute; top: -3px; bottom: -3px;
+    width: 2px; background: var(--state-ok);
+    z-index: 2;
+  }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .unit-dot {
+    width: 11px; height: 11px; border-radius: 3px;
+    background: var(--bg-subtle);
+    transition: background 0.18s ease, transform 0.18s ease;
+  }
+  .unit-dot.lit-bad { background: var(--state-danger); opacity: 0.78; }
+  .unit-dot.lit-ok { background: var(--accent); transform: scale(1.06); }
+  .unit-dot.lit-template { width: 22px; background: var(--state-ok); }
+
+  /* ================= SLIDE 3: STATE PILL & ANIMATED PIPELINE CONSOLE ================= */
+  .pill-4 { position: relative; display: inline-grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-pill); padding: 3px; border-radius: 999px; }
+  .pill-4 .seg-glider { width: calc((100% - 6px) / 4); }
+  .console-stage {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px;
+    background: var(--bg-surface); border: 1px solid var(--line-hair); border-radius: 16px; padding: 16px;
+  }
+  @media (max-width: 860px) { .console-stage { grid-template-columns: 1fr; } }
+  .uc-list { display: flex; flex-direction: column; gap: 8px; }
+  .uc-item {
+    text-align: left; padding: 11px 14px; border-radius: 12px;
+    background: var(--bg-stage); border: 1px solid var(--line-hair);
+    transition: all 0.2s ease;
+  }
+  .uc-item:hover { border-color: var(--line-strong); }
+  .uc-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  /* ================= SLIDE 4: C4 SVG & AUTO-PLAY SEQUENCE PLAYER ================= */
+  .c4-canvas {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .seq-ribbon {
+    display: grid;
+    grid-template-columns: repeat(var(--seq-cols, 5), minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 860px) {
+    .seq-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .svg-edge-pill rect {
+    transition: stroke 0.22s ease, fill 0.22s ease;
+  }
+  .svg-edge-pill text {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard Variable", sans-serif;
+    letter-spacing: -0.01em;
+    pointer-events: none;
+  }
+  .seq-step-card {
+    text-align: left; padding: 10px 12px; border-radius: 12px;
+    background: var(--bg-stage); border: 1px solid var(--line-hair);
+    font-size: 12px; transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .seq-step-card.active {
+    background: var(--accent); color: #ffffff; border-color: var(--accent);
+    transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 113, 227, 0.22);
+  }
+  .seq-step-card.active .muted-step { color: rgba(255, 255, 255, 0.82); }
+  .muted-step { color: var(--ink-muted); font-size: 11px; display: block; margin-bottom: 3px; }
+
+  @keyframes pulseDash { to { stroke-dashoffset: -28; } }
+  .flow-active-edge { stroke: var(--accent) !important; stroke-width: 2.6 !important; stroke-dasharray: 8 6; animation: pulseDash 0.75s linear infinite; }
+
+  /* ================= SLIDE 5: MACOS FINDER 3-COLUMN MILLER INSPECTOR ================= */
+  .finder-frame {
+    border: 1px solid var(--line-hair);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--bg-stage);
+    box-shadow: var(--shadow-card);
+  }
+  .finder-topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 16px; background: var(--bg-surface); border-bottom: 1px solid var(--line-hair);
+    font-size: 12px; color: var(--ink-muted);
+  }
+  .miller-grid { display: grid; grid-template-columns: 220px 250px 1fr; min-height: 330px; }
+  @media (max-width: 860px) { .miller-grid { grid-template-columns: 1fr; } }
+  .miller-col { padding: 10px; border-right: 1px solid var(--line-hair); overflow-y: auto; max-height: 370px; }
+  .miller-col:first-child { background: var(--bg-surface); }
+  .miller-col:last-child { border-right: 0; padding: 18px 22px; }
+  .f-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; font-size: 12.5px; text-align: left; margin-bottom: 2px;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .f-row:hover { background: var(--bg-subtle); }
+  .f-row.selected { background: var(--accent); color: #ffffff; font-weight: 600; }
+  .stagger-col { animation: millerSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes millerSlide {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ================= SLIDE 6: SUITE BENCHMARKS & FAILURE DEFENSE MATRIX ================= */
+  .bench-row { display: grid; grid-template-columns: 210px 1fr 96px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-hair); font-size: 12.5px; }
+  @media (max-width: 720px) { .bench-row { grid-template-columns: 1fr; gap: 4px; } }
+  .dual-bars { display: flex; flex-direction: column; gap: 4px; }
+  .b-line { height: 7px; border-radius: 999px; transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+  .fail-pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .fail-btn {
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--bg-stage); border: 1px solid var(--line-hair);
+    transition: all 0.18s ease;
+  }
+  .fail-btn.active { background: var(--ink-primary); color: var(--bg-stage); border-color: var(--ink-primary); }
+
+  /* ================= SLIDE 7: INTERACTIVE FORK-JOIN WAVE DAG ================= */
+  .dag-shell {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hair);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .dag-svg { width: 100%; height: auto; display: block; }
+  .dag-edge {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 2;
+    transition: stroke 0.25s ease, opacity 0.25s ease;
+  }
+  .dag-edge.active {
+    stroke: var(--accent);
+    stroke-width: 2.6;
+    stroke-dasharray: 8 5;
+    animation: pulseDash 0.8s linear infinite;
+  }
+  .dag-node-group { cursor: pointer; transition: opacity 0.25s ease, transform 0.25s ease; }
+  .dag-node-group.dimmed { opacity: 0.26; }
+  .dag-node-rect { fill: var(--bg-stage); stroke: var(--line-strong); stroke-width: 1.5; transition: stroke 0.2s ease, stroke-width 0.2s ease; }
+  .dag-node-group.selected .dag-node-rect { stroke: var(--accent); stroke-width: 2.8; }
+  .wave-inspector {
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px;
+    margin-top: 12px; padding: 14px 16px;
+    background: var(--bg-stage); border: 1px solid var(--line-hair); border-radius: 14px;
+  }
+  @media (max-width: 820px) { .wave-inspector { grid-template-columns: 1fr; } }
+  .mod-chip {
+    display: inline-block; padding: 3px 8px; border-radius: 6px;
+    background: var(--bg-subtle); font-size: 11.5px; margin: 2px 4px 2px 0;
+  }
+
+  /* Print & Reduced Motion */
+  @media print {
+    .keynote-hud, .chapter-bar, .stage-footer { display: none !important; }
+    html, body { background: #ffffff !important; color: #000000 !important; }
+    .prd-slide { display: flex !important; page-break-after: always; break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; margin-bottom: 20px; }
+    [data-step] { opacity: 1 !important; transform: none !important; filter: none !important; }
+    .speaker-notes { display: block !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="keynote-hud">
+  <div class="hud-brand">
+    <span class="hud-kicker" id="hud-status">IN REVIEW</span>
+    <span class="hud-title">CI Plan Compiler · 변경 영향 기반 검증 계획</span>
+  </div>
+
+  <div class="seg-pill" role="tablist" aria-label="열람 모드 전환">
+    <div class="seg-glider" id="mode-glider"></div>
+    <button class="seg-btn active" data-set-mode="stage">Keynote 발표 스테이지</button>
+    <button class="seg-btn" data-set-mode="reader">전체 정독 리포트</button>
+  </div>
+
+  <div class="hud-actions">
+    <button class="hud-chip" id="btn-autoplay" title="슬라이드 및 스텝 자동 발표">▶ 자동 발표</button>
+    <button class="hud-chip" id="btn-notes" title="발표자 해설 노트 토글 (N)">발표 노트 (N)</button>
+    <button class="hud-chip" id="btn-theme" title="Apple Light / WWDC Dark 전환">다크 키노트</button>
+  </div>
+</header>
+
+<div class="app-shell">
+  <nav class="chapter-bar" id="chapter-bar" aria-label="슬라이드 챕터 탐색"></nav>
+
+  <main class="deck-viewport" id="deck-viewport">
+
+    <!-- ================= SLIDE 1: HERO & ANIMATED TELEMETRY ================= -->
+    <section class="prd-slide is-active" data-slide-index="0" data-chapter="문제 정의 · 핵심 지표">
+      <div class="slide-head">
+        <div>
+          <h1 class="h1-hero" id="hero-title"></h1>
+          <p class="lead-sub" id="hero-lead"></p>
+        </div>
+        <div class="mono" style="font-size:12px;color:var(--ink-muted);text-align:right" id="hero-meta"></div>
+      </div>
+
+      <div class="bento-grid-4" id="hero-kpis" data-step="0"></div>
+
+      <div class="bento-grid-2" id="hero-contrast" data-step="1"></div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 2: TARGET CUSTOMER, PAIN -> RELIEF & DYNAMIC USER FLOW ================= -->
+    <section class="prd-slide" data-slide-index="1" data-chapter="잠재 고객 · 동적 User Flow">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide" id="uf-title">잠재 고객 정의와 단계별 동적 User Flow</h2>
+          <p class="lead-sub" id="uf-sub">누가 어떤 불편을 겪고 있었고, 각 핵심 기능이 여정의 어느 순간 개입해 어떤 편안함을 제공하는지 단계별로 시뮬레이션합니다.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <div class="persona-pill" id="persona-pill" role="tablist" aria-label="잠재 고객 페르소나 선택">
+            <div class="seg-glider" id="persona-glider"></div>
+          </div>
+          <button class="hud-chip is-playing" id="btn-uf-play">⏸ 여정 자동 순환 중</button>
+        </div>
+      </div>
+
+      <div class="uf-shell" data-step="0">
+        <div class="persona-banner" id="persona-banner"></div>
+        <div style="background:var(--bg-stage);border:1px solid var(--line-hair);border-radius:14px;padding:10px 12px">
+          <svg id="user-flow-svg" viewBox="0 0 980 124" style="width:100%;height:auto;display:block" role="img" aria-label="잠재 고객 User Flow 단계별 기능 개입 다이어그램"></svg>
+        </div>
+      </div>
+
+      <div class="bento-grid-2" id="uf-step-inspector" data-step="1"></div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 3: LIVE AS-IS VS TO-BE SIMULATOR ================= -->
+    <section class="prd-slide" data-slide-index="2" data-chapter="실시간 병목 레이스">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide" id="sim-title"></h2>
+          <p class="lead-sub" id="sim-sub"></p>
+        </div>
+        <button class="nav-btn primary" id="btn-run-race">▶ 실행 비교 다시 재생</button>
+      </div>
+
+      <div class="sim-box" data-step="0">
+        <div class="sim-header">
+          <div style="font-size:13px;font-weight:600" id="race-caption"></div>
+          <div class="mono" style="font-size:13px;font-weight:700;color:var(--accent)" id="race-clock">경과 시뮬레이션: 0s</div>
+        </div>
+
+        <div class="sim-lane" id="lane-asis">
+          <div class="lane-top">
+            <div><strong id="asis-label"></strong> <span class="badge danger" id="asis-badge" style="margin-left:6px"></span></div>
+            <span class="mono" id="asis-stat"></span>
+          </div>
+          <div class="lane-track">
+            <div class="target-marker" id="target-marker-1"></div>
+            <div class="lane-prog" id="prog-asis"></div>
+          </div>
+          <div class="chip-grid" id="dots-asis"></div>
+        </div>
+
+        <div class="sim-lane to-be" id="lane-tobe">
+          <div class="lane-top">
+            <div><strong id="tobe-label"></strong> <span class="badge accent" id="tobe-badge" style="margin-left:6px"></span></div>
+            <span class="mono" id="tobe-stat"></span>
+          </div>
+          <div class="lane-track">
+            <div class="target-marker" id="target-marker-2"></div>
+            <div class="lane-prog" id="prog-tobe"></div>
+          </div>
+          <div class="chip-grid" id="dots-tobe"></div>
+        </div>
+      </div>
+
+      <div class="bento-grid-3" id="decisions-grid" data-step="1"></div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 4: SCOPE, USE CASES & RUNTIME STATE CONSOLE ================= -->
+    <section class="prd-slide" data-slide-index="3" data-chapter="범위 · 상태 시뮬레이터">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide">실행 상태 뷰포트와 유즈케이스 시나리오</h2>
+          <p class="lead-sub">초기·진행·정상·오류 4가지 상태 전환과 유즈케이스별 포함·제외 경계를 검증합니다.</p>
+        </div>
+        <div class="pill-4" id="state-pill">
+          <div class="seg-glider" id="state-glider"></div>
+          <button class="seg-btn active" data-state-idx="0">Empty</button>
+          <button class="seg-btn" data-state-idx="1">Loading</button>
+          <button class="seg-btn" data-state-idx="2">Normal</button>
+          <button class="seg-btn" data-state-idx="3">Error · Drift</button>
+        </div>
+      </div>
+
+      <div class="console-stage" data-step="0">
+        <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
+          <div class="card elevated" id="state-screen" style="min-height:152px"></div>
+          <svg id="state-flow-svg" viewBox="0 0 780 116" style="width:100%;height:auto;background:var(--bg-stage);border-radius:12px;border:1px solid var(--line-hair);padding:6px" role="img" aria-label="상태 전이 다이어그램"></svg>
+        </div>
+        <div class="uc-list" id="uc-list"></div>
+      </div>
+
+      <div class="bento-grid-2" id="scope-grid" data-step="1"></div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 5: C4 ARCHITECTURE & AUTO-PLAY SEQUENCE ================= -->
+    <section class="prd-slide" data-slide-index="4" data-chapter="C4 경계 · 동적 시퀀스">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide">시스템 경계와 단계별 실행 시퀀스</h2>
+          <p class="lead-sub">확인된 현행 컨테이너(실선)와 제안 계층(점선)을 구분하고 단계별 실행 가드를 자동 순환으로 추적합니다.</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="hud-chip" id="seq-prev">← 이전 스텝</button>
+          <button class="hud-chip is-playing" id="seq-play">⏸ 자동 순환 중</button>
+          <button class="hud-chip" id="seq-next">다음 스텝 →</button>
+        </div>
+      </div>
+
+      <div class="c4-canvas" data-step="0">
+        <svg id="c4-svg" viewBox="0 0 980 288" style="width:100%;height:auto;display:block" role="img" aria-label="C4 시스템 경계 및 시퀀스 흐름"></svg>
+        <div class="seq-ribbon" id="seq-ribbon"></div>
+      </div>
+
+      <div class="card elevated" id="seq-inspector" data-step="1"></div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 6: MACOS FINDER 3-COLUMN INSPECTOR ================= -->
+    <section class="prd-slide" data-slide-index="5" data-chapter="Finder 7대 폴더 탐색기">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide">패키지 문서 및 기술 계약 탐색기</h2>
+          <p class="lead-sub">7개 하위 디렉터리의 실제 마크다운 문서와 인터페이스 계약을 macOS Finder 3단 컬럼으로 즉시 열람합니다.</p>
+        </div>
+        <span class="mono" style="font-size:12px;color:var(--ink-muted)" id="finder-pkg-path"></span>
+      </div>
+
+      <div class="finder-frame" data-step="0">
+        <div class="finder-topbar">
+          <span class="mono" id="finder-crumb"></span>
+          <span id="finder-stats"></span>
+        </div>
+        <div class="miller-grid">
+          <div class="miller-col" id="miller-col-1" aria-label="패키지 폴더 목록"></div>
+          <div class="miller-col" id="miller-col-2" aria-label="문서 및 계약 아티팩트"></div>
+          <div class="miller-col" id="miller-col-3" aria-label="상세 명세 인스펙터"></div>
+        </div>
+      </div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 7: BENCHMARKS, REQ AC & FAILURE DEFENSE ================= -->
+    <section class="prd-slide" data-slide-index="6" data-chapter="성공 기준 · 장애 방어">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide">실측 벤치마크 대조와 장애 방어 매트릭스</h2>
+          <p class="lead-sub">0 기준선으로 보정된 전·후 성능 지표와 격리 실패·오판 시나리오별 방어 설계를 검증합니다.</p>
+        </div>
+        <span class="badge accent" id="calib-footnote"></span>
+      </div>
+
+      <div class="bento-grid-2" data-step="0">
+        <div class="card elevated">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px">주요 구간 / Suite 실측 전·후 비교 (0 기준선 보정)</div>
+          <div id="bench-list"></div>
+        </div>
+        <div class="card elevated">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px">장애 · 격리 · 오판 방어 시뮬레이터 (클릭하여 검증)</div>
+          <div class="fail-pill-list" id="fail-pills"></div>
+          <div id="fail-detail" style="padding:12px 14px;border-radius:12px;background:var(--bg-surface);border:1px solid var(--line-hair)"></div>
+        </div>
+      </div>
+
+      <div class="card" id="req-matrix" data-step="1"></div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- ================= SLIDE 8: INTERACTIVE FORK-JOIN WAVE EXECUTION DAG ================= -->
+    <section class="prd-slide" data-slide-index="7" data-chapter="병렬 Wave 실행 DAG">
+      <div class="slide-head">
+        <div>
+          <h2 class="h2-slide">병렬 구현 Wave 실행 로드맵 (Fork-Join DAG)</h2>
+          <p class="lead-sub">선행 기반 고정 후 파일 충돌 없이 병렬 워크트리로 동시 구현 가능한 작업 경계와 롤백 스위치를 정의합니다.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <div class="pill-4" id="wave-filter-pill">
+            <div class="seg-glider" id="wave-glider"></div>
+            <button class="seg-btn active" data-wave-filter="all">전체 흐름</button>
+            <button class="seg-btn" data-wave-filter="w1">Wave 1</button>
+            <button class="seg-btn" data-wave-filter="w2">Wave 2 ∥</button>
+            <button class="seg-btn" data-wave-filter="w3">Wave 3</button>
+          </div>
+          <button class="hud-chip" id="btn-wave-play">▶ Wave 순차 재생</button>
+        </div>
+      </div>
+
+      <div class="dag-shell" data-step="0">
+        <svg class="dag-svg" id="dag-svg" viewBox="0 0 980 268" role="img" aria-label="병렬 구현 Wave Fork-Join DAG"></svg>
+        <div class="wave-inspector" id="wave-inspector"></div>
+      </div>
+
+      <aside class="speaker-notes"></aside>
+    </section>
+
+    <!-- Stage Navigation Footer -->
+    <footer class="stage-footer">
+      <div class="step-indicator">
+        <span class="mono" id="footer-counter">SLIDE 01 / 08</span>
+        <div class="step-dots" id="step-dots"></div>
+        <span id="footer-hint" style="color:var(--ink-muted)">Space / → 키로 스텝 순차 빌드 및 슬라이드 이동</span>
+      </div>
+      <div class="nav-btns">
+        <button class="nav-btn" id="btn-prev">← 이전</button>
+        <button class="nav-btn primary" id="btn-next">다음 스텝 →</button>
+      </div>
+    </footer>
+
+  </main>
+</div>
+
+<script id="prd-deck-data" type="application/json">{"eyebrow": "ENGINEERING INITIATIVE · ENGINEERING INITIATIVE", "status": "IN REVIEW", "title": "CI Plan Compiler · 변경 영향 기반 검증 계획", "subtitle": "변경 파일에서 검증 계획을 만들고, 불확실하면 전체 검사로 안전하게 돌아가는 CI 설계", "packagePath": "docs/engineering/ci-plan-compiler", "sourceRef": "Issue #867 · workflow diff · CI optimization PRD · 2026-12-02", "speakerNotes": ["현재 문제는 테스트가 없다는 뜻이 아니라, 모듈 구조와 Git 변경을 필요한 테스트 목록으로 연결하지 않는다는 점입니다. 작은 backend 변경도 고정된 전체 Gradle suite를 실행합니다.", "사용자는 PR 작성자, 리뷰어, CI 운영자입니다. 검사명은 목적을 설명하고, 향후 계획은 선택 이유와 안전망을 드러내야 합니다.", "표시명 변경은 코드 diff로 확인된 범위입니다. 영향 테스트 compiler와 속도 개선은 목표/후속 작업이며 이 변경으로 실측된 성과가 아닙니다.", "빈 변경 입력은 현행 selector에서 모든 check 그룹을 활성화합니다. Empty/Loading/Normal/Error 표시는 compiler 관측 계약을 설계하기 위한 상태입니다.", "실선은 현행 구현에서 확인된 CI 경계입니다. 점선은 test plan artifact와 required affected execution 등 제안입니다.", "Finder 탐색기에서 각 문서의 근거와 계약을 확인할 수 있습니다.", "계량 KPI는 현재 미지정입니다. 승격 전 false-negative 0건 목표와 환경 고정된 비교 기준을 승인해야 합니다.", "먼저 이름/identity 계약, 다음 shadow plan, 이후 graph·evidence·제한 승격 순으로 구현합니다. 실패 시 전체 suite로 돌아갑니다."], "kpis": [{"label": "Required affected tests", "value": 0, "decimals": 0, "unit": "개 경로", "delta": "현재 shadow only", "note": "선택 plan은 required tests를 실행하지 않음", "badge": "[✓ 확인됨]", "tone": "accent", "barPct": 0}, {"label": "측정된 이름 변경 속도 개선", "value": 0, "decimals": 0, "unit": "%", "delta": "성능 변경 아님", "note": "이번 diff에서 runtime benchmark를 수행하지 않음", "badge": "[✓ 확인됨]", "tone": "accent", "barPct": 0}, {"label": "승격 기준 표본", "value": 0, "decimals": 0, "unit": "회", "delta": "미지정", "note": "shadow/full 비교 표본 기준은 승인 전", "badge": "[⏸ 미지정]", "tone": "warn", "barPct": 0}], "asIs": {"badge": "[✓ 확인됨] AS-IS", "title": "변경을 모듈별 테스트로 컴파일하지 않음", "summary": "backend 경로 변경은 넓은 job 그룹을 고르고, java job은 고정된 Gradle module/Spring suite를 실행한다. Toolkit 영향 모듈 plan은 shadow artifact이며 required test를 대체하지 않는다."}, "toBe": {"badge": "[제안 Proposed] TO-BE", "title": "변경에서 증거와 필수 판정까지 계획 생성", "summary": "Change Set → Module Mapping → Dependency Analysis → Test Plan Compilation → Safety Fallback → Test Execution → Evidence → Required Verdict. 불확실한 경우 전체 suite를 선택한다."}, "customerJourney": {"title": "PR 작성자와 리뷰어의 검증 여정", "subtitle": "검사 목적을 이해하고 실행 범위의 이유를 확인하는 흐름", "personas": [{"name": "PR 작성자", "segment": "Contributor", "context": "기능 변경을 올리고 어떤 검사가 기다리는지 파악", "pain": "Java lane 같은 이름만으로 수행 작업을 짐작해야 함", "relief": "영문 목적과 한국어 설명으로 검사 범위가 읽힘", "features": ["FEAT-01", "FEAT-02"]}, {"name": "리뷰어 · CI 운영자", "segment": "Reviewer / Maintainer", "context": "필수 결과와 선택 근거를 리뷰", "pain": "전체 실행과 영향 테스트 계획이 한 화면에서 구분되지 않음", "relief": "plan·fallback·evidence·verdict를 단계별 추적", "features": ["FEAT-03", "FEAT-04"]}], "journeySteps": [{"stage": "1. 변경 제출", "featureId": "FEAT-01", "beforePain": "변경 파일은 있지만 테스트 범위 연결은 넓은 그룹 수준", "afterRelief": "Change Set을 명확히 입력으로 다룸", "whyExists": "컴파일의 재현 가능한 시작점을 만들기 위해"}, {"stage": "2. 영향 해석", "featureId": "FEAT-02", "beforePain": "모듈과 의존 관계가 PR diff에서 바로 드러나지 않음", "afterRelief": "직접/전이 영향과 근거를 확인", "whyExists": "수동 추론 누락을 줄이기 위해"}, {"stage": "3. 계획과 안전망", "featureId": "FEAT-03", "beforePain": "고정 전체 task set 또는 shadow plan의 분리", "afterRelief": "선택 계획과 fallback 이유를 확인", "whyExists": "효율과 누락 방지를 함께 다루기 위해"}, {"stage": "4. 결과 판정", "featureId": "FEAT-04", "beforePain": "결과와 계획 사이 traceability 제한", "afterRelief": "증거를 모아 필수 결과를 판정", "whyExists": "검증 가능성을 보존하기 위해"}]}, "raceSimulator": {"title": "기존 경로와 목표 compiler 범위", "subtitle": "실측 시간 경주가 아니라 작업 범위 비교입니다", "caption": "막대는 측정 시간/성능을 나타내지 않습니다. 영역은 계획 단계의 개수입니다.", "maxSec": 8, "targetSec": 1, "deltaLabel": "성능 비교 데이터 없음", "asIs": {"badge": "현재 구현", "label": "넓은 그룹 + 고정 suite", "sec": 4, "units": 4, "detail": "단계 수 표시; 실행시간 수치 아님"}, "toBe": {"badge": "목표 설계", "label": "변경 영향 compiler", "sec": 8, "units": 8, "detail": "설계 단계 수 표시; 아직 구현 완료 아님"}}, "decisions": [{"id": "DEC-01", "topic": "사람이 읽는 표시명", "chosen": "English concept · 한국어 목적", "status": "[✓ workflow diff 반영]"}, {"id": "DEC-02", "topic": "필수 check identity", "chosen": "CI / job IDs / verify 유지", "status": "[✓ 보존]"}, {"id": "DEC-03", "topic": "영향 테스트 활성화", "chosen": "shadow 비교와 full fallback 이후 단계 승격", "status": "[제안 Proposed]"}], "states": [{"badge": "EMPTY", "tone": "warn", "metric": "변경 입력 없음", "title": "빈 경로 또는 변경 없음", "desc": "현행 selector는 모든 check 그룹을 선택"}, {"badge": "LOADING", "tone": "accent", "metric": "계획 계산 중", "title": "분석 단계 진행", "desc": "목표 설계: 단계별 진행과 현재 실행 구분"}, {"badge": "NORMAL", "tone": "ok", "metric": "계획·결과 일치", "title": "필수 검사 통과", "desc": "selected/executed/evidence가 연결됨"}, {"badge": "ERROR · DRIFT", "tone": "danger", "metric": "불확실·불일치", "title": "전체 검증으로 전환", "desc": "목표 방어: graph/catalog/선택 오류는 fail closed"}], "stateFlowNodes": ["Change Set", "Plan", "Execution", "Evidence · Verdict"], "useCases": [{"id": "UC-01", "actor": "PR 작성자", "flow": "변경 제출 → 검증 job 확인 → 결과 확인", "outcome": "영문·한국어 검사 목적과 안정된 required 결과"}, {"id": "UC-02", "actor": "CI 운영자", "flow": "PR 변경 → shadow module plan → artifact 검토", "outcome": "현재 required execution에 영향 없이 계획 평가"}, {"id": "UC-03", "actor": "Compiler", "flow": "미분류/graph drift/0 선택 → full suite fallback", "outcome": "안전한 전체 검증 계획"}], "inScope": "이번 WAVE-1: ci.yml의 bilingual 표시명, stable workflow/job identity 보존, selector/verdict script와 contract test 파일의 용어 정리, PRD 패키지. 이후 wave: deterministic affected plan, shadow evidence, 안전 승격 설계.", "outOfScope": "이번 diff에서 required affected tests 활성화, module matrix, 실행시간 개선 주장, telemetry schema 구현, branch protection 설정 변경, DB/API 변경.", "c4Nodes": [{"id": "changes", "title": "Change Set", "sub": "PR base/head diff · 확인됨", "x": 20, "y": 82, "w": 190, "h": 84, "proposed": false}, {"id": "workflow", "title": "CI Workflow", "sub": "selector · jobs · verify", "x": 280, "y": 82, "w": 205, "h": 84, "proposed": false}, {"id": "shadow", "title": "Shadow Module Plan", "sub": "artifact only · 확인됨", "x": 560, "y": 82, "w": 195, "h": 84, "proposed": false}, {"id": "compiler", "title": "Affected Test Compiler", "sub": "required plan · 제안", "x": 790, "y": 82, "w": 185, "h": 84, "proposed": true}], "c4Edges": [{"from": "changes", "to": "workflow", "label": "diff · selected job groups"}, {"from": "workflow", "to": "shadow", "label": "module catalog · plan artifact"}, {"from": "shadow", "to": "compiler", "label": "검증 후 승격 · 제안"}], "sequenceSteps": [{"title": "PR 변경 목록 확정", "boundary": "Change Set", "guard": "[✓ 확인됨]", "detail": "PR base/head diff가 selector와 shadow plan 입력으로 사용된다.", "activeNodes": ["changes", "workflow"], "activeEdge": 0}, {"title": "넓은 job 그룹 선택", "boundary": "Current Selector", "guard": "[✓ 확인됨]", "detail": "현재 selector는 큰 검사 그룹을 선택하며 backend module별 test는 컴파일하지 않는다.", "activeNodes": ["workflow"], "activeEdge": 0}, {"title": "Toolkit shadow plan 산출", "boundary": "Shadow", "guard": "[✓ 확인됨 · required 아님]", "detail": "계획 artifact를 남기고 현재 verify needs에는 연결하지 않는다.", "activeNodes": ["shadow"], "activeEdge": 1}, {"title": "검증된 뒤 required compiler로 승격", "boundary": "Future", "guard": "[제안 Proposed]", "detail": "false-negative 방어와 full fallback 근거가 충족된 변경 유형부터 승격한다.", "activeNodes": ["shadow", "compiler"], "activeEdge": 2}], "contracts": [{"id": "current-workflow", "name": "Stable Workflow Identity", "kind": "GitHub Actions", "fields": "workflow CI; job IDs; outputs; needs; verify", "guarantee": "표시명을 바꾸어도 내부 DAG와 verify 이름을 유지", "errorRule": "verify 이름 변경은 보호/collector 계약 검토 전 금지", "detail": ".github/workflows/ci.yml", "status": "확인됨"}, {"id": "future-plan", "name": "Test Plan Artifact", "kind": "JSON · proposal", "fields": "SHA, changed_paths, modules, tasks, fallback_reason, catalog_version", "guarantee": "같은 입력에서 재현 가능한 계획과 선택 이유", "errorRule": "unknown/drift/empty selection이면 full suite", "detail": "runtime schema 미구현; contracts/ 문서 참조", "status": "제안"}], "calibrationNote": "현재 runtime 개선 수치 없음. 아래 시각 비교는 단계 수이며 elapsed time이나 KPI가 아니다.", "benchmarks": [{"name": "현재 적용 diff의 측정된 속도 개선", "before": 0, "after": 0, "unit": "%", "delta": "측정하지 않음", "note": "표시명/파일명 변경이며 CI runtime benchmark를 수행하지 않음"}], "failures": [{"id": "FAIL-01", "title": "Module mapping 누락", "risk": "관련 테스트가 선택되지 않을 수 있음", "defense": "미분류 경로는 전체 suite fallback; shadow mismatch 확인", "status": "[제안]"}, {"id": "FAIL-02", "title": "Dependency edge 누락", "risk": "역방향 의존 모듈 검증 누락", "defense": "catalog drift contract와 전체 fallback", "status": "[제안]"}, {"id": "FAIL-03", "title": "Required identity 변경", "risk": "branch protection 또는 collector가 verify를 식별하지 못함", "defense": "verify 이름 고정 및 contract assertion", "status": "[✓ 현재 보존]"}, {"id": "FAIL-04", "title": "실행 결과 불일치/취소", "risk": "선택 검사가 통과한 것으로 오인", "defense": "enabled job result를 required verdict에서 fail closed 판정", "status": "[✓ 현행 verdict]"}], "requirements": [{"id": "REQ-01", "priority": "P0", "title": "사람이 이해하는 CI 표시명", "verify": "bilingual names; internal IDs unchanged"}, {"id": "REQ-02", "priority": "P0", "title": "필수 verify identity 보존", "verify": "verify job name and collector contract remain stable"}, {"id": "REQ-03", "priority": "P1", "title": "재현 가능한 영향 테스트 계획", "verify": "plan includes SHA, modules, tasks and reasons"}, {"id": "REQ-04", "priority": "P0", "title": "불확실한 계획에서 전체 검증", "verify": "unknown/drift/error/empty selection selects full suite"}, {"id": "REQ-05", "priority": "P1", "title": "성능·정확도 근거 추적", "verify": "same-SHA full comparison and bounded evidence"}], "waves": [{"id": "WAVE-1", "lane": "w1", "title": "Bilingual Names & Identity", "status": "이번 변경", "reqs": "REQ-01, REQ-02", "x": 35, "y": 98, "w": 240, "h": 76, "dependsOn": [], "modules": [".github/workflows/ci.yml", "scripts/ci/", "scripts/test/"], "gate": "static config + contract checks", "rollback": "단일 PR revert; full suite unchanged"}, {"id": "WAVE-2", "lane": "w2", "title": "Deterministic Shadow Plan", "status": "후속 제안", "reqs": "REQ-03, REQ-04", "x": 370, "y": 50, "w": 250, "h": 76, "dependsOn": ["WAVE-1"], "modules": ["module catalog", "plan artifact"], "gate": "fixture + same-SHA full plan compare", "rollback": "shadow job disable"}, {"id": "WAVE-3", "lane": "w2", "title": "Dependency & Drift Rules", "status": "후속 제안", "reqs": "REQ-03, REQ-04", "x": 370, "y": 155, "w": 250, "h": 76, "dependsOn": ["WAVE-2"], "modules": ["Gradle graph", "catalog validation"], "gate": "unknown/error => full", "rollback": "full suite selection"}, {"id": "WAVE-4", "lane": "w3", "title": "Evidence Review & Limited Promotion", "status": "승인 후", "reqs": "REQ-04, REQ-05", "x": 710, "y": 98, "w": 250, "h": 76, "dependsOn": ["WAVE-2", "WAVE-3"], "modules": ["Actions evidence", "required verdict"], "gate": "accuracy + performance thresholds approved", "rollback": "revert affected selection; full suite"}], "finderFolders": [{"key": "root", "label": "00 · 정본 PRD (Root)", "items": [{"name": "prd.md", "title": "PRD: CI Plan Compiler · 변경 영향 기반 검증 계획", "headings": ["1. Executive Summary · 배경과 목표", "2. Target Users, Problem Origin & Relief", "3. End-to-End User Flow & Feature Intervention", "4. Goals, Non-Goals & Features", "5. Use Cases & Pipeline States"], "bullets": ["지표 · 현재 · 목표", "job/step 목적형 표시 · 이번 workflow diff에서 변경 · 영어+한국어 명칭", "required affected tests · 현재 shadow only · 정확도 검증 뒤 제한 승격", "runtime 개선률 · 이번 변경에서 측정 안 함 · 동일 환경 benchmark 이후 설정", "false-negative · 승격용 비교 지표 미정 · 승격 전에 0건 요구"], "badges": ["미지정", "제안", "확인됨"], "lines": 162, "bytes": 10337, "relPath": "prd.md"}, {"name": "README.md", "title": "CI Plan Compiler · 변경 영향 기반 검증 계획 (`ci-plan-compiler`)", "headings": ["핵심 요약", "진입 문서", "근거 디렉터리 (읽는 순서)"], "bullets": ["항목 · 내용", "구분 · Engineering Initiative", "패키지 경로 · docs/engineering/ci-plan-compiler/", "문서 상태 · In Review · 표시명 변경은 구현 diff, 영향 테스트 compiler는 설계/후속 작업", "관련 Issue / PR · Issue [#867](https://github.com/YRootLab/OnMaru-backend/issues/867); 현재 branch feature/867-ci-plan-compiler-names; PR 미생성"], "badges": ["제안"], "lines": 32, "bytes": 2145, "relPath": "README.md"}]}, {"key": "reasoning", "label": "01 · reasoning/ (Why · 결정)", "items": [{"name": "decision-log.md", "title": "Reasoning & Product Origin: CI Plan Compiler", "headings": ["1. 사용자와 이용 맥락", "2. 문제 원인 → 불편 → 제공 가치", "3. 합의된 의사결정", "4. 결정 기록"], "bullets": ["[확인됨] Gradle 멀티모듈 구조만으로 CI가 Git 변경을 테스트 선택으로 변환하지 않는다.", "[확인됨] 현행 selector는 backend 경로 변경 여부와 넓은 job 그룹을 연결한다. backend 변경이면 고정 Gradle task 집합 전체를 실행한다.", "[확인됨] shadow Toolkit module plan은 존재하지만 required test 실행에는 연결되지 않았다.", "[확인됨] 기존 Java lane 표현은 AI/비개발자에게 검증 목적을 바로 설명하지 않는다.", "사용자 가치: 이름만 보고 작업 범위를 이해하고, 향후에는 불필요한 테스트를 줄이되 불확실한 변경에서 전체 검증을 보장한다."], "badges": ["제안", "확인됨"], "lines": 26, "bytes": 2212, "relPath": "reasoning/decision-log.md"}]}, {"key": "evidence", "label": "02 · evidence/ (Data · 실측)", "items": [{"name": "baseline-and-metrics.md", "title": "Evidence & Baseline Metrics: CI Plan Compiler", "headings": ["기준선", "이후 수집할 지표"], "bullets": ["관측 · 값/상태 · 근거와 범위", "Workflow · CI · .github/workflows/ci.yml", "모듈 영향 계획 · shadow job에서 산출 · PR backend 변경 때 plan artifact만 생성, tests 미실행, verify needs에 없음", "기준선 collector · verify 이름으로 aggregator 식별 · scripts/benchmark/ci-run-collector.mjs", "성능 전후 비교 · 이번 표시명 변경으로 측정하지 않음 · 작업 자체는 명칭/문서만 변경"], "badges": ["미지정"], "lines": 25, "bytes": 1648, "relPath": "evidence/baseline-and-metrics.md"}]}, {"key": "experience", "label": "03 · experience/ (UX · 흐름)", "items": [{"name": "scenarios-and-wireframes.md", "title": "Developer Journey & Pipeline States: CI Plan Compiler", "headings": ["사용자와 목표", "현재와 목표 흐름", "UC", "Pipeline wireframe / 상태"], "bullets": ["단계 · 지금의 마찰 · 기능 개입", "PR diff · backend 변경이 큰 테스트 그룹으로만 분류됨 · FEAT-01 Change Set", "경로 해석 · Gradle 모듈/의존 영향과 분리 · FEAT-02 Module Mapping + Dependency Analysis", "계획 · 고정 task 집합 · FEAT-03 Test Plan Compilation", "불확실성 · 위험 분류가 planner에 완결 연결되지 않음 · FEAT-04 Safety Fallback"], "badges": ["제안"], "lines": 34, "bytes": 2141, "relPath": "experience/scenarios-and-wireframes.md"}]}, {"key": "contracts", "label": "04 · contracts/ (Interface · 계약)", "items": [{"name": "api-and-data-contracts.md", "title": "Workflow & Test Plan Contracts: CI Plan Compiler", "headings": ["현재 workflow contract [확인됨]", "향후 Test Plan artifact [제안]"], "bullets": ["Workflow display name CI 유지.", "내부 IDs plan, hygiene, java, contract, ai, affected-plan-shadow, verify 유지.", "verify job name을 별도 지정하지 않는다. 보호 규칙과 collector가 이 이름에 의존한다.", "outputs와 needs graph는 이 PR에서 변경하지 않는다.", "표시명은 영어 개념 · 한국어 목적 형식. 실제 job/step mapping은 root PRD와 .github/workflows/ci.yml 참조."], "badges": ["제안", "확인됨"], "lines": 17, "bytes": 1162, "relPath": "contracts/api-and-data-contracts.md"}, {"name": "Stable Workflow Identity", "relPath": "contracts/current-workflow", "title": "[계약] Stable Workflow Identity", "headings": ["GitHub Actions", "보장: 표시명을 바꾸어도 내부 DAG와 verify 이름을 유지"], "bullets": ["핵심 필드: workflow CI; job IDs; outputs; needs; verify", "오류/폴백: verify 이름 변경은 보호/collector 계약 검토 전 금지", ".github/workflows/ci.yml"], "badges": ["확인됨"], "lines": 0, "bytes": 0}, {"name": "Test Plan Artifact", "relPath": "contracts/future-plan", "title": "[계약] Test Plan Artifact", "headings": ["JSON · proposal", "보장: 같은 입력에서 재현 가능한 계획과 선택 이유"], "bullets": ["핵심 필드: SHA, changed_paths, modules, tasks, fallback_reason, catalog_version", "오류/폴백: unknown/drift/empty selection이면 full suite", "runtime schema 미구현; contracts/ 문서 참조"], "badges": ["제안"], "lines": 0, "bytes": 0}]}, {"key": "quality", "label": "05 · quality/ (Success · 방어)", "items": [{"name": "task-success-and-test-plan.md", "title": "Task Success, Acceptance & Failure Defense", "headings": ["성공 기준", "Acceptance Criteria", "FAIL"], "bullets": ["REQ-01 표시명은 검증 목적을 영어 개념과 한국어로 설명하고 내부 ID를 보존한다.", "REQ-02 verify required check 이름과 aggregator 동작은 유지한다.", "REQ-03 단계 plan은 변경 경로부터 결과까지 선택 이유·입출력을 보존한다.", "REQ-04 selector/catalog/graph가 불완전하면 전체 검증을 고른다.", "REQ-05 affected 계획은 full regression과 shadow 비교 및 false-negative 측정 전 required가 되지 않는다."], "badges": ["미지정"], "lines": 34, "bytes": 2240, "relPath": "quality/task-success-and-test-plan.md"}]}, {"key": "delivery", "label": "06 · delivery/ (Wave · 롤백)", "items": [{"name": "implementation-waves.md", "title": "Implementation Waves, Rollout & Rollback", "headings": ["경계", "Waves", "Rollout / rollback"], "bullets": ["Workflow presentation/required contract: .github/workflows/ci.yml, scripts/ci/, 관련 source contract tests.", "Module catalog/graph: .github/benchmark-modules.yml, Gradle settings/build logic, Toolkit interface.", "Evidence: Actions artifact, JUnit XML, benchmark collector.", "Wave · 범위 · 의존성", "WAVE-1 · bilingual job/step naming, script/test filename rename, docs · 없음"], "badges": ["미지정", "제안"], "lines": 23, "bytes": 1693, "relPath": "delivery/implementation-waves.md"}]}, {"key": "references", "label": "07 · references/ (Context)", "items": [{"name": "context-and-links.md", "title": "Codebase Context & References", "headings": ["저장소 조사 [확인됨]", "외부 계약"], "bullets": [".github/workflows/ci.yml: workflow identity, selector, backend test, shadow plan, verify.", "scripts/ci/select-ci-checks.mjs: 큰 check 그룹 선택. 모듈별 test selection은 하지 않는다.", "scripts/ci/verify-required-checks.mjs: 선택/실행 결과를 확인하는 required verdict.", "scripts/test/ci-hybrid-checks.test.mjs, ci-backend-test-coverage.test.mjs, ci-run-collector.test.mjs: 계약 검증 대상.", "scripts/benchmark/ci-run-collector.mjs: verify job으로 run aggregator 식별."], "badges": ["확인됨"], "lines": 18, "bytes": 1261, "relPath": "references/context-and-links.md"}]}]}</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('prd-deck-data').textContent);
+  const root = document.documentElement;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  // SVG Text Auto-Fit Helper (prevents any label from clipping or crossing rounded box borders)
+  function estTextPx(str, fs) {
+    let w = 0;
+    for (const ch of String(str ?? '')) {
+      w += ch.charCodeAt(0) > 127 ? fs * 0.96 : (/[A-Z0-9MmwW]/.test(ch) ? fs * 0.64 : fs * 0.53);
+    }
+    return w;
+  }
+  function svgFitText(str, x, y, maxW, fontSize, extraAttrs = '') {
+    const s = String(str ?? '');
+    const rawW = estTextPx(s, fontSize);
+    let fs = fontSize;
+    let lenAttr = '';
+    if (rawW > maxW) {
+      fs = Math.max(12, +(fontSize * (maxW / rawW)).toFixed(2));
+      if (estTextPx(s, fs) > maxW) {
+        lenAttr = ` textLength="${Math.floor(maxW)}" lengthAdjust="spacingAndGlyphs"`;
+      }
+    }
+    return `<text x="${x}" y="${y}" font-size="${fs}"${lenAttr} ${extraAttrs}>${esc(s)}</text>`;
+  }
+
+  // ---------------- 1. POPULATE STATIC & STRUCTURED DATA ----------------
+  document.getElementById('hero-title').textContent = DATA.title;
+  document.getElementById('hero-lead').textContent = DATA.subtitle;
+  document.getElementById('hero-meta').innerHTML = `${esc(DATA.packagePath)}<br>${esc(DATA.sourceRef || '')}`;
+  document.getElementById('finder-pkg-path').textContent = DATA.packagePath || '';
+
+  // Speaker Notes (mapped cleanly in slide order)
+  const noteSlots = [...document.querySelectorAll('.prd-slide .speaker-notes')];
+  (DATA.speakerNotes || []).forEach((note, idx) => {
+    const el = noteSlots[idx];
+    if (el) el.innerHTML = `<div class="notes-label">발표자 해설 노트 · SLIDE 0${idx + 1}</div><div>${esc(note)}</div>`;
+  });
+
+  // Hero KPIs with animated countUp targets
+  const kpiContainer = document.getElementById('hero-kpis');
+  kpiContainer.innerHTML = (DATA.kpis || []).map((k, i) => `
+    <div class="card elevated">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <span style="font-size:12px;color:var(--ink-muted);font-weight:600">${esc(k.label)}</span>
+        <span class="badge ${esc(k.tone || 'accent')}">${esc(k.badge || '[✓ 확인됨]')}</span>
+      </div>
+      <div class="kpi-val"><span data-count-to="${Number(k.value)}" data-decimals="${k.decimals || 0}">0</span>${esc(k.unit || '')}</div>
+      <div class="kpi-delta">${esc(k.delta || '')}</div>
+      <div class="kpi-sub">${esc(k.note || '')}</div>
+      <div class="calib-bar"><div class="calib-fill ${k.barMuted ? 'muted' : ''}" data-bar-pct="${Math.max(4, Math.min(100, Number(k.barPct || 50)))}"></div></div>
+    </div>
+  `).join('');
+
+  // Hero As-Is vs To-Be Summary (Title -> Subtitle/Badge order)
+  document.getElementById('hero-contrast').innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
+        <h3 style="margin:0;font-size:17px;letter-spacing:-0.02em">${esc(DATA.asIs.title)}</h3>
+        <span class="badge danger" style="flex-shrink:0">${esc(DATA.asIs.badge || '[✓ 확인됨] AS-IS')}</span>
+      </div>
+      <p style="margin:0;font-size:13.5px;line-height:1.6;color:var(--ink-secondary)">${esc(DATA.asIs.summary)}</p>
+    </div>
+    <div class="card elevated" style="border-color:rgba(0,113,227,0.28)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
+        <h3 style="margin:0;font-size:17px;letter-spacing:-0.02em">${esc(DATA.toBe.title)}</h3>
+        <span class="badge accent" style="flex-shrink:0">${esc(DATA.toBe.badge || '[✓ 확인됨] TO-BE')}</span>
+      </div>
+      <p style="margin:0;font-size:13.5px;line-height:1.6;color:var(--ink-secondary)">${esc(DATA.toBe.summary)}</p>
+    </div>
+  `;
+
+  // ---------------- 1B. SLIDE 2: TARGET CUSTOMER, PAIN -> RELIEF & DYNAMIC USER FLOW ----------------
+  const CJ = DATA.customerJourney || {
+    title: '누구를 위해, 어떤 불편을 해결하려고 이 기능들이 등장했는가',
+    subtitle: '잠재 고객군별 핵심 고충(Pain)과 이 기능이 제공하는 편안함(Relief)을 User Flow 단계별로 시뮬레이션합니다.',
+    personas: (DATA.useCases || []).slice(0, 3).map((u) => ({
+      name: u.actor,
+      segment: u.id,
+      context: u.flow,
+      pain: DATA.asIs?.title || '기존 수동·지연 병목',
+      relief: u.outcome || DATA.toBe?.title || '즉각적이고 일관된 경험',
+      features: ['FEAT-01']
+    })),
+    journeySteps: [
+      { stage: '상황 진입', featureId: 'Context', beforePain: '어디서부터 확인해야 할지 막막하고 대기 시간이 김', afterRelief: '명확한 진입 기준과 자동 감지로 즉시 시작', whyExists: '초기 진입 마찰과 인지 부하를 없애기 위해 등장' },
+      { stage: '검증 · 탐색', featureId: 'FEAT-01', beforePain: '수동 확인 중 누락이나 오류 위험이 상존함', afterRelief: '시스템이 정합성을 자동 검증해 안심하고 진행', whyExists: '사람의 기억에 의존하던 불안감을 제거하기 위해 등장' },
+      { stage: '핵심 실행', featureId: 'FEAT-02', beforePain: '매번 무거운 초기화와 반복 작업으로 흐름이 끊김', afterRelief: '공유·최적화 구조로 기다림 없이 매끄럽게 처리', whyExists: '가장 큰 대기 고통을 근본적으로 단축하기 위해 등장' },
+      { stage: '결과 · 피드백', featureId: 'FEAT-03', beforePain: '성공·실패 원인이 불투명해 재확인 비용 발생', afterRelief: '정량 근거와 상태가 한눈에 정리되어 즉시 의사결정', whyExists: '투명한 확신과 예측 가능한 완료 경험을 주기 위해 등장' }
+    ]
+  };
+  if (CJ.title) document.getElementById('uf-title').textContent = CJ.title;
+  if (CJ.subtitle) document.getElementById('uf-sub').textContent = CJ.subtitle;
+
+  const personas = (CJ.personas && CJ.personas.length) ? CJ.personas : [{ name: '핵심 사용자', segment: 'Primary', context: '주요 이용 맥락', pain: DATA.asIs?.title || '', relief: DATA.toBe?.title || '', features: ['FEAT-01'] }];
+  const personaPill = document.getElementById('persona-pill');
+  personaPill.style.setProperty('--persona-cols', personas.length);
+  personaPill.innerHTML = `<div class="seg-glider" id="persona-glider"></div>` + personas.map((p, i) => `
+    <button class="seg-btn ${i === 0 ? 'active' : ''}" data-persona-idx="${i}">${esc(p.name)}</button>
+  `).join('');
+  const personaGlider = document.getElementById('persona-glider');
+  const personaBanner = document.getElementById('persona-banner');
+  const ufSvg = document.getElementById('user-flow-svg');
+  const ufInspector = document.getElementById('uf-step-inspector');
+  let curPersonaIdx = 0;
+  let curUfStep = 0;
+  let ufTimer = null;
+
+  function renderPersona(idx) {
+    curPersonaIdx = (idx + personas.length) % personas.length;
+    personaGlider.style.transform = `translateX(${curPersonaIdx * 100}%)`;
+    personaPill.querySelectorAll('[data-persona-idx]').forEach((b, i) => b.classList.toggle('active', i === curPersonaIdx));
+    const p = personas[curPersonaIdx];
+    personaBanner.innerHTML = `
+      <div class="card elevated">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:5px">
+          <div style="font-size:15px;font-weight:700">${esc(p.name)}</div>
+          <span class="badge accent">${esc(p.segment || '잠재 고객')}</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55">${esc(p.context || '')}</div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">해결하려는 기존 불편 (Pain)</div>
+        <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55">${esc(p.pain)}</div>
+      </div>
+      <div class="card elevated" style="border-color:rgba(0,113,227,0.28)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+          <div style="font-size:14px;font-weight:700;color:var(--accent)">제공하는 편안함 (User Relief)</div>
+          <div>${(p.features || []).map((f) => `<span class="badge accent mono">${esc(f)}</span>`).join(' ')}</div>
+        </div>
+        <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55">${esc(p.relief)}</div>
+      </div>
+    `;
+    const pSteps = p.journeySteps || CJ.journeySteps || [];
+    renderUfStep(Math.min(curUfStep, Math.max(0, pSteps.length - 1)));
+  }
+
+  function renderUfStep(sIdx) {
+    const p = personas[curPersonaIdx];
+    const jSteps = (p.journeySteps && p.journeySteps.length) ? p.journeySteps : (CJ.journeySteps || []);
+    if (!jSteps.length) return;
+    curUfStep = (sIdx + jSteps.length) % jSteps.length;
+    const nCount = jSteps.length;
+    const padX = 18;
+    const gap = 22;
+    const boxW = Math.floor((980 - padX * 2 - gap * (nCount - 1)) / nCount);
+
+    const edgesHtml = jSteps.map((_, i) => {
+      if (i >= nCount - 1) return '';
+      const x1 = padX + i * (boxW + gap) + boxW;
+      const x2 = x1 + gap;
+      const done = i <= curUfStep;
+      return `<line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="${done ? 'var(--accent)' : 'var(--line-strong)'}" stroke-width="${i === curUfStep ? 2.8 : 2}" ${i === curUfStep ? 'class="flow-active-edge"' : ''}/>`;
+    }).join('');
+
+    const nodesHtml = jSteps.map((st, i) => {
+      const x = padX + i * (boxW + gap);
+      const act = i === curUfStep;
+      return `
+        <g class="uf-node-group" data-uf-node="${i}">
+          <rect x="${x}" y="22" width="${boxW}" height="80" rx="14"
+                fill="${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}"
+                stroke="${act ? 'var(--accent)' : 'var(--line-strong)'}"
+                stroke-width="${act ? 2.6 : 1.4}"/>
+          ${svgFitText(st.stage, x + boxW / 2, 52, boxW - 22, 13, 'text-anchor="middle" fill="var(--ink-primary)" font-weight="700"')}
+          ${svgFitText(`0${i + 1}단계 · ${st.featureId || 'Flow'}`, x + boxW / 2, 74, boxW - 22, 12, `text-anchor="middle" fill="${act ? 'var(--accent)' : 'var(--ink-muted)'}" font-weight="600"`)}
+        </g>
+      `;
+    }).join('');
+
+    ufSvg.innerHTML = `<g class="svg-layer-edges">${edgesHtml}</g><g class="svg-layer-nodes">${nodesHtml}</g>`;
+    ufSvg.querySelectorAll('[data-uf-node]').forEach((g) => {
+      g.addEventListener('click', () => { stopUfAuto(); renderUfStep(Number(g.dataset.ufNode)); });
+    });
+
+    const cur = jSteps[curUfStep];
+    ufInspector.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <div style="font-size:15px;font-weight:700">${esc(cur.stage)} — 기존에 겪던 불편</div>
+          <span class="badge danger">Before · 마찰 지점</span>
+        </div>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:var(--ink-secondary)">${esc(cur.beforePain)}</p>
+      </div>
+      <div class="card elevated" style="border-color:rgba(0,113,227,0.32)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <div style="font-size:15px;font-weight:700;color:var(--accent)">${esc(cur.stage)} — 기능이 주는 편안함</div>
+          <span class="badge accent mono">${esc(cur.featureId || 'Core Feature')}</span>
+        </div>
+        <p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:var(--ink-primary);font-weight:500">${esc(cur.afterRelief)}</p>
+        <div style="font-size:12px;color:var(--ink-muted)">등장 이유: ${esc(cur.whyExists || '')}</div>
+      </div>
+    `;
+  }
+
+  function startUfAuto() {
+    if (reducedMotion || ufTimer) return;
+    const btn = document.getElementById('btn-uf-play');
+    btn.classList.add('is-playing');
+    btn.textContent = '⏸ 여정 자동 순환 중';
+    ufTimer = setInterval(() => renderUfStep(curUfStep + 1), 2500);
+  }
+  function stopUfAuto() {
+    if (ufTimer) { clearInterval(ufTimer); ufTimer = null; }
+    const btn = document.getElementById('btn-uf-play');
+    btn.classList.remove('is-playing');
+    btn.textContent = '▶ 여정 자동 순환';
+  }
+  document.getElementById('btn-uf-play').addEventListener('click', () => (ufTimer ? stopUfAuto() : startUfAuto()));
+  personaPill.querySelectorAll('[data-persona-idx]').forEach((b) => {
+    b.addEventListener('click', () => { curUfStep = 0; renderPersona(Number(b.dataset.personaIdx)); });
+  });
+  renderPersona(0);
+
+  // ---------------- 2. SLIDE 2: LIVE RACE SIMULATOR ----------------
+  const R = DATA.raceSimulator;
+  document.getElementById('sim-title').textContent = R.title;
+  document.getElementById('sim-sub').textContent = R.subtitle;
+  document.getElementById('race-caption').textContent = R.caption;
+  document.getElementById('asis-badge').textContent = R.asIs.badge;
+  document.getElementById('asis-label').textContent = R.asIs.label;
+  document.getElementById('tobe-badge').textContent = R.toBe.badge;
+  document.getElementById('tobe-label').textContent = R.toBe.label;
+
+  const targetPct = Math.min(95, (R.targetSec / R.maxSec) * 100);
+  document.getElementById('target-marker-1').style.left = targetPct + '%';
+  document.getElementById('target-marker-2').style.left = targetPct + '%';
+
+  const dotsAsIs = document.getElementById('dots-asis');
+  const dotsToBe = document.getElementById('dots-tobe');
+  dotsAsIs.innerHTML = Array.from({ length: R.asIs.units }, (_, i) => `<span class="unit-dot" title="개별 실행 단위 #${i+1}"></span>`).join('');
+  dotsToBe.innerHTML = `<span class="unit-dot lit-template" title="공유 템플릿 1회 초기화"></span>` +
+    Array.from({ length: R.toBe.units }, (_, i) => `<span class="unit-dot" title="경량 복제 단위 #${i+1}"></span>`).join('');
+
+  document.getElementById('decisions-grid').innerHTML = (DATA.decisions || []).slice(0, 3).map((d) => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:5px">
+        <div style="font-size:14.5px;font-weight:700">${esc(d.topic)}</div>
+        <span class="badge" style="flex-shrink:0">${esc(d.id)} · ${esc(d.status)}</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55">${esc(d.chosen)}</div>
+    </div>
+  `).join('');
+
+  let raceRaf = null;
+  function runRaceSimulation() {
+    if (raceRaf) cancelAnimationFrame(raceRaf);
+    const asDots = [...dotsAsIs.querySelectorAll('.unit-dot')];
+    const tbDots = [...dotsToBe.querySelectorAll('.unit-dot:not(.lit-template)')];
+    const progAs = document.getElementById('prog-asis');
+    const progTb = document.getElementById('prog-tobe');
+    const clockEl = document.getElementById('race-clock');
+    const statAs = document.getElementById('asis-stat');
+    const statTb = document.getElementById('tobe-stat');
+
+    if (reducedMotion) {
+      progAs.style.width = ((R.asIs.sec / R.maxSec) * 100) + '%';
+      progTb.style.width = ((R.toBe.sec / R.maxSec) * 100) + '%';
+      asDots.forEach((d) => d.classList.add('lit-bad'));
+      tbDots.forEach((d) => d.classList.add('lit-ok'));
+      clockEl.textContent = `최종 실측 중앙값: ${R.asIs.sec}s → ${R.toBe.sec}s (목표 ${R.targetSec}s)`;
+      statAs.textContent = `${R.asIs.sec}s 완료`;
+      statTb.textContent = `${R.toBe.sec}s 완료 (${R.deltaLabel})`;
+      return;
+    }
+
+    asDots.forEach((d) => d.classList.remove('lit-bad'));
+    tbDots.forEach((d) => d.classList.remove('lit-ok'));
+    const durationMs = 4200;
+    const t0 = performance.now();
+
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 2.2);
+      const curSec = Math.round(eased * R.maxSec);
+      clockEl.textContent = `시뮬레이션 타임라인: ${curSec}s / 목표선 ${R.targetSec}s (초록 마커)`;
+
+      const asElapsed = Math.min(curSec, R.asIs.sec);
+      const tbElapsed = Math.min(curSec, R.toBe.sec);
+      progAs.style.width = ((asElapsed / R.maxSec) * 100).toFixed(1) + '%';
+      progTb.style.width = ((tbElapsed / R.maxSec) * 100).toFixed(1) + '%';
+
+      const asLit = Math.floor((asElapsed / R.asIs.sec) * asDots.length);
+      const tbLit = Math.floor((tbElapsed / R.toBe.sec) * tbDots.length);
+      asDots.forEach((d, idx) => d.classList.toggle('lit-bad', idx < asLit));
+      tbDots.forEach((d, idx) => d.classList.toggle('lit-ok', idx < tbLit));
+
+      statAs.textContent = curSec >= R.asIs.sec ? `${R.asIs.sec}s 도달 (${R.asIs.detail})` : `${asElapsed}s 진행 중...`;
+      statTb.textContent = curSec >= R.toBe.sec ? `✓ ${R.toBe.sec}s 조기 완료! (${R.deltaLabel})` : `${tbElapsed}s 진행 중...`;
+
+      if (p < 1) raceRaf = requestAnimationFrame(tick);
+    };
+    raceRaf = requestAnimationFrame(tick);
+  }
+  document.getElementById('btn-run-race').addEventListener('click', runRaceSimulation);
+
+  // ---------------- 3. SLIDE 3: STATE CONSOLE & SCOPE ----------------
+  const stateGlider = document.getElementById('state-glider');
+  const stateBtns = [...document.querySelectorAll('[data-state-idx]')];
+  const stateScreen = document.getElementById('state-screen');
+  const stateFlowSvg = document.getElementById('state-flow-svg');
+
+  function renderState(idx) {
+    stateGlider.style.transform = `translateX(${idx * 100}%)`;
+    stateBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    const st = DATA.states[idx] || DATA.states[0];
+    stateScreen.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
+        <h3 style="margin:0;font-size:17px">${esc(st.title)}</h3>
+        <span class="badge ${esc(st.tone || 'accent')}" style="flex-shrink:0">${esc(st.badge)}</span>
+      </div>
+      <div class="mono" style="font-size:11.5px;color:var(--ink-muted);margin-bottom:6px">${esc(st.metric)}</div>
+      <p style="margin:0;font-size:13px;line-height:1.58;color:var(--ink-secondary)">${esc(st.desc)}</p>
+    `;
+    const nodes = DATA.stateFlowNodes || ['입력/변경', '계획·검증', '실행·격리', '판정·아티팩트'];
+    const boxW = 172, gap = 20;
+    const edgesSvg = nodes.map((_, i) => {
+      if (i >= nodes.length - 1) return '';
+      const x = 16 + i * (boxW + gap);
+      return `<line x1="${x + boxW}" y1="58" x2="${x + boxW + gap}" y2="58" stroke="${i <= idx ? 'var(--accent)' : 'var(--line-strong)'}" stroke-width="2.2" ${i === idx ? 'class="flow-active-edge"' : ''}/>`;
+    }).join('');
+    const boxesSvg = nodes.map((n, i) => {
+      const x = 16 + i * (boxW + gap);
+      const active = i === idx;
+      return `
+        <g>
+          <rect x="${x}" y="24" width="${boxW}" height="68" rx="14" fill="${active ? 'var(--accent-soft)' : 'var(--bg-surface)'}" stroke="${active ? 'var(--accent)' : 'var(--line-strong)'}" stroke-width="${active ? 2.4 : 1.3}"/>
+          ${svgFitText(n, x + boxW / 2, 52, boxW - 24, 12.5, 'text-anchor="middle" fill="var(--ink-primary)" font-weight="700"')}
+          ${svgFitText(`0${i + 1}단계 · 상태 흐름`, x + boxW / 2, 73, boxW - 24, 12, 'text-anchor="middle" fill="var(--ink-muted)" font-weight="500"')}
+        </g>
+      `;
+    }).join('');
+    stateFlowSvg.innerHTML = `<g class="svg-layer-edges">${edgesSvg}</g><g class="svg-layer-nodes">${boxesSvg}</g>`;
+  }
+  stateBtns.forEach((b, i) => b.addEventListener('click', () => renderState(i)));
+  renderState(2); // Normal default
+
+  const ucList = document.getElementById('uc-list');
+  ucList.innerHTML = (DATA.useCases || []).map((u, i) => `
+    <button class="uc-item ${i === 0 ? 'active' : ''}" data-uc-idx="${i}">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:4px">${esc(u.flow)}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-muted)">
+        <span class="mono" style="font-weight:600;color:var(--accent)">${esc(u.id)} · ${esc(u.actor)}</span>
+        <span>${esc(u.outcome)}</span>
+      </div>
+    </button>
+  `).join('');
+  ucList.querySelectorAll('.uc-item').forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      ucList.querySelectorAll('.uc-item').forEach((x, j) => x.classList.toggle('active', i === j));
+      renderState(i % DATA.states.length);
+    });
+  });
+
+  document.getElementById('scope-grid').innerHTML = `
+    <div class="card">
+      <span class="badge ok">[IN-SCOPE] 이번 과제 포함 범위</span>
+      <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--ink-secondary)">${esc(DATA.inScope)}</p>
+    </div>
+    <div class="card">
+      <span class="badge warn">[OUT-OF-SCOPE] 명시적 제외 · 비목표</span>
+      <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--ink-secondary)">${esc(DATA.outOfScope)}</p>
+    </div>
+  `;
+
+  // ---------------- 4. SLIDE 4: C4 SVG & AUTO-PLAYING SEQUENCE ----------------
+  const c4Svg = document.getElementById('c4-svg');
+  const seqRibbon = document.getElementById('seq-ribbon');
+  const seqInspector = document.getElementById('seq-inspector');
+  let seqIdx = 0;
+  let seqTimer = null;
+
+  function estPillWidth(str) {
+    let w = 20;
+    for (const ch of String(str || '')) w += ch.charCodeAt(0) > 127 ? 11.2 : 6.4;
+    return Math.max(52, Math.ceil(w));
+  }
+
+  function renderSequence(idx) {
+    const steps = DATA.sequenceSteps;
+    seqIdx = (idx + steps.length) % steps.length;
+    const cur = steps[seqIdx];
+    seqRibbon.style.setProperty('--seq-cols', Math.min(6, Math.max(1, steps.length)));
+
+    // Normalize vertical breathing room inside 980x288 viewBox so top/bottom callout pills never clip
+    const rawNodes = DATA.c4Nodes || [];
+    const minY = Math.min(...rawNodes.map((n) => n.y), 40);
+    const yShift = minY < 48 ? (48 - minY) : 18;
+    const nodes = rawNodes.map((n) => ({ ...n, y: n.y + yShift }));
+    const edges = DATA.c4Edges || [];
+    const nodeMap = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    const placedPills = [];
+
+    const boxesOverlap = (ax, ay, aw, ah, bx, by, bw, bh, pad = 5) =>
+      ax - pad < bx + bw && ax + aw + pad > bx && ay - pad < by + bh && ay + ah + pad > by;
+
+    const edgesPaths = [];
+    const labelPills = [];
+
+    edges.forEach((e, ei) => {
+      const a = nodeMap[e.from], b = nodeMap[e.to];
+      if (!a || !b) return;
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      const x2 = b.x, y2 = b.y + b.h / 2;
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const isAct = cur.activeEdge === ei;
+
+      edgesPaths.push(`
+        <path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none"
+              stroke="${isAct ? 'var(--accent)' : 'var(--line-strong)'}"
+              stroke-width="${isAct ? 2.8 : 1.7}"
+              ${isAct ? 'class="flow-active-edge"' : ''}/>
+      `);
+
+      if (!e.label) return;
+      const pw = estPillWidth(e.label);
+      const ph = 22;
+      const clampX = (cx) => Math.max(pw / 2 + 8, Math.min(980 - pw / 2 - 8, cx));
+
+      const topRailY = Math.max(18, Math.min(a.y, b.y) - 20);
+      const botRailY = Math.min(270, Math.max(a.y + a.h, b.y + b.h) + 20);
+      const candidates = [];
+
+      // Only place inline on the wire if the horizontal gap between boxes comfortably fits the pill
+      if (x2 - x1 >= pw + 18 && Math.abs(y2 - y1) < 22) {
+        candidates.push([clampX(mx), my]);
+      }
+      if (y2 > y1 + 18) {
+        candidates.push([clampX(mx), botRailY], [clampX(mx), topRailY]);
+      } else {
+        candidates.push([clampX(mx), topRailY], [clampX(mx), botRailY]);
+      }
+      candidates.push([clampX(mx - 24), topRailY - 18], [clampX(mx + 24), botRailY + 14]);
+
+      let chosen = candidates[0];
+      for (const [cx, cy] of candidates) {
+        const rx = cx - pw / 2, ry = cy - ph / 2;
+        const hitNode = nodes.some((n) => boxesOverlap(rx, ry, pw, ph, n.x, n.y, n.w, n.h, 4));
+        const hitPill = placedPills.some((p) => boxesOverlap(rx, ry, pw, ph, p.x, p.y, p.w, p.h, 6));
+        if (!hitNode && !hitPill) {
+          chosen = [cx, cy];
+          break;
+        }
+      }
+
+      const [lx, ly] = chosen;
+      placedPills.push({ x: lx - pw / 2, y: ly - ph / 2, w: pw, h: ph });
+      const displaced = Math.abs(ly - my) > 8 || Math.abs(lx - mx) > 8;
+      const stemY2 = ly < my ? ly + ph / 2 : ly - ph / 2;
+
+      labelPills.push(`
+        <g class="svg-edge-pill">
+          ${displaced ? `
+            <line x1="${mx}" y1="${my}" x2="${lx}" y2="${stemY2}"
+                  stroke="${isAct ? 'var(--accent)' : 'var(--line-strong)'}"
+                  stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+            <circle cx="${mx}" cy="${my}" r="3" fill="${isAct ? 'var(--accent)' : 'var(--ink-muted)'}"/>
+          ` : ''}
+          <rect x="${(lx - pw / 2).toFixed(1)}" y="${(ly - ph / 2).toFixed(1)}" width="${pw}" height="${ph}" rx="11"
+                fill="var(--bg-stage)"
+                stroke="${isAct ? 'var(--accent)' : 'var(--line-strong)'}"
+                stroke-width="${isAct ? 1.8 : 1.1}"/>
+          <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle"
+                fill="${isAct ? 'var(--accent)' : 'var(--ink-secondary)'}"
+                font-size="12" font-weight="${isAct ? 700 : 600}">${esc(e.label)}</text>
+        </g>
+      `);
+    });
+
+    const nodesHtml = nodes.map((n) => {
+      const isAct = (cur.activeNodes || []).includes(n.id);
+      const dash = n.proposed ? 'stroke-dasharray="6 4"' : '';
+      const innerW = n.w - 28;
+      return `
+        <g>
+          <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14"
+                fill="${isAct ? 'var(--accent-soft)' : 'var(--bg-stage)'}"
+                stroke="${isAct ? 'var(--accent)' : 'var(--line-strong)'}"
+                stroke-width="${isAct ? 2.6 : 1.5}" ${dash}/>
+          ${svgFitText(n.title, n.x + 14, n.y + 29, innerW, 14, 'fill="var(--ink-primary)" font-weight="700"')}
+          ${svgFitText(n.sub, n.x + 14, n.y + 51, innerW, 13, 'fill="var(--ink-secondary)"')}
+          ${svgFitText(n.proposed ? '[제안 · 후보 계층]' : '[✓ 확인됨 · 현행]', n.x + 14, n.y + 77, innerW, 12, `fill="${n.proposed ? 'var(--accent)' : 'var(--ink-muted)'}" font-weight="600"`)}
+        </g>
+      `;
+    }).join('');
+
+    // Strict 3-layer Z-order: 1) Edges -> 2) Nodes -> 3) Opaque Pill Labels on top
+    c4Svg.innerHTML = `<g class="svg-layer-edges">${edgesPaths.join('')}</g><g class="svg-layer-nodes">${nodesHtml}</g><g class="svg-layer-labels">${labelPills.join('')}</g>`;
+
+    seqRibbon.innerHTML = steps.map((s, i) => `
+      <button class="seq-step-card ${i === seqIdx ? 'active' : ''}" data-seq-btn="${i}">
+        <strong style="display:block;font-size:12.5px;margin-bottom:3px">${esc(s.title)}</strong>
+        <span class="muted-step" style="margin:0">0${i + 1}단계 · ${esc(s.boundary)}</span>
+      </button>
+    `).join('');
+    seqRibbon.querySelectorAll('[data-seq-btn]').forEach((b) => {
+      b.addEventListener('click', () => { stopSeqAuto(); renderSequence(Number(b.dataset.seqBtn)); });
+    });
+
+    seqInspector.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:5px">
+        <div>
+          <div style="font-size:16px;font-weight:700">${esc(cur.title)}</div>
+          <div class="mono" style="font-size:11.5px;color:var(--accent);margin-top:2px">0${seqIdx + 1} / 0${steps.length}단계 · ${esc(cur.boundary)}</div>
+        </div>
+        <span class="badge" style="flex-shrink:0">${esc(cur.guard)}</span>
+      </div>
+      <div style="font-size:13.5px;color:var(--ink-secondary);line-height:1.58">${esc(cur.detail)}</div>
+    `;
+  }
+
+  function startSeqAuto() {
+    if (reducedMotion || seqTimer) return;
+    document.getElementById('seq-play').classList.add('is-playing');
+    document.getElementById('seq-play').textContent = '⏸ 자동 순환 중';
+    seqTimer = setInterval(() => renderSequence(seqIdx + 1), 2600);
+  }
+  function stopSeqAuto() {
+    if (seqTimer) { clearInterval(seqTimer); seqTimer = null; }
+    document.getElementById('seq-play').classList.remove('is-playing');
+    document.getElementById('seq-play').textContent = '▶ 자동 순환';
+  }
+  document.getElementById('seq-play').addEventListener('click', () => (seqTimer ? stopSeqAuto() : startSeqAuto()));
+  document.getElementById('seq-prev').addEventListener('click', () => { stopSeqAuto(); renderSequence(seqIdx - 1); });
+  document.getElementById('seq-next').addEventListener('click', () => { stopSeqAuto(); renderSequence(seqIdx + 1); });
+  renderSequence(0);
+
+  // ---------------- 5. SLIDE 5: MACOS FINDER 3-COLUMN INSPECTOR ----------------
+  const col1 = document.getElementById('miller-col-1');
+  const col2 = document.getElementById('miller-col-2');
+  const col3 = document.getElementById('miller-col-3');
+  const finderCrumb = document.getElementById('finder-crumb');
+  const finderStats = document.getElementById('finder-stats');
+  let curFolderIdx = 0, curFileIdx = 0;
+
+  function renderFinder(fIdx, itemIdx = 0) {
+    curFolderIdx = fIdx;
+    const folders = DATA.finderFolders || [];
+    const folder = folders[fIdx] || folders[0];
+    curFileIdx = Math.min(itemIdx, (folder.items || []).length - 1);
+    const item = folder.items[curFileIdx];
+
+    col1.innerHTML = folders.map((f, i) => `
+      <button class="f-row ${i === fIdx ? 'selected' : ''}" data-f-idx="${i}">
+        <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.label)}</span>
+        <span>›</span>
+      </button>
+    `).join('');
+    col1.querySelectorAll('[data-f-idx]').forEach((b) => {
+      b.addEventListener('click', () => renderFinder(Number(b.dataset.fIdx), 0));
+    });
+
+    col2.className = 'miller-col stagger-col';
+    col2.innerHTML = (folder.items || []).map((it, j) => `
+      <button class="f-row ${j === curFileIdx ? 'selected' : ''}" data-it-idx="${j}">
+        <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</span>
+        <span>›</span>
+      </button>
+    `).join('');
+    col2.querySelectorAll('[data-it-idx]').forEach((b) => {
+      b.addEventListener('click', () => renderFinder(curFolderIdx, Number(b.dataset.itIdx)));
+    });
+
+    col3.className = 'miller-col stagger-col';
+    if (item) {
+      finderCrumb.textContent = `${DATA.packagePath || 'docs/'} / ${item.relPath}`;
+      finderStats.textContent = item.lines ? `${item.lines} lines · ${item.bytes} bytes` : '구조화 기술 계약';
+      col3.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line-hair)">
+          <span class="mono" style="font-size:12px;color:var(--accent);font-weight:700">${esc(item.relPath)}</span>
+          <div style="display:flex;gap:4px">${(item.badges || []).map((b) => `<span class="badge">[${esc(b)}]</span>`).join('')}</div>
+        </div>
+        <h3 style="margin:12px 0 8px;font-size:17px;letter-spacing:-0.02em">${esc(item.title)}</h3>
+        ${(item.headings && item.headings.length)
+          ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">${item.headings.map((h) => `<span class="mod-chip">${esc(h)}</span>`).join('')}</div>`
+          : ''}
+        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:var(--ink-secondary)">
+          ${(item.bullets || []).filter(Boolean).map((b) => `<li>${esc(b)}</li>`).join('')}
+        </ul>
+      `;
+    }
+  }
+  renderFinder(0, 0);
+
+  // ---------------- 6. SLIDE 6: BENCHMARKS, REQ & FAILURE MATRIX ----------------
+  document.getElementById('calib-footnote').textContent = DATA.calibrationNote || '0 기준선 보정 · 단위/표본 명시';
+  const maxBench = Math.max(...(DATA.benchmarks || []).map((b) => Math.max(b.before, b.after)), 1);
+  document.getElementById('bench-list').innerHTML = (DATA.benchmarks || []).map((b) => `
+    <div class="bench-row">
+      <div>
+        <div style="font-weight:600">${esc(b.name)}</div>
+        <div style="font-size:11px;color:var(--ink-muted)">${esc(b.note || '')}</div>
+      </div>
+      <div class="dual-bars">
+        <div class="b-line" style="width:${((b.before / maxBench) * 100).toFixed(1)}%;background:var(--ink-muted)"></div>
+        <div class="b-line" style="width:${((b.after / maxBench) * 100).toFixed(1)}%;background:var(--accent)"></div>
+      </div>
+      <div class="mono" style="text-align:right;font-size:12px">
+        <span style="color:var(--ink-muted)">${b.before}${esc(b.unit)}</span> → <strong>${b.after}${esc(b.unit)}</strong>
+        <div style="color:var(--accent);font-weight:700;font-size:11px">${esc(b.delta)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const failPills = document.getElementById('fail-pills');
+  const failDetail = document.getElementById('fail-detail');
+  function renderFail(idx) {
+    const f = DATA.failures[idx];
+    failPills.querySelectorAll('.fail-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    failDetail.innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span class="mono" style="font-weight:700;color:var(--state-danger)">${esc(f.id)} · ${esc(f.title)}</span>
+        <span class="badge">${esc(f.status)}</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:6px">예상 위험: ${esc(f.risk)}</div>
+      <div style="font-size:13.5px;font-weight:600;line-height:1.55">방어 설계: ${esc(f.defense)}</div>
+    `;
+  }
+  failPills.innerHTML = (DATA.failures || []).map((f, i) => `<button class="fail-btn ${i === 0 ? 'active' : ''}" data-fail-idx="${i}">${esc(f.id)}</button>`).join('');
+  failPills.querySelectorAll('[data-fail-idx]').forEach((b) => b.addEventListener('click', () => renderFail(Number(b.dataset.failIdx))));
+  if ((DATA.failures || []).length) renderFail(0);
+
+  document.getElementById('req-matrix').innerHTML = `
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px">요구사항 ↔ 수용 기준(AC) 핵심 매핑</div>
+    <div class="bento-grid-3">
+      ${(DATA.requirements || []).map((r) => `
+        <div style="padding:10px 12px;border-radius:12px;background:var(--bg-stage);border:1px solid var(--line-hair)">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px">
+            <span class="mono" style="font-weight:700;color:var(--accent)">${esc(r.id)}</span>
+            <span class="badge">${esc(r.priority)}</span>
+          </div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:3px">${esc(r.title)}</div>
+          <div style="font-size:12px;color:var(--ink-secondary);line-height:1.5">${esc(r.verify)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // ---------------- 7. SLIDE 7: INTERACTIVE FORK-JOIN WAVE DAG ----------------
+  const dagSvg = document.getElementById('dag-svg');
+  const waveInspector = document.getElementById('wave-inspector');
+  const waveGlider = document.getElementById('wave-glider');
+  const waveFilterBtns = [...document.querySelectorAll('[data-wave-filter]')];
+  let selectedWaveId = DATA.waves[0]?.id;
+  let activeWaveFilter = 'all';
+  let wavePlayTimer = null;
+
+  function renderDag() {
+    const waves = DATA.waves;
+    const wMap = Object.fromEntries(waves.map((w) => [w.id, w]));
+
+    const parallelZone = `
+      <rect x="330" y="12" width="320" height="244" rx="18" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity="0.28" stroke-dasharray="6 4"/>
+      <text x="490" y="30" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">병렬 워크트리 구간 · 파일 충돌 없이 동시 구현 가능</text>
+    `;
+
+    const edges = [];
+    waves.forEach((w) => {
+      (w.dependsOn || []).forEach((depId) => {
+        const src = wMap[depId];
+        if (!src) return;
+        const x1 = src.x + src.w, y1 = src.y + src.h / 2;
+        const x2 = w.x, y2 = w.y + w.h / 2;
+        const mx = (x1 + x2) / 2;
+        const isRelated = selectedWaveId === w.id || selectedWaveId === src.id;
+        edges.push(`<path class="dag-edge ${isRelated ? 'active' : ''}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`);
+      });
+    });
+
+    const nodes = waves.map((w) => {
+      const matchFilter = activeWaveFilter === 'all' || w.lane === activeWaveFilter;
+      const sel = w.id === selectedWaveId;
+      const innerW = w.w - 28;
+      return `
+        <g class="dag-node-group ${sel ? 'selected' : ''} ${!matchFilter ? 'dimmed' : ''}" data-wave-node="${esc(w.id)}">
+          <rect class="dag-node-rect" x="${w.x}" y="${w.y}" width="${w.w}" height="${w.h}" rx="13"/>
+          ${svgFitText(w.title, w.x + 14, w.y + 26, innerW, 13, 'fill="var(--ink-primary)" font-weight="700"')}
+          ${svgFitText(`${w.id} · ${w.status}`, w.x + 14, w.y + 45, innerW, 12, 'fill="var(--accent)" font-weight="600"')}
+          ${svgFitText(w.reqs, w.x + 14, w.y + 62, innerW, 12, 'fill="var(--ink-muted)"')}
+        </g>
+      `;
+    }).join('');
+
+    dagSvg.innerHTML = parallelZone + edges.join('') + nodes;
+    dagSvg.querySelectorAll('[data-wave-node]').forEach((g) => {
+      g.addEventListener('click', () => {
+        selectedWaveId = g.dataset.waveNode;
+        renderDag();
+      });
+    });
+
+    const cur = wMap[selectedWaveId] || waves[0];
+    waveInspector.innerHTML = `
+      <div>
+        <div style="font-size:15.5px;font-weight:700;margin-bottom:2px">${esc(cur.title)}</div>
+        <div class="mono" style="font-size:11.5px;font-weight:600;color:var(--accent);margin-bottom:8px">${esc(cur.id)} · ${esc(cur.status)}</div>
+        <div style="margin-bottom:6px">${(cur.modules || []).map((m) => `<span class="mod-chip mono">${esc(m)}</span>`).join('')}</div>
+        <div style="font-size:12px;color:var(--ink-muted)">선행 의존성(Blocked-by): ${(cur.dependsOn && cur.dependsOn.length) ? esc(cur.dependsOn.join(', ')) : '없음 (즉시 착수 가능)'}</div>
+      </div>
+      <div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:4px">연결 요구사항 · 검증 게이트 · 즉시 롤백</div>
+        <div style="font-size:12.5px;line-height:1.6;color:var(--ink-secondary)">
+          <div><strong>추적 REQ:</strong> <span class="mono">${esc(cur.reqs)}</span></div>
+          <div><strong>독립 검증:</strong> ${esc(cur.gate)}</div>
+          <div><strong>즉시 롤백:</strong> ${esc(cur.rollback)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  waveFilterBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      activeWaveFilter = btn.dataset.waveFilter;
+      waveGlider.style.transform = `translateX(${idx * 100}%)`;
+      waveFilterBtns.forEach((b, j) => b.classList.toggle('active', j === idx));
+      const firstMatch = DATA.waves.find((w) => activeWaveFilter === 'all' || w.lane === activeWaveFilter);
+      if (firstMatch) selectedWaveId = firstMatch.id;
+      renderDag();
+    });
+  });
+
+  document.getElementById('btn-wave-play').addEventListener('click', () => {
+    if (wavePlayTimer) {
+      clearInterval(wavePlayTimer);
+      wavePlayTimer = null;
+      document.getElementById('btn-wave-play').classList.remove('is-playing');
+      document.getElementById('btn-wave-play').textContent = '▶ Wave 순차 재생';
+      return;
+    }
+    let wi = 0;
+    document.getElementById('btn-wave-play').classList.add('is-playing');
+    document.getElementById('btn-wave-play').textContent = '⏸ Wave 재생 중';
+    selectedWaveId = DATA.waves[0].id;
+    renderDag();
+    wavePlayTimer = setInterval(() => {
+      wi = (wi + 1) % DATA.waves.length;
+      selectedWaveId = DATA.waves[wi].id;
+      renderDag();
+    }, 1800);
+  });
+  renderDag();
+
+  // ---------------- 8. KEYNOTE SLIDE & PROGRESSIVE STEP CONTROLLER ----------------
+  const slides = [...document.querySelectorAll('.prd-slide')];
+  const chapterBar = document.getElementById('chapter-bar');
+  const footerCounter = document.getElementById('footer-counter');
+  const stepDots = document.getElementById('step-dots');
+
+  let curSlide = 0;
+  let curStep = 0;
+  let deckAutoTimer = null;
+
+  chapterBar.innerHTML = slides.map((s, i) => `
+    <button class="chap-pill ${i === 0 ? 'active' : ''}" data-goto-slide="${i}">
+      <span class="chap-num">0${i + 1}</span>${esc(s.dataset.chapter)}
+    </button>
+  `).join('');
+  chapterBar.querySelectorAll('[data-goto-slide]').forEach((b) => {
+    b.addEventListener('click', () => goSlide(Number(b.dataset.gotoSlide), true));
+  });
+
+  function animateSlideTelemetry(slideEl) {
+    // Animate countUp numbers
+    slideEl.querySelectorAll('[data-count-to]').forEach((el) => {
+      const target = Number(el.dataset.countTo);
+      const dec = Number(el.dataset.decimals || 0);
+      if (reducedMotion) { el.textContent = target.toFixed(dec); return; }
+      const t0 = performance.now();
+      const dur = 850;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = (target * eased).toFixed(dec);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    // Animate calibrated bars
+    slideEl.querySelectorAll('[data-bar-pct]').forEach((bar) => {
+      bar.style.width = '0%';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { bar.style.width = bar.dataset.barPct + '%'; });
+      });
+    });
+  }
+
+  function applyStepVisibility() {
+    const activeEl = slides[curSlide];
+    const stepEls = [...activeEl.querySelectorAll('[data-step]')];
+    stepEls.forEach((el) => {
+      const idx = Number(el.dataset.step);
+      el.classList.toggle('step-visible', idx <= curStep);
+      el.classList.toggle('step-current', idx === curStep && stepEls.length > 1 && curStep > 0);
+    });
+    footerCounter.textContent = `SLIDE 0${curSlide + 1} / 0${slides.length} · STEP ${curStep + 1}/${Math.max(1, stepEls.length)}`;
+    stepDots.innerHTML = slides.map((_, i) => `<span class="s-dot ${i === curSlide ? 'on' : ''}"></span>`).join('');
+  }
+
+  function goSlide(idx, revealAll = false) {
+    curSlide = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === curSlide));
+    chapterBar.querySelectorAll('.chap-pill').forEach((p, i) => {
+      const isAct = i === curSlide;
+      p.classList.toggle('active', isAct);
+      if (isAct) {
+        const targetLeft = p.offsetLeft - (chapterBar.clientWidth - p.offsetWidth) / 2;
+        chapterBar.scrollTo({ left: Math.max(0, targetLeft), behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    });
+
+    const stepEls = [...slides[curSlide].querySelectorAll('[data-step]')];
+    // Slide header is always visible, and data-step="0" (the first main component) is immediately visible on arrival!
+    curStep = revealAll ? Math.max(0, stepEls.length - 1) : 0;
+    applyStepVisibility();
+
+    if (curSlide === 0) animateSlideTelemetry(slides[0]);
+    if (curSlide === 1) startUfAuto(); else stopUfAuto();
+    if (curSlide === 2) runRaceSimulation();
+    if (curSlide === 4) startSeqAuto(); else stopSeqAuto();
+  }
+
+  function stepNext() {
+    const stepEls = [...slides[curSlide].querySelectorAll('[data-step]')];
+    if (curStep < stepEls.length - 1) {
+      curStep++;
+      applyStepVisibility();
+    } else if (curSlide < slides.length - 1) {
+      goSlide(curSlide + 1, false);
+    }
+  }
+
+  function stepPrev() {
+    if (curStep > 0) {
+      curStep--;
+      applyStepVisibility();
+    } else if (curSlide > 0) {
+      goSlide(curSlide - 1, true);
+    }
+  }
+
+  document.getElementById('btn-next').addEventListener('click', stepNext);
+  document.getElementById('btn-prev').addEventListener('click', stepPrev);
+
+  // Mode Switcher (Stage <-> Reader) with Sliding Glider
+  const modeGlider = document.getElementById('mode-glider');
+  const modeBtns = [...document.querySelectorAll('[data-set-mode]')];
+  function setMode(mode) {
+    root.dataset.mode = mode;
+    const idx = mode === 'reader' ? 1 : 0;
+    modeGlider.style.transform = `translateX(${idx * 100}%)`;
+    modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.setMode === mode));
+    if (mode === 'reader') {
+      animateSlideTelemetry(document);
+      runRaceSimulation();
+    } else {
+      goSlide(curSlide, true);
+    }
+  }
+  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.setMode)));
+
+  // Theme & Notes & Auto-Play Presentation
+  document.getElementById('btn-theme').addEventListener('click', (e) => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    e.currentTarget.textContent = next === 'dark' ? '라이트 키노트' : '다크 키노트';
+  });
+
+  document.getElementById('btn-notes').addEventListener('click', (e) => {
+    const open = root.dataset.notes === 'open' ? 'closed' : 'open';
+    root.dataset.notes = open;
+    e.currentTarget.classList.toggle('is-playing', open === 'open');
+  });
+
+  document.getElementById('btn-autoplay').addEventListener('click', (e) => {
+    if (deckAutoTimer) {
+      clearInterval(deckAutoTimer);
+      deckAutoTimer = null;
+      e.currentTarget.classList.remove('is-playing');
+      e.currentTarget.textContent = '▶ 자동 발표';
+      return;
+    }
+    if (root.dataset.mode !== 'stage') setMode('stage');
+    e.currentTarget.classList.add('is-playing');
+    e.currentTarget.textContent = '⏸ 발표 중';
+    deckAutoTimer = setInterval(() => {
+      const stepEls = [...slides[curSlide].querySelectorAll('[data-step]')];
+      if (curStep < stepEls.length - 1 || curSlide < slides.length - 1) stepNext();
+      else goSlide(0, false);
+    }, 2800);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    if (root.dataset.mode === 'stage') {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); stepNext(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepPrev(); }
+    }
+    if (e.key.toLowerCase() === 'n') document.getElementById('btn-notes').click();
+    if (e.key.toLowerCase() === 'r') setMode(root.dataset.mode === 'stage' ? 'reader' : 'stage');
+  });
+
+  // Initial Boot
+  goSlide(0, true);
+})();
+</script>
+</body>
+</html>

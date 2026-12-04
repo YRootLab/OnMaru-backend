@@ -9,14 +9,10 @@ import com.yrootlab.onmaru.operations.admission.AdmissionSubject;
 import com.yrootlab.onmaru.operations.admission.OperationBudget;
 import com.yrootlab.onmaru.operations.admission.SubjectType;
 import com.yrootlab.onmaru.persistence.operations.admission.JdbcAdmissionStore;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.io.PrintWriter;
@@ -40,17 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcAdmissionStoreTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
 
     private DataSource dataSource;
     private AdmissionPolicy policy;
@@ -58,26 +46,15 @@ class JdbcAdmissionStoreTests {
 
     @BeforeAll
     static void startPostgres() {
-        postgres.start();
     }
 
     @AfterAll
     static void stopPostgres() {
-        postgres.stop();
     }
 
     @BeforeEach
     void resetDatabase() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         dataSource = new DriverManagerDataSource(jdbcUrl(), USERNAME, PASSWORD);
         policy = new AdmissionPolicy(Duration.ofMinutes(1), List.of(
                 new OperationBudget("journey.ai", SubjectType.MEMBER, 5, Duration.ofDays(1))
@@ -86,6 +63,107 @@ class JdbcAdmissionStoreTests {
                 "journey.ai",
                 new AdmissionSubject(SubjectType.MEMBER, "member-1")
         );
+    }
+
+    @Test
+    void orphanCompensationIsRetriedOnceAndPreventsLateRunCreation() throws Exception {
+        var store = new JdbcAdmissionStore(dataSource);
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, "orphan");
+        var id = java.util.UUID.randomUUID();
+        var day = Instant.parse("2026-11-30T00:00:00Z");
+        assertThat(store.reserve(scope, day, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), id).allowed()).isTrue();
+        assertThat(store.refundExpiredReservations()).isZero();
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.execute("UPDATE onmaru.operations_admission_reservations SET expires_at = now() - interval '1 second'");
+        }
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var futures = pool.invokeAll(List.<java.util.concurrent.Callable<Integer>>of(store::refundExpiredReservations, store::refundExpiredReservations));
+            assertThat(futures.get(0).get() + futures.get(1).get()).isEqualTo(1);
+        }
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> sql.execute("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,created_at,deadline_at,generation,engine)
+                    VALUES ('%s','%s','member:orphan',0,'QUEUED',now(),now()+interval '20 seconds',1,'LLM')
+                    """.formatted(id, java.util.UUID.randomUUID())))
+                    .isInstanceOf(SQLException.class).hasMessageContaining("reservation is no longer available");
+        }
+        assertThat(store.reserve(scope, day, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isTrue();
+    }
+
+    @Test
+    void legacyReservationOnlyReturnsSlotAndCannotRefundUnknownOriginalWindow() throws Exception {
+        var store = new JdbcAdmissionStore(dataSource);
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, "legacy");
+        var id = java.util.UUID.randomUUID();
+        var day = Instant.parse("2026-11-30T00:00:00Z");
+        assertThat(store.reserve(scope, day, 2, 1, Duration.ofDays(1), Duration.ofSeconds(30), id).allowed()).isTrue();
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.execute("UPDATE onmaru.operations_admission_reservations SET refund_eligible = false");
+        }
+        assertThat(store.settleRun(id, true)).isTrue();
+        assertThat(store.settleRun(id, true)).isFalse();
+        assertThat(store.reserve(scope, day, 2, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isTrue();
+        assertThat(store.reserve(scope, day, 2, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isFalse();
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE refunded = false")).isEqualTo(1);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "COMPLETED, INITIAL_BOARD, false", "COMPLETED, CLARIFICATION_REQUIRED, false",
+        "COMPLETED, NO_RESULTS, false", "FAILED, , true", "CANCELLED, , true"})
+    void replaysMissedTerminalNotificationAndKeepsSettlementDiagnostic(String status, String outcome, boolean refund) throws Exception {
+        var run = java.util.UUID.randomUUID();
+        var member = java.util.UUID.randomUUID();
+        var exploration = java.util.UUID.randomUUID();
+        var store = new JdbcAdmissionStore(dataSource);
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, member.toString());
+        var now = Instant.parse("2026-11-30T00:00:00Z");
+        assertThat(store.reserve(scope, now, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), run).allowed()).isTrue();
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.execute("INSERT INTO onmaru.identity_members(id,status,created_at) VALUES ('%s','ACTIVE',now())".formatted(member));
+            sql.execute("""
+                    INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at)
+                    VALUES ('%s','%s',0,'[]','[]',now(),now())
+                    """.formatted(exploration, member));
+            try (var statement = c.prepareStatement("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,outcome,created_at,deadline_at,generation,engine)
+                    VALUES (?, ?, ?, 0, ?::onmaru.discovery_run_status, ?, now(), now()+interval '20 seconds', 1, 'LLM')
+                    """)) {
+                statement.setObject(1, run); statement.setObject(2, exploration);
+                statement.setString(3, "member:" + member); statement.setString(4, status); statement.setString(5, outcome);
+                statement.executeUpdate();
+            }
+        }
+        var replay = new com.yrootlab.onmaru.worker.journey.JourneyAdmissionSettlement(dataSource,
+                new AdmissionService(store, Clock.fixed(now, ZoneOffset.UTC)));
+        replay.reconcile();
+        replay.reconcile();
+        assertThat(store.settleRun(run, !refund)).isFalse();
+        assertThat(store.reserve(scope, now, 1, 1, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isEqualTo(refund);
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE settled_at IS NOT NULL AND refunded = " + refund)).isEqualTo(1);
+    }
+
+    @Test
+    void reservationRefundIsAtomicAndDoesNotTouchNewWindow() throws Exception {
+        var store = new JdbcAdmissionStore(dataSource);
+        var day = Instant.parse("2026-11-29T00:00:00Z");
+        var scope = new com.yrootlab.onmaru.operations.admission.AdmissionScope("journey.ai", SubjectType.MEMBER, "member-1");
+        var id = java.util.UUID.randomUUID();
+        assertThat(store.reserve(scope, day, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), id).allowed()).isTrue();
+        try (var pool = Executors.newFixedThreadPool(8)) {
+            var tasks = new ArrayList<java.util.concurrent.Callable<Boolean>>();
+            for (int i = 0; i < 20; i++) tasks.add(() -> store.settleRun(id, true));
+            int settled = 0;
+            for (var result : pool.invokeAll(tasks)) if (result.get()) settled++;
+            assertThat(settled).isEqualTo(1);
+        }
+        var old = java.util.UUID.randomUUID();
+        assertThat(store.reserve(scope, day, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), old).allowed()).isTrue();
+        var next = day.plus(Duration.ofDays(1));
+        assertThat(store.reserve(scope, next, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isTrue();
+        assertThat(store.settleRun(old, true)).isTrue();
+        assertThat(store.reserve(scope, next, 1, 2, Duration.ofDays(1), Duration.ofSeconds(30), java.util.UUID.randomUUID()).allowed()).isFalse();
+        assertThat(count("SELECT count(*) FROM onmaru.operations_admission_reservations WHERE refunded = true")).isEqualTo(2);
     }
 
     @Test
@@ -328,8 +406,7 @@ class JdbcAdmissionStoreTests {
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(), postgres.getMappedPort(POSTGRES_PORT), DATABASE);
+        return databaseUrl;
     }
 
     private record DriverManagerDataSource(String url, String username, String password) implements DataSource {

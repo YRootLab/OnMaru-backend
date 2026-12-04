@@ -1,14 +1,10 @@
 package com.yrootlab.onmaru.testing.postgres;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -23,39 +19,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MapCollabV058MigrationConstraintsTests {
+    private static String databaseUrl;
 
-    private static final GenericContainer<?> DB = new GenericContainer<>(DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
 
     private DriverManagerDataSource dataSource;
 
-    @BeforeAll
-    static void start() {
-        DB.start();
-    }
-
-    @AfterAll
-    static void stop() {
-        DB.stop();
-    }
-
     @BeforeEach
     void setUp() throws Exception {
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         String url = jdbcUrl();
-        try (Connection conn = DriverManager.getConnection(url, "onmaru_test", "onmaru_test")) {
-            PostgresTestDatabase.reset(conn);
-        }
-        Flyway.configure()
-                .dataSource(url, "onmaru_test", "onmaru_test")
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        
+        
         dataSource = new DriverManagerDataSource(url, "onmaru_test", "onmaru_test");
     }
 
@@ -280,6 +254,6 @@ class MapCollabV058MigrationConstraintsTests {
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + DB.getHost() + ":" + DB.getMappedPort(5432) + "/onmaru_test";
+        return databaseUrl;
     }
 }

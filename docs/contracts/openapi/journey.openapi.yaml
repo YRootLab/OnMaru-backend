@@ -12,6 +12,19 @@ security:
   - OnMaruSession: []
   - OnMaruGuest: []
 paths:
+  /me/journey-credits:
+    get:
+      operationId: getJourneyCreditBalance
+      summary: Get the authenticated member's monthly AI journey credit balance
+      security:
+        - OnMaruSession: []
+      responses:
+        '200':
+          description: Current KST monthly balance
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/JourneyCreditBalance' } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /explorations:
     get:
       operationId: listExplorations
@@ -343,6 +356,41 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '413': { $ref: '#/components/responses/Error' }
+  /explorations/{explorationId}/turns/{turnId}/reactions:
+    post:
+      operationId: recordJourneyTurnReaction
+      summary: Record a content-free reaction to an owned turn
+      description: >-
+        turnId is the clientTurnId returned in the transcript. The actor must own the live conversation.
+        Only eventId and type are accepted; free input, choice labels, chip text, queries and user identifiers
+        must never be included. An eventId is unique within its turn. Identical replay is accepted; reusing
+        the eventId with another type is invalid. Idempotency-Key replay does not consume the separate
+        60 reactions/minute/actor budget. This endpoint never consumes journey.ai usage.
+      parameters:
+        - $ref: '#/components/parameters/ExplorationId'
+        - { name: turnId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JourneyReactionRequest' }
+      responses:
+        '202':
+          description: Reaction recorded or identical request replayed
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JourneyReactionAccepted' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     OnMaruSession:
@@ -381,6 +429,30 @@ components:
     RetryAfter:
       schema: { type: string, pattern: '^[1-9][0-9]*$' }
   schemas:
+    JourneyCreditBalance:
+      type: object
+      required: [period, remainingMonthlyCredits, nextResetDate]
+      properties:
+        period: { type: string, format: date, description: First day of the current KST month }
+        remainingMonthlyCredits: { type: integer, minimum: 0, maximum: 20 }
+        nextResetDate: { type: string, format: date }
+    JourneyReactionRequest:
+      type: object
+      additionalProperties: false
+      required: [eventId, type]
+      properties:
+        eventId: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [CLARIFICATION_CHOICE, CLARIFICATION_FREE_INPUT, CLARIFICATION_SKIP, CHIP_EDIT, CARD_CLICK, LIKE, DISLIKE, NO_RESPONSE_EXIT]
+    JourneyReactionAccepted:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, eventId, accepted]
+      properties:
+        schemaVersion: { type: string, const: '1.3' }
+        eventId: { type: string, format: uuid }
+        accepted: { type: boolean, const: true }
     CreateExplorationRequest:
       type: object
       additionalProperties: false
@@ -404,7 +476,7 @@ components:
     ClarificationAnswer:
       type: object
       additionalProperties: false
-      required: [clarificationId, choiceId, text]
+      required: [clarificationId]
       oneOf:
         - properties:
             choiceId: { type: string, minLength: 1 }
@@ -414,8 +486,11 @@ components:
             text: { type: string, minLength: 1, maxLength: 1000 }
       properties:
         clarificationId: { type: string, minLength: 1 }
+        slot: { type: [string, 'null'], minLength: 1 }
+        optionId: { type: [string, 'null'], minLength: 1 }
         choiceId: { type: [string, 'null'], minLength: 1 }
         text: { type: [string, 'null'], minLength: 1, maxLength: 1000 }
+        skip: { type: boolean, default: false }
     ActionCommandRequest:
       type: object
       additionalProperties: false
@@ -470,6 +545,22 @@ components:
         runUrl: { type: string }
         eventsUrl: { type: string }
         snapshotUrl: { type: string }
+        credit: { oneOf: [ { $ref: '#/components/schemas/CreditProjection' }, { type: 'null' } ] }
+    CreditProjection:
+      type: object
+      required: [runId, remainingMonthlyCredits, period, nextResetDate]
+      properties:
+        runId: { type: string, format: uuid }
+        remainingMonthlyCredits: { type: integer, minimum: 0, maximum: 20 }
+        period: { type: string, format: date }
+        nextResetDate: { type: string, format: date }
+    NeedState:
+      type: object
+      additionalProperties: false
+      required: [where, what]
+      properties:
+        where: { type: array, maxItems: 10, items: { type: string, maxLength: 120 } }
+        what: { type: array, maxItems: 10, items: { type: string, maxLength: 120 } }
     RunSnapshot:
       type: object
       additionalProperties: false
@@ -547,13 +638,28 @@ components:
     RunClarification:
       type: object
       additionalProperties: false
-      required: [id, reason, question, choices, allowFreeText]
+      required: [id, reason, question, choices, allowFreeText, slot, preface, options, allowSkip, round, maxRounds]
       properties:
         id: { type: string, minLength: 1, maxLength: 80 }
-        reason: { type: string, enum: [REGION_MISSING, REGION_AMBIGUOUS, UNSUPPORTED_CONDITION] }
+        reason: { type: string, enum: [REGION_MISSING, REGION_AMBIGUOUS, UNSUPPORTED_CONDITION, AMBIGUOUS_TARGET, CONFLICTING_CONDITIONS, UNSUPPORTED_SCOPE, SEMANTIC_LOSS] }
         question: { type: string, minLength: 1, maxLength: 200 }
+        slot: { type: string, minLength: 1 }
+        preface: { type: [string, 'null'], maxLength: 500 }
+        options:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label]
+            properties:
+              id: { type: string, minLength: 1, maxLength: 80 }
+              label: { type: string, minLength: 1, maxLength: 100 }
         choices: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/ClarificationChoice' } }
         allowFreeText: { type: boolean }
+        allowSkip: { type: boolean }
+        round: { type: integer, minimum: 1 }
+        maxRounds: { type: integer, minimum: 2, maximum: 5 }
     ClarificationChoice:
       type: object
       additionalProperties: false
@@ -615,6 +721,7 @@ components:
         category: { type: string, minLength: 1, maxLength: 100 }
         regionRef: { $ref: '#/components/schemas/RegionRef' }
         summary: { type: [string, 'null'], maxLength: 1000 }
+        address: { type: [string, 'null'], maxLength: 300, description: '도로명 또는 지번 주소. 선택 필드이며 카탈로그에 없으면 null' }
         image: { anyOf: [ { $ref: '#/components/schemas/ImageAsset' }, { type: 'null' } ] }
         location: { anyOf: [ { $ref: '#/components/schemas/GeoPoint' }, { type: 'null' } ] }
         sourceRefs: { type: array, items: { type: string }, uniqueItems: true }
@@ -692,10 +799,11 @@ components:
       additionalProperties: false
       required: [title, querySummary, regionRef, candidates, legs, resources, relations, evidence]
       properties:
+        grounding: { $ref: '#/components/schemas/GroundingDetails' }
         title: { type: string, minLength: 1, maxLength: 100 }
         querySummary: { type: string, minLength: 1, maxLength: 500 }
         regionRef: { $ref: '#/components/schemas/RegionRef' }
-        candidates: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/JourneyCandidate' } }
+        candidates: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/JourneyCandidate' } }
         legs: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/JourneyLeg' } }
         resources:
           type: array
@@ -718,7 +826,7 @@ components:
         keptRefs: { type: array, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
         addedRefs: { type: array, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
         removedRefs: { type: array, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
-        orderedRefs: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
+        orderedRefs: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
         board: { $ref: '#/components/schemas/JourneyBoard' }
         unknowns: { type: array, items: { type: string } }
     JourneyHistoryItem:
@@ -757,6 +865,8 @@ components:
         unavailableRefs: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/PlaceRef' }, uniqueItems: true }
         execution: { $ref: '#/components/schemas/JourneyExecution' }
         latestRun: { anyOf: [ { $ref: '#/components/schemas/RunSnapshot' }, { type: 'null' } ] }
+        needState: { oneOf: [ { $ref: '#/components/schemas/NeedState' }, { type: 'null' } ], description: Validated, non-degraded LLM proposal state. Null for other run outcomes or when no state is available. }
+        credit: { oneOf: [ { $ref: '#/components/schemas/CreditProjection' }, { type: 'null' } ] }
         pendingProposal: { anyOf: [ { $ref: '#/components/schemas/JourneyProposal' }, { type: 'null' } ] }
         recentHistory: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/JourneyHistoryItem' } }
         updatedAt: { type: string, format: date-time }
@@ -801,6 +911,9 @@ components:
         createdAt: { type: string, format: date-time }
         runId: { type: [string, 'null'], format: uuid }
         response: { $ref: '#/components/schemas/TurnResponse' }
+        orderedRefs: { type: array, items: { type: string }, uniqueItems: true, description: '이 턴이 추천한 공개 장소 id 목록. 응답 response.board가 비어 있으면 서버가 이 목록으로 카드를 채운다. 선택 필드.' }
+        placeReasons: { type: object, additionalProperties: { type: string, maxLength: 12000 }, description: '기존 serializer의 검증된 턴별 이유 map. 선택 필드이며 HTML이 아닌 text로 렌더링한다.' }
+        degradedReason: { type: [string, 'null'], enum: [NO_CANDIDATES, NO_RELEVANT_CANDIDATES, null], description: '추천 장소가 없을 때의 사유. 검색 후보 0건은 NO_CANDIDATES, 후보는 있었으나 선정 0건은 NO_RELEVANT_CANDIDATES. 추천이 있으면 null.' }
     TurnResponse:
       type: object
       additionalProperties: false
@@ -825,6 +938,13 @@ components:
             outcome: { const: PROPOSAL }
             board: { type: 'null' }
             proposal: { $ref: '#/components/schemas/JourneyProposal' }
+            clarification: { type: 'null' }
+            error: { type: 'null' }
+        - properties:
+            status: { const: COMPLETED }
+            outcome: { const: PROPOSAL }
+            board: { $ref: '#/components/schemas/JourneyBoard' }
+            proposal: { type: 'null' }
             clarification: { type: 'null' }
             error: { type: 'null' }
         - properties:
@@ -858,11 +978,14 @@ components:
             clarification: { type: 'null' }
             error: { type: 'null' }
       description: >-
-        Immutable sanitized result captured for this turn. PENDING has all result members null;
+        Immutable sanitized result captured for this turn. PENDING has the original result payload members null;
         COMPLETED has a non-null outcome and optional matching board/proposal/clarification;
         FAILED has only error non-null; CANCELLED has no result payload.
+        PROPOSAL explicitly permits the original board=null/proposal-object variant OR the existing
+        hydrated transcript board-object/proposal=null variant; both-object and both-null remain invalid.
       required: [status, outcome, summary, board, proposal, clarification, error]
       properties:
+        grounding: { $ref: '#/components/schemas/GroundingDetails' }
         status: { type: string, enum: [PENDING, COMPLETED, FAILED, CANCELLED] }
         outcome: { type: [string, 'null'], enum: [INITIAL_BOARD, PROPOSAL, CLARIFICATION_REQUIRED, NO_RESULTS, null] }
         summary: { type: [string, 'null'], maxLength: 500, description: Plain text grounded summary; render as text, never as HTML. }
@@ -870,6 +993,61 @@ components:
         proposal: { anyOf: [ { $ref: '#/components/schemas/JourneyProposal' }, { type: 'null' } ] }
         clarification: { anyOf: [ { $ref: '#/components/schemas/RunClarification' }, { type: 'null' } ] }
         error: { anyOf: [ { $ref: '#/components/schemas/RunError' }, { type: 'null' } ] }
+    GroundingDetails:
+      type: object
+      additionalProperties: false
+      required: [places, summaryClaims, verificationScope, unverifiedConditionsStatus, unverifiedConditions]
+      oneOf:
+        - properties:
+            unverifiedConditionsStatus: { const: NOT_REPORTED }
+            unverifiedConditions: { type: array, maxItems: 0 }
+        - properties:
+            unverifiedConditionsStatus: { const: REPORTED }
+            unverifiedConditions: { type: array, maxItems: 20 }
+      description: >-
+        Optional additive attribution; old responses may omit it. Tiers are AI-reported and BE reference-structure
+        checked only, not independent semantic/source certification. Legacy absent tier is null, never inferred C.
+        NOT_REPORTED with [] means no condition report; it does NOT mean a confirmed empty list or all constraints satisfied.
+        REPORTED with [] is distinct from NOT_REPORTED; values are AI-reported and BE only validates shape, ownership and privacy bounds.
+      properties:
+        places:
+          type: object
+          maxProperties: 5
+          propertyNames: { pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+          additionalProperties: { $ref: '#/components/schemas/PlaceGrounding' }
+        summaryClaims: { type: array, maxItems: 12, items: { $ref: '#/components/schemas/GroundingClaim' } }
+        verificationScope: { const: STRUCTURAL_ONLY }
+        unverifiedConditionsStatus: { type: [string, 'null'], enum: [NOT_REPORTED, REPORTED, null] }
+        unverifiedConditions: { type: [array, 'null'], maxItems: 20, items: { type: string, minLength: 1, maxLength: 200 } }
+    PlaceGrounding:
+      type: object
+      additionalProperties: false
+      required: [claims]
+      properties:
+        claims: { type: array, minItems: 1, maxItems: 12, items: { $ref: '#/components/schemas/GroundingClaim' } }
+    GroundingClaim:
+      type: object
+      additionalProperties: false
+      required: [claimId, kind, text, tier, reportedSources]
+      description: Total at most24 claims/6000 text characters. Explicit claim tier cannot exceed ANY referenced tier (A<B<C); unknown support cannot promote a claim.
+      properties:
+        claimId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        kind: { type: string, minLength: 1, maxLength: 64, description: 'Tiered claims use FACT/INTERPRETATION/PREFERENCE/CONNECTOR; legacy kinds remain unchanged with null tier.' }
+        supportType: { type: [string, 'null'], enum: [CANONICAL_VALUE, HISTORICAL_FACT, VERIFIED_RELATION, CONDITIONAL_PREFERENCE, INTERPRETATION, null] }
+        text: { type: string, minLength: 1, maxLength: 1000, description: Render as text only. }
+        tier: { type: [string, 'null'], enum: [A, B, C, null] }
+        reportedSources: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/ReportedGroundingSource' } }
+    ReportedGroundingSource:
+      type: object
+      additionalProperties: false
+      required: [evidenceId, placeId, sourceId, sourceRevision, tier]
+      description: AI-reported source identifiers, not a guessed URL or independent source authenticity proof.
+      properties:
+        evidenceId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        placeId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        sourceId: { type: [string, 'null'], pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        sourceRevision: { type: [string, 'null'], pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        tier: { type: [string, 'null'], enum: [A, B, C, null] }
     RunError:
       type: object
       additionalProperties: false

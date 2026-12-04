@@ -34,6 +34,82 @@ class ExplorationSnapshotHydratorTests {
         hydrator = new ExplorationSnapshotHydrator(new PlaceDetailQueryService(placeDetailStore, (memberId, placeId) -> false));
     }
 
+    @Test void groundingStaysReportedOnlyAndHiddenPlaceClaimsAreNotExposed() throws Exception {
+        placeDetailStore.add(publicPlace("p-jeonju-1","전주 한옥마을","HANOK_VILLAGE"));
+        placeDetailStore.add(PlaceProjection.hidden("p-hidden-3"));
+        var a=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e1","p-jeonju-1","src-1","rev-1",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A);
+        var hidden=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e2","p-hidden-3","src-2","rev-1",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.C);
+        var visibleClaim=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1","FACT","카탈로그 근거 문장",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A,List.of(a));
+        var hiddenClaim=new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c2","FACT","숨겨진 장소 문장",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.C,List.of(hidden));
+        var grounding=new com.yrootlab.onmaru.journey.exploration.GroundingDetails(Map.of("p-jeonju-1",new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(visibleClaim)),"p-hidden-3",new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(hiddenClaim))),List.of(new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("summary-hidden","FACT","숨겨진 요약",com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.C,List.of(hidden))),null,null,List.of());
+        var board=hydrator.boardForTurnRefs(List.of("p-jeonju-1","p-hidden-3"),Map.of("p-jeonju-1","기존 이유"),grounding);
+        var published=(com.yrootlab.onmaru.journey.exploration.GroundingDetails)board.get("grounding");
+        assertThat(published.places()).containsOnlyKeys("p-jeonju-1");assertThat(published.summaryClaims()).isEmpty();
+        assertThat(published.unverifiedConditionsStatus().name()).isEqualTo("NOT_REPORTED");assertThat(published.unverifiedConditions()).isEmpty();
+        var json=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(published);
+        assertThat(json).contains("STRUCTURAL_ONLY","reportedSources").doesNotContain("숨겨진 장소","p-hidden");
+        var legacy=com.yrootlab.onmaru.journey.exploration.GroundingDetails.notReported();
+        assertThat(legacy.places()).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void turnBoardHydratesStoredRefsWithReasonsRegionResourceAndSkipsHiddenPlaces() {
+        placeDetailStore.add(publicPlace("p-jeonju-1", "전주 한옥마을", "HANOK_VILLAGE"));
+        placeDetailStore.add(publicPlace("p-jeonju-2", "경기전", "CULTURAL_HERITAGE"));
+        placeDetailStore.add(PlaceProjection.hidden("p-hidden-3"));
+
+        var board = hydrator.boardForTurnRefs(
+                List.of("p-jeonju-1", "p-hidden-3", "p-jeonju-2"),
+                Map.of("p-jeonju-1", "고요한 골목 산책 코스"));
+
+        assertThat(board).isNotNull();
+        var candidates = (List<Map<String, Object>>) board.get("candidates");
+        assertThat(candidates).hasSize(2);
+        assertThat(candidates.get(0)).containsEntry("reason", "고요한 골목 산책 코스");
+        assertThat(candidates.get(1).get("reason")).isNull();
+        var resources = (List<Map<String, Object>>) board.get("resources");
+        assertThat(resources).anySatisfy(resource -> assertThat(resource).containsEntry("title", "전주 한옥마을"));
+        assertThat(resources).anySatisfy(resource -> assertThat(resource)
+                .containsEntry("title", "전북 전주"));
+    }
+
+    @Test
+    void turnBoardIsNullWhenNoStoredRefResolvesToPublicPlace() {
+        placeDetailStore.add(PlaceProjection.hidden("p-hidden-only"));
+        assertThat(hydrator.boardForTurnRefs(List.of("p-hidden-only"), Map.of())).isNull();
+        assertThat(hydrator.boardForTurnRefs(List.of(), Map.of())).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void storedBoardsAndTranscriptRefsKeepOneThroughFivePlacesAndCapAtFive() {
+        var refs = java.util.stream.IntStream.rangeClosed(1, 6).mapToObj(i -> "p-906-" + i).toList();
+        refs.forEach(id -> placeDetailStore.add(publicPlace(id, id, "HANOK_VILLAGE")));
+        for (int count = 1; count <= 6; count++) {
+            var storedRefs = refs.subList(0, count);
+            var persisted = new PersistedExplorationBoard("LLM", null, "PROPOSAL", storedRefs, Map.of(), "요약");
+            var board = (Map<String, Object>) hydrator.hydrate(completedSnapshot(ExplorationRunOutcome.PROPOSAL, persisted)).board();
+            var expected = storedRefs.subList(0, Math.min(count, 5));
+            for (var hydrated : List.of(board, hydrator.boardForTurnRefs(storedRefs, Map.of()))) {
+                var candidates = (List<Map<String, Object>>) hydrated.get("candidates");
+                assertThat(candidates).extracting(item -> (String) ((Map<?, ?>) item.get("placeRef")).get("id"))
+                        .containsExactlyElementsOf(expected);
+            }
+        }
+    }
+
+    @Test
+    void allUnavailableProposalKeepsOutcomeAndNullBoardWithoutEmptySuccessfulBoard() {
+        placeDetailStore.add(PlaceProjection.hidden("p-hidden-only"));
+        var persisted = new PersistedExplorationBoard("LLM", null, "PROPOSAL", List.of("p-hidden-only"), Map.of(), "요약");
+        var snapshot = completedSnapshot(ExplorationRunOutcome.PROPOSAL, persisted);
+        var response = ExplorationResponse.from(snapshot, hydrator.hydrate(snapshot));
+        assertThat(response.board()).isNull();
+        assertThat(response.latestRun().outcome()).isEqualTo("PROPOSAL");
+        assertThat(hydrator.hydrate(snapshot).unavailableRefs()).containsExactly(Map.of("type", "PLACE", "id", "p-hidden-only"));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void hydratesMultiPlaceLlmProposalBoardWithReasonsSummaryAndUnavailableRefs() {

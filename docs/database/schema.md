@@ -259,3 +259,46 @@ Ref: audio_guides.(tid, tlid) > tour_spots.(tid, tlid)
 ### AI source revision associations
 
 `ai_source_revision_associations` retains `(public_id, place_id, revision_id)` independently of catalog revision cleanup. Publication records each public source membership transactionally. Withdrawals revoke every recorded historical source revision, including revisions whose catalog rows have expired. No foreign key to retained catalog revisions is used.
+
+### AI 실행 사용량 예약 (#891)
+
+`operations_admission_reservations`는 일일 카운트 차감과 같은 트랜잭션에 최초 `window_start`, 실행과 동일한 예약 `id`/`run_id`, 활성 슬롯 보유 여부를 저장한다. 종료 시 예약 행 잠금과 카운터 행 잠금 아래 `settled_at`/`refunded` 기록과 반환을 함께 확정하므로 반복 통지와 워커·취소·sweeper 경합에서도 한 번만 정산된다. `CLARIFICATION_REQUIRED`, `NO_RESULTS`, 실패 및 취소는 반환하고 결과가 있는 완료는 차감을 유지한다. 창이 이미 바뀌었다면 이전 창 사용량을 현재 창에서 빼지 않는다. 종료 정산 실패는 미정산 예약과 durable run을 조회하여 재시도한다.
+
+V062는 기존 활성 실행을 `refund_eligible=false` 슬롯 전용 예약으로 보존한다. `expires_at`은 생성되지 않은 실행의 예약을 5분 후 회수하기 위한 시각이며, run INSERT guard와 회수 작업이 같은 예약 행을 잠가 늦은 실행 생성과 보상의 경합을 막는다. 전환·장애 영향은 [운영 절차](../operations/runbooks/journey-ai-usage-settlement.md)에 기록한다.
+
+### 턴 진단과 반응 (#892, V063)
+
+`journey_turn_diagnostics`는 내부 turn_id를 PK로 하고 run_id 인덱스로 조회한다. 안전 관문 전 질문은 NULL로 두며 PlanExecute의 SafeQueryFactory가 만든 safeQuery만 masked_query에 기록한다. 질문 원문, 오류 예외 본문, 반응 자유입력은 복사하지 않는다. member_id_hash는 회원 UUID와 일회성 무작위 salt를 SHA-256으로 해시하고 salt를 버려 턴 사이 연결을 막는다. 삭제는 이 해시를 역조회하지 않고 기존 exploration owner 관계를 이용한다. stage summary/latencies/versions는 제한된 projection만 저장하며 failure_code는 닫힌 코드다. 관리자 HTTP 조회·알림은 #893에서 다루며 현재는 내부 query port만 제공한다.
+
+신규 turn 생성 때 행을 준비하고 완료·되묻기·실패·취소·만료의 run 전이가 같은 트랜잭션에서 종료 상태를 확정한다. 결과 persist의 단계 요약은 board/turn_response와 같은 트랜잭션으로 갱신한다. 최근 90일 중 run이 아직 남아 있는 기존 turn/run metadata는 migration에서 backfill하되 개인정보 관문을 복원할 수 없는 과거 질문은 NULL, 과거 단계 요약은 빈 값으로 남긴다. 원문을 추측해서 채우지 않는다.
+
+`journey_turn_reactions`는 (turn_id,event_id)를 PK로 두고 event type/서버 시각만 저장한다. 두 테이블은 원본 turn 삭제에 cascade하고 대화 soft-delete 및 회원 DELETING 전이에 즉시 삭제한다. 탐색별 advisory transaction lock으로 진단 종료/반응 쓰기와 개인정보 삭제를 직렬화한다. 대화 삭제는 run→진단 lifecycle lock 순서를 유지한다. 90일보다 오래된 행은 매시간 최대 각 1,000개씩 SKIP LOCKED로 삭제하며 반복 실행해 잔여분을 정리한다.
+
+운영 로그 `journey_turn_diagnostics`와 `journey.turn.diagnostics.recorded{status}`는 종료 상태 3종만 라벨로 사용하며 질문·회원·turn/run ID를 넣지 않는다. 관측 flag 후 프로세스 종료 시 지표가 누락될 수 있으므로 이 지표는 운영 추세용이고 진단 테이블이 정본이다. 안전 관문 이전 실패/legacy 경로는 masked_query와 AI 단계 지연이 없을 수 있으며 누락값을 원문이나 임의 수치로 보충하지 않는다.
+
+BE의 plan/execute 경과 시간은 monotonic clock으로 기록하고 종료 전이는 마지막 BE stage/status 및 bounded DB wall-clock `backendTotal`을 보완한다. 과거 종료 턴의 경과 시간을 현재 시각으로 추정하지 않으며 backfill 지연은 비워 두고 신규 운영 지표에도 다시 집계하지 않는다. 신규 종료 지연은 0–300,000ms 범위로 한정하며 clock skew나 오래 지연된 종료에서는 이 한계가 적용된다.
+
+기존 기술 run TTL(기본 1시간)이 진단의 90일 보존을 줄이지 않도록 diagnostics.run_id는 FK 없이 UUID를 유지한다. 원본 run 정리 후에도 run_id 조회가 가능하며 탈퇴·대화 삭제는 turn/owner 관계로 삭제한다. 이미 기술 정리된 과거 run 정보는 복원하지 않는다.
+
+### #892 진단 장애와 개인정보 정책
+
+진단은 사용자 추천의 가용성을 낮추지 않는 보조 기록이다. 개인정보 관문과 소유권/삭제 검증은 계속 fail-closed이며, 그 이후 진단 전용 safeQuery/plan summary 갱신만 한 번 시도하고 실패하면 내용·예외·식별자가 없는 고정 stage 로그를 남긴다. 동기 재시도나 원문 fallback은 없다. 결과와 진단은 정상 시 같은 트랜잭션에 저장하되 진단 갱신은 savepoint로 격리하므로 진단 SQL 실패만으로 이미 검증한 결과를 롤백하지 않는다. run/turn 진단 lifecycle 트리거도 진단 전용 하위 트랜잭션 실패를 격리하여 실행 종료와 사용량 정산을 보존한다. 반응 저장, 삭제 트리거, 권한 검증에는 이 정책을 적용하지 않는다. 연결 단절·savepoint 복구 불능 등 주 트랜잭션 자체의 장애는 정상 DB 실패로 처리한다. 진단 장애 동안 해당 metadata/종료 스냅샷은 누락될 수 있고 복구를 위해 사용자 원문을 재구성하지 않는다.
+
+`member_id_hash`는 행 최초 생성 시 회원 UUID와 턴별 무작위 salt로 만들고 갱신 시 유지한다. 같은 회원의 서로 다른 턴은 연결할 수 없으며 **회원별 집계용 식별자가 아니다**. #892 AC의 턴/run 단위 진단과 실패 추적에 회원 간 연결이 필요하지 않아 이 개인정보 최소화 정책을 택했다. 안정 해시/HMAC 및 회원별 분석은 별도 요구·개인정보 검토 없이 도입하지 않는다. 삭제는 해시 역조회가 아니라 기존 owner/turn 관계로 처리한다.
+
+### 탐색 운영 집계와 로컬 알림 (#893, V064)
+
+`journey_diagnostic_aggregates`는 HOUR/DAY bucket별 count/latency snapshot만 보관한다. source는 #892 진단과 immutable turn 데이터이며 API는 삭제를 즉시 반영하는 live 조회를 쓴다. `journey_diagnostic_alerts`는 `(window_start,rule,policy_version)` 유일 이벤트, 최대5회 시도,30초 lease token, 다음 시도 시각과 상태를 보관한다. payload에는 집계 수치와 cohort 경계만 있고 질문/회원·turn/run ID/hash는 없다. `journey_diagnostic_local_receipts`는 alert_id PK/FK cascade인 로컬 receiver이며 외부 발송 테이블이 아니다. 원본 삭제/탈퇴 후 개별 데이터를 다시 조회하거나 export할 수 없고 outbox에도 재노출할 민감 데이터가 없다.
+
+집계/outbox는 bucket/window 기준90일 뒤1000행/table 단위로 정리하고 receipt는 cascade 삭제한다. 외부 exactly-once는 보장하지 않으며 stable alert UUID를 receiver dedup 키로 전달해야 한다. 기본 임계/전송 disabled, 제품 D9/D10은 미확정 상태를 유지한다. 지표 분모·unknown coverage·역할/개인정보·실제 채널 승인 조건은 [관측 운영 runbook](../operations/runbooks/journey-diagnostic-operations.md)을 따른다.
+
+V064의 `discovery_turns_created_id_idx(created_at DESC,id DESC)`는 전역 접수시간 cohort와 동률 keyset 조회를 지원한다. 대화별 첫턴 판정은 기존 exploration/created_at/id 인덱스를 사용한다.
+
+### 턴 근거 등급 metadata (#895, JSONB additive shape)
+
+새 물리 열/DDL 없이 기존 `discovery_explorations.board`와 `discovery_turns.turn_response`의 optional `grounding`에 같은 결과 transaction으로 저장한다. `places[placeId].claims`/summaryClaims의 tier와 reportedSources는 AI 보고 등급·출처의 구조 검사 결과이며 source 진위/의미의 독립 인증이 아니다. 기존 JSONB의 필드 부재/누락 tier는 NOT_REPORTED/nullable로 복원하며 C로 승격하지 않는다. 손상된 optional grounding은 기존 이유/summary/상태를 지우지 않고 metadata만 NOT_REPORTED로 처리한다. read hydration은 현재 공개 장소에 한해 새 metadata를 전달한다. 삭제/소유권은 기존 ExplorationService 경계를 그대로 따른다.
+
+기존 reason/응답7필드와 저장 삭제 정책은 유지한다. NOT_REPORTED+[]는 조건 보고 부재이며 확인된 빈 목록/조건 충족이 아니다. 실제 조건보고·support_type/provenance 증명은 AI#165의 미완료 계약이다. JSONB shape 확장만이므로 migration version/registry 추가는 없고 현재 V064를 변경하지 않는다.
+### #896 대화 맥락
+
+`discovery_explorations.need_state`는 구조화된 니즈 슬롯의 JSON object, `shown_place_ids`는 이미 노출한 장소 ID의 JSON array다. `discovery_turns.need_state`에는 해당 턴의 슬롯 snapshot을 저장하며, SafeQueryRequest에는 원문 대화 대신 최대 5개 typed turn summary, 최대 10개 lastResults, shownPlaceIds와 loop만 optional `conversationContext`로 전달한다.

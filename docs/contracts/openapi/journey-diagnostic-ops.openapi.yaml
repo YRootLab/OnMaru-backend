@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: OnMaru Journey Diagnostic Operations
+  version: 1.2.0
+  description: ADMIN 역할 전용 읽기 API. D9/D10 임계와 전송 정책은 미확정이며 외부 알림은 전송하지 않는다.
+servers:
+  - url: /api/v1
+security:
+  - AdminAccess: []
+paths:
+  /admin/journey-diagnostics/failures:
+    get:
+      operationId: listJourneyDiagnosticFailures
+      summary: 실패함 조회
+      description: FAILED 또는 COMPLETED의 NO_RESULTS/CLARIFICATION_REQUIRED. 취소는 실패함에서 제외한다. KST 접수일 cohort, 최근90일 중 최대31일, limit100. cursor는 날짜/사유/limit와 결합한15분 서명값이다.
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: code, in: query, schema: {type: string, pattern: '^[A-Z][A-Z0-9_]{0,63}$'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: cursor, in: query, schema: {type: string, maxLength: 4096}}
+      responses:
+        '200':
+          description: 소유관계가 유효한 진단만 반환
+          headers: {Cache-Control: {schema: {type: string, const: no-store}, description: 저장 금지}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FailurePage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /admin/journey-diagnostics/daily:
+    get:
+      operationId: getJourneyDiagnosticDailyMetrics
+      summary: 관측 가능한 일일 지표와 coverage
+      description: KST 접수일 기준. AQR와 잘못된 거절률은 라벨 부재로 NOT_MEASURED. proxy/첫턴/LLM/p95의 정의는 runbook을 따른다. 삭제를 즉시 반영하기 위해 source를 다시 집계한다.
+      parameters:
+        - {name: day, in: query, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: 분자·분모 및 미관측을 포함한 지표
+          headers: {Cache-Control: {schema: {type: string, const: no-store}, description: 저장 금지}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DailyMetrics'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /admin/journey-diagnostics/failures/{turnId}/evaluation-candidate:
+    get:
+      operationId: exportJourneyEvaluationCandidate
+      summary: 마스킹된 평가셋 후보 JSON
+      description: ADMIN 인가 후 삭제·탈퇴·90일 보존과 실패조건을 다시 확인한다. 개인정보 관문 이전 또는 maskedQuery가 없는 턴은404이며 원문으로 복원하지 않는다.
+      parameters:
+        - {name: turnId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: 두 필드만 반환하며 자동 평가셋 추가는 하지 않음
+          headers: {Cache-Control: {schema: {type: string, const: no-store}, description: 저장 금지}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EvaluationCandidate'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    AdminAccess: {type: http, scheme: bearer, bearerFormat: JWT, description: "기존 관리자 access token; ADMIN만 허용, EDITOR403"}
+  responses:
+    Error:
+      description: 개인정보를 포함하지 않는 기존 오류 envelope
+      headers: {Cache-Control: {schema: {type: string, const: no-store}, description: 저장 금지}}
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [schemaVersion, code, message, requestId, details]
+            properties:
+              schemaVersion: {const: '1.2'}
+              code: {type: string}
+              message: {type: string}
+              requestId: {type: string}
+              details: {type: object}
+            additionalProperties: false
+  schemas:
+    Rate:
+      type: object
+      required: [numerator, denominator, value]
+      properties:
+        numerator: {type: integer, minimum: 0}
+        denominator: {type: integer, minimum: 0}
+        value: {type: [number, 'null'], minimum: 0, maximum: 1}
+      additionalProperties: false
+    Failure:
+      type: object
+      required: [turnId, runId, receivedAt, status, failureCode, maskedQuery, stageSummary]
+      properties:
+        turnId: {type: string, format: uuid}
+        runId: {type: string, format: uuid}
+        receivedAt: {type: string, format: date-time}
+        status: {enum: [FAILED, COMPLETED]}
+        failureCode: {type: string, pattern: '^[A-Z][A-Z0-9_]{0,63}$'}
+        maskedQuery: {type: [string, 'null'], maxLength: 240}
+        stageSummary: {type: object, description: 닫힌 코드/숫자 projection만, 임의AI payload 제외}
+      additionalProperties: false
+    FailurePage:
+      type: object
+      required: [schemaVersion, items, nextCursor]
+      properties:
+        schemaVersion: {const: '1.2'}
+        items: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/Failure'}}
+        nextCursor: {type: [string, 'null']}
+      additionalProperties: false
+    EvaluationCandidate:
+      type: object
+      required: [maskedQuery, failureCode]
+      properties:
+        maskedQuery: {type: string, maxLength: 240}
+        failureCode: {type: string, pattern: '^[A-Z][A-Z0-9_]{0,63}$'}
+      additionalProperties: false
+    DailyMetrics:
+      type: object
+      required: [schemaVersion, day, timezone, observations, answerableQueryRate, falseRejectionRate, answerProxy, nonAnswerProxy, firstTurnClarificationRate, llmFallbackRate, coverage]
+      properties:
+        schemaVersion: {const: '1.2'}
+        day: {type: string, format: date}
+        timezone: {const: Asia/Seoul}
+        observations: {$ref: '#/components/schemas/Observations'}
+        answerableQueryRate: {const: NOT_MEASURED}
+        falseRejectionRate: {const: NOT_MEASURED}
+        answerProxy: {$ref: '#/components/schemas/Rate'}
+        nonAnswerProxy: {$ref: '#/components/schemas/Rate'}
+        firstTurnClarificationRate: {$ref: '#/components/schemas/Rate'}
+        llmFallbackRate: {$ref: '#/components/schemas/Rate'}
+        coverage:
+          type: object
+          required: [missingDiagnostic, unknownTermination, unknownFirstTurn, llmUnknown]
+          properties:
+            missingDiagnostic: {type: integer, minimum: 0}
+            unknownTermination: {type: integer, minimum: 0}
+            unknownFirstTurn: {type: integer, minimum: 0}
+            llmUnknown: {type: integer, minimum: 0}
+          additionalProperties: false
+      additionalProperties: false
+    Observations:
+      type: object
+      required: [from, to, received, diagnosed, terminal, cancelled, answered, nonAnswered, firstTurns, firstTurnsObserved, firstTurnClarifications, llmAttempted, llmFallback, llmUnknown, providerFailures, latencySamples, backendP95Ms, answerP95Ms, clarificationP95Ms, funnel]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        received: {type: integer, minimum: 0}
+        diagnosed: {type: integer, minimum: 0}
+        terminal: {type: integer, minimum: 0}
+        cancelled: {type: integer, minimum: 0}
+        answered: {type: integer, minimum: 0}
+        nonAnswered: {type: integer, minimum: 0}
+        firstTurns: {type: integer, minimum: 0}
+        firstTurnsObserved: {type: integer, minimum: 0}
+        firstTurnClarifications: {type: integer, minimum: 0}
+        llmAttempted: {type: integer, minimum: 0}
+        llmFallback: {type: integer, minimum: 0}
+        llmUnknown: {type: integer, minimum: 0}
+        providerFailures: {type: integer, minimum: 0}
+        latencySamples: {type: integer, minimum: 0}
+        backendP95Ms: {type: [number, 'null'], minimum: 0, maximum: 300000}
+        answerP95Ms: {type: [number, 'null'], minimum: 0, maximum: 300000}
+        clarificationP95Ms: {type: [number, 'null'], minimum: 0, maximum: 300000}
+        funnel: {type: object, additionalProperties: {type: integer, minimum: 0}}
+      additionalProperties: false

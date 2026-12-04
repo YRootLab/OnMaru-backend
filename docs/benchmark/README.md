@@ -72,8 +72,10 @@ Controller는 baseline/candidate workflow/config SHA를 한 번 선택한 뒤 �
 전체 Git tree로 통일하며 `.github/pipeline-benchmark-test-plan.json`의 원본 바이트 SHA-256을
 기록한다. `version: 1, scopes: {ci: {...}, test: {...}}` plan에서 `ci`는 9개 Java test task와
 `bootJar`, `test`는 같은 9개 test task를 실행한다. 두 scope 모두 test filter를 축소하지 않는다.
-이 suite는 Java lane 실험이며 repository 전체 CI의 Python·contract lane을 측정했다고
-표현하지 않는다. 모듈·명령 argv·fixture·seed·dependency mode는 committed plan에 있다.
+이 suite는 `Backend Tests · 백엔드 전체 회귀 테스트`에 해당하는 Gradle 검증 실험이다.
+과거 기록의 `Java lane`은 이 job의 이전 명칭이며, repository 전체 CI의 Python·contract
+검증 시간을 측정했다고 표현하지 않는다. 모듈·명령 argv·fixture·seed·dependency mode는
+committed plan에 있다.
 
 Candidate에서 사용하는 설정은 `gradle.properties`의
 `onmaru.ci.performance.max-workers`(1–4)와 `onmaru.ci.performance.build-cache`(boolean)
@@ -142,10 +144,10 @@ plan을 수집할 수 없으므로 동일 commit으로 설치해야 한다. Modu
 
 ## Java required lane 유지 결정 (#525)
 
-현재 required CI는 shared GitHub-hosted runner의 `Java 모듈 및 Spring API 전체 테스트`
-lane을 유지한다. Tourism adapter, 7개 도메인 모듈, Spring API 전체 테스트 및 `bootJar`가
-실행되며 `verify`는 이 lane의 성공을 계속 요구한다. 이번 결정으로 테스트 범위를 줄이거나
-module matrix로 전환하지 않는다.
+현재 required CI는 shared GitHub-hosted runner에서 `Backend Tests · 백엔드 전체 회귀 테스트`를
+실행한다. 이 job(과거 문서의 `Java lane`)은 Tourism adapter, 도메인 모듈, Spring API 전체
+테스트 및 `bootJar`를 수행하며 `verify`는 이 job의 성공을 계속 요구한다. 이번 결정으로
+테스트 범위를 줄이거나 module matrix로 전환하지 않는다.
 
 [기존 shard 실험](../reports/2026-09-29-issue-465-spring-api-shard-benchmark.md)의 candidate
 전체 workflow 중앙값은 **725초**, serial 기준선은 **470초**였다. shard 최대시간의 중앙값
@@ -158,7 +160,7 @@ shared-runner Gradle 설정은 `-Ponmaru.ci.performance.enabled=true`로 활성�
 Java 설치·dependency 준비·artifact 병합을 반복하므로 전체 wall clock과 runner 사용량을
 함께 측정해야 한다.
 
-공통 Java CI lane, 두 수동 benchmark scope, Spring Docker builder와 deploy/release migration
+공통 Backend Tests job(과거 명칭: Java CI lane), 두 수동 benchmark scope, Spring Docker builder와 deploy/release migration
 rehearsal은 `--init-script build-logic/ci-performance.gradle.kts`를 명시하여 위 property를
 실제 Gradle 실행 설정에 적용한다. Property 전달만으로는 이 script가 로드되지 않는다.
 Docker의 `/root/.gradle` BuildKit cache mount, deploy workflow의 GHA layer cache와

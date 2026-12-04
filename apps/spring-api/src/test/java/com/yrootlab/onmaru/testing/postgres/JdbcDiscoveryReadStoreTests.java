@@ -1,18 +1,14 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.catalog.application.discoveryquery.DiscoveryProjection;
 import com.yrootlab.onmaru.catalog.application.discoveryquery.DiscoveryQuery.Filters;
 import com.yrootlab.onmaru.persistence.catalog.discovery.JdbcDiscoveryReadStore;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 import java.util.Map;
@@ -22,18 +18,14 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcDiscoveryReadStoreTests {
-    private static final GenericContainer<?> POSTGRES=new GenericContainer<>(DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432).withEnv("POSTGRES_DB","onmaru_test").withEnv("POSTGRES_USER","onmaru_test")
-            .withEnv("POSTGRES_PASSWORD","onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    @BeforeAll static void start(){POSTGRES.start();}
-    @AfterAll static void stop(){POSTGRES.stop();}
+    private static String databaseUrl;
+
 
     @Test void activeRetainedApprovalAndPublicRelations() throws Exception {
-        String url="jdbc:postgresql://"+POSTGRES.getHost()+":"+POSTGRES.getMappedPort(5432)+"/onmaru_test";
-        try(var connection=DriverManager.getConnection(url,"onmaru_test","onmaru_test")){PostgresTestDatabase.reset(connection);}
-        Flyway.configure().dataSource(url,"onmaru_test","onmaru_test")
-                .locations("classpath:db/migration/baseline").baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        String url=databaseUrl;
+        
+        
         var ds=new DriverManagerDataSource(url,"onmaru_test","onmaru_test");
         var jdbc=new JdbcTemplate(ds);
         var store=new JdbcDiscoveryReadStore(ds,new ObjectMapper(),placeId->false);

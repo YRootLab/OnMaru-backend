@@ -43,14 +43,23 @@ public final class JourneyPlanExecutionPorts {
     public record ExplorationSafeContext(
             List<String> pinnedPlaceIds,
             List<String> excludedPlaceIds,
-            List<String> lastConfirmedPlaceIds) {
+            List<String> lastConfirmedPlaceIds, java.util.Map<String, List<String>> needState,
+            List<AiJourneyContracts.DialogTurnSummary> recentTurns,
+            List<AiJourneyContracts.LastResultPlace> lastResults, List<String> shownPlaceIds, int loop) {
+        public ExplorationSafeContext(List<String> pinnedPlaceIds, List<String> excludedPlaceIds, List<String> lastConfirmedPlaceIds) {
+            this(pinnedPlaceIds, excludedPlaceIds, lastConfirmedPlaceIds, java.util.Map.of(), List.of(), List.of(), List.of(), 0);
+        }
         public ExplorationSafeContext {
             pinnedPlaceIds = pinnedPlaceIds == null ? List.of() : List.copyOf(pinnedPlaceIds);
             excludedPlaceIds = excludedPlaceIds == null ? List.of() : List.copyOf(excludedPlaceIds);
             lastConfirmedPlaceIds = lastConfirmedPlaceIds == null ? List.of() : List.copyOf(lastConfirmedPlaceIds);
+            needState = needState == null ? java.util.Map.of() : java.util.Map.copyOf(needState);
+            recentTurns = recentTurns == null ? List.of() : List.copyOf(recentTurns);
+            lastResults = lastResults == null ? List.of() : List.copyOf(lastResults);
+            shownPlaceIds = shownPlaceIds == null ? List.of() : List.copyOf(shownPlaceIds);
         }
         public static ExplorationSafeContext empty() {
-            return new ExplorationSafeContext(List.of(), List.of(), List.of());
+            return new ExplorationSafeContext(List.of(), List.of(), List.of(), java.util.Map.of(), List.of(), List.of(), List.of(), 0);
         }
     }
 }

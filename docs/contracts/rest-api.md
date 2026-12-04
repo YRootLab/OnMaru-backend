@@ -108,7 +108,7 @@ type Action =
   | {type:'PIN'|'UNPIN'|'EXCLUDE'|'UNEXCLUDE';resourceRef:PlaceRef}
   | {type:'APPLY_PROPOSAL'|'DISMISS_PROPOSAL';proposalId:string};
 type Clarification = {
-  id:string; reason:'REGION_MISSING'|'REGION_AMBIGUOUS'|'UNSUPPORTED_CONDITION';
+  id:string; reason:'REGION_MISSING'|'REGION_AMBIGUOUS'|'UNSUPPORTED_CONDITION'|'AMBIGUOUS_TARGET'|'CONFLICTING_CONDITIONS'|'UNSUPPORTED_SCOPE'|'SEMANTIC_LOSS';
   question:string; choices:{id:string;label:string;regionCode:string|null}[];
   allowFreeText:boolean;
 };
@@ -129,13 +129,20 @@ type RunSnapshot = {
 확인 질문은 1..200 code points, choices 0..5개다. allowFreeText=true일 때 자유 답변을 허용한다. answer의 choiceId/text는 정확히 하나만 non-null이고 choiceId는 제공한 선택지여야 한다. 같은 exploration의 최신 완료 확인 질문에만 답할 수 있다. 오래된 ID는409 VERSION_CONFLICT다. 지역 미확정이면 검색 없이 COMPLETED+CLARIFICATION_REQUIRED를 반환한다. 후속 turn은 board=null이어도 새 run을 만든다.
 
 - COMPLETED만 outcome이 필수다. FAILED/CANCELLED는 outcome/clarification=null. QUEUED는 startedAt/stage=null. 모든 terminal은 retryAfterMs=0, FAILED만 error가 필수다. `degradedReason`은 `engine=BASELINE`이고 LLM을 요청했으나 quota/provider 결과를 쓰지 못했을 때만 non-null이며, FE는 이를 raw 장애 문구가 아닌 기본 탐색 결과 표시로 쓴다.
-- Snapshot은 기존 board/pinnedRefs/pendingProposal/recentHistory에 excludedRefs:PlaceRef[], latestRun:RunSnapshot|null, execution:{dataMode,engine,rankingVersion,datasetRevision}를 추가한다. 최초 board/pendingProposal/latestRun은 null이며 후보는 최대3개다.
+- Snapshot은 기존 board/pinnedRefs/pendingProposal/recentHistory에 excludedRefs:PlaceRef[], latestRun:RunSnapshot|null, execution:{dataMode,engine,rankingVersion,datasetRevision}를 추가한다. 최초 board/pendingProposal/latestRun은 null이며 성공한 공개 보드/제안 후보는 1~5개다. pinnedRefs는 별도로 최대 3개를 유지한다.
 - Proposal의 orderedRefs:PlaceRef[]는 최종 board의 완전한 순서다. 중복이 없고 kept+added의 집합과 같다. Spring은 해당 순서로 leg를 재계산하며 AI가 이동시간을 생성하지 않는다.
 - PIN/UNPIN/EXCLUDE/UNEXCLUDE/APPLY는 실제 상태가 바뀌면 stateVersion+1, no-op은 version 불변이다. EXCLUDE는 pin 상태면409 PINNED_REF이며 UNPIN이 먼저 필요하다. EXCLUDE는 board에서 제거·excluded 추가·leg 재계산을 원자적으로 수행한다. 모두 제외되면 board=null이지만 version은 계속 증가한다. UNEXCLUDE는 검색 허용만 복구하며 board에 자동 추가하지 않는다. excluded는 exploration 수명 동안 최대100개다.
 - command는 baseVersion을 반드시 검사한다. active run 중 action/save는409 ACTIVE_RUN이며 먼저cancel할 수 있다. pending proposal 중 pin/exclude 변경은 proposal을 INVALIDATED로 만든다. DISMISS는 version을 바꾸지 않고 pending만 제거한다. APPLY는 version/expiry/pin/exclude/공개 상태를 재검증하고 단일 transaction으로 교체한다.
 - board=null에서 후보 생성 성공은 현재 version+1로 확정한다(최초0→1). board가 있는 turn은 proposal을 만들고 version을 유지한다. NO_RESULTS/CLARIFICATION/FAILED/CANCELLED는 기존 board/version을 보존한다. pending 중 새 turn이 승인되면 기존 proposal을 INVALIDATED로 만든다.
 
 ## SSE 진행 알림과 snapshot 복구
+
+> 1단계 작업 항목 프레임(`run.item.started`, `run.item.completed`, schemaVersion `1.4`)은 `onmaru.journey.run-items.enabled=true`일 때만 발행한다. 기본값은 `false`다. 클라이언트가 이 프레임을 렌더링할 준비가 된 뒤에만 켠다.
+> - `run.item.started`: `{schemaVersion, runId, sequence, itemId, stepKey}`. stepKey는 `UNDERSTAND | SEARCH | SELECT | WRITE | CHECK`.
+> - `run.item.completed`: `{schemaVersion, runId, sequence, itemId, status(DONE|SKIPPED), detail}`. 1단계의 `detail`은 항상 빈 객체다. 개수는 AI 엔진 콜백 확장 후 추가한다.
+> - `itemId`는 `{stepKey}-{startSequence}` 형식이며 같은 run 안에서 유일하다.
+> - 항목 상태는 인스턴스 메모리에만 있다. 스냅샷에는 `steps[]`가 없고, 재연결은 같은 인스턴스의 replay로만 복구한다. 복구가 불가능하면 기존처럼 스냅샷 `GET /runs/{runId}`를 읽는다.
+
 
 SSE는 여정 run의 UX 채널이며 상태의 정답은 PostgreSQL run/snapshot이다. 현재 여정 run/SSE schemaVersion은 1.3 초안이다. RunAccepted, RunSnapshot, 이를 포함하는 ExplorationSnapshot만 여정 run 계약 버전을 1.3으로 올리며, 무관한 여정 저장·목록 schema는 별도 개정 전까지 기존 버전을 유지한다. `events` endpoint는 `Cache-Control: no-store`, `Content-Type: text/event-stream`, 15초 heartbeat를 사용하고 다음 이벤트만 전송한다.
 
@@ -196,3 +203,27 @@ REGION 목록은 published place의 canonical `region_id`와 공개 후기의 `c
 `POST /api/v1/operations/datalab/visitor-sync`는 production profile에서만 노출되는 staging 운영 명령이다. 요청 body와 provider URL override는 받지 않으며 `Authorization: Bearer <token>`으로 `datalab.operations-token` secret을 검증한다. 현재 token과 rotation overlap 중인 이전 token만 허용한다.
 
 성공 응답은 배포 동일성 검증용 `buildGitSha`와 `published`, `observationCount`, `skippedCount`, `quarantinedCount`, `reasons`만 반환한다. region code, DataLab source code, source URL, credential, 원본 응답은 포함하지 않는다. scheduler·운영 endpoint·replica 전체에서 이미 수집 중이면 PostgreSQL advisory lock으로 `409 Conflict`, 인증 실패는 `401 Unauthorized`다. skip 또는 quarantine 결과는 새 revision을 게시하지 않으며 이전 `kto-datalab-visitor` active revision을 유지한다.
+
+되묻기 사유에는 AI의 `AMBIGUOUS_TARGET`, `CONFLICTING_CONDITIONS`, `UNSUPPORTED_SCOPE`, `SEMANTIC_LOSS`도 전달된다. FE는 갱신된 `journey.openapi.yaml`로 타입을 재생성하고 `response.clarification.question`을 표시한다.
+
+## 턴 반응 수집 (#892)
+
+`POST /api/v1/explorations/{explorationId}/turns/{turnId}/reactions`는 실제 소유자의 회원/게스트 인증과 기존 CSRF cookie/header 및 `Idempotency-Key`를 요구한다. `turnId`는 transcript의 clientTurnId다. body는 UUID `eventId`, enum `type`만 받으며 선택지 문구·자유입력 내용·칩 텍스트·회원 식별자는 받지 않는다. type은 `CLARIFICATION_CHOICE`, `CLARIFICATION_FREE_INPUT`, `CLARIFICATION_SKIP`, `CHIP_EDIT`, `CARD_CLICK`, `LIKE`, `DISLIKE`, `NO_RESPONSE_EXIT`다. 자유입력은 입력 발생 사실만 기록한다. 읽기용 guest-to-member grant가 이 쓰기 권한을 확대하지 않는다.
+
+202/no-store `{schemaVersion:"1.3",eventId,accepted:true}`를 반환한다. 같은 멱등 키/본문은 같은 응답을 반환하며 키 재사용/다른 본문은 409다. 같은 턴의 eventId/type 재전송은 한 행만 저장하고 다른 type 재사용은 400이다. 타인/삭제/만료 대화 또는 없는 턴은 404, 인증 부재 401, CSRF 위반 403이다. 별도 actor당 60회/분 budget을 적용하며 초과 시 기존 429 RATE_LIMITED envelope와 Retry-After를 반환한다. 재전송은 budget을 추가 소모하지 않으며 journey.ai 사용량과 무관하다.
+
+## 관리자 탐색 관측 (#893)
+
+`/api/v1/admin/journey-diagnostics`의 실패함/daily/evaluation-candidate GET은 기존 관리자 access JWT의 ADMIN 역할만 허용한다. EDITOR403/일반 사용자401, 모든 응답 no-store. export는 safeQuery 경로의 maskedQuery/failureCode만 반환하고 원문/식별자/hash/AI payload는 제외한다. [OpenAPI](openapi/journey-diagnostic-ops.openapi.yaml)와 [분모·알림 운영 경계](../operations/runbooks/journey-diagnostic-operations.md)를 따른다. 라벨이 필요한 지표는 NOT_MEASURED이며 proxy는 별도 이름으로 반환한다.
+
+## 근거 등급 metadata (#895)
+
+TurnResponse와 JourneyBoard의 optional `grounding`은 기존 이유·응답 필드를 유지하는 additive 확장이다. places[placeId].claims의 tier/reportedSources 및 summaryClaims를 전달하고 tier가 없던 legacy는null로 보존한다. verificationScope=STRUCTURAL_ONLY는 AI가 보고한 근거의 참조/상한 검사 범위이며 의미·source 진위를 독립 확인했다는 뜻이 아니다. A<B<C의 참조별 상한과 A의FACT 제약은 검사하되 wire에 없는 support_type/사용자 조건을 추정하지 않는다.
+
+`unverifiedConditionsStatus=NOT_REPORTED`와 `unverifiedConditions=[]`는 보고없음이며 모든 조건 충족/확인된 빈목록이 아니다. 현재REPORTED는 발행하지 않고 실제 목록 계약은 [AI#165](https://github.com/YRootLab/onmaru-ai-engine/issues/165)로 남긴다. #895는 부분 구현으로OPEN 유지 대상이다.
+
+기존 transcript serializer의 placeReasons를 optional map으로 문서화했다. PROPOSAL TurnResponse는 기존 board=null/proposal-object와 기존 hydration의 board-object/proposal=null을 각각 명시variant로 허용한다. 둘다object/둘다null의 무조건 허용은 추가하지 않는다.
+
+[BE#906](https://github.com/YRootLab/OnMaru-backend/issues/906)의 2026-12-03 사용자 승인으로 성공한 `JourneyBoard.candidates`와 `JourneyProposal.orderedRefs`는 1~5곳을 정본으로 한다. 0개와 6개 이상은 성공 보드/제안이 아니다. runtime mapper와 snapshot/transcript hydration의 기존 최대 5곳은 유지하며 기존 1~3곳 및 4~5곳 저장 데이터는 재작성·migration 없이 같은 순서로 재조회한다.
+
+모든 참조가 비공개/삭제된 PROPOSAL은 기존처럼 outcome/summary를 유지하고 snapshot board=null, transcript board=null/proposal=null로 직렬화하며 빈 성공 보드를 만들지 않는다. 이 all-unavailable transcript와 OpenAPI oneOf 사이의 기존 차이는 #886에서 별도로 다루며, 이번 변경에서 일반 PROPOSAL의 둘다null 허용이나 다른 상태 정책을 넓히지 않는다. `pinnedRefs`, 저장 여정 전용 `SavedJourneyBoard`/candidateCount, legs, 근거 상한은 이 결정의 변경 대상이 아니다. 운영 OpenAPI 동기화는 #886의 별도 범위이고 배포하지 않는다.
