@@ -254,7 +254,8 @@ class JdbcDurableExplorationWorkerTests {
 
         var created = explorations.create(actor, new CreateExplorationCommand(QUERY, "ko-KR", "kr-45-jeonju"));
         var clarification = new com.yrootlab.onmaru.journey.exploration.ExplorationClarification(
-                "CHOOSE_TARGET", "AMBIGUOUS_TARGET", "어느 장소를 기준으로 추천할까요?", true);
+                "CHOOSE_TARGET", "AMBIGUOUS_TARGET", "target", null,
+                "어느 장소를 기준으로 추천할까요?", java.util.List.of(), true, false, 1, 3);
         var clarifyWorker = new JourneyWorkerService(
                 new JdbcJourneyRunStore(dataSource),
                 new InMemoryJourneyCandidateProvider(),
