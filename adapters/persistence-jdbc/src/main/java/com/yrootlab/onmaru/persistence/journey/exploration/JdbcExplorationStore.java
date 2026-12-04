@@ -855,10 +855,43 @@ public final class JdbcExplorationStore implements ExplorationStore {
                 return null;
             }
             boolean allowFreeText = root.path("allowFreeText").asBoolean(true);
-            return new ExplorationClarification(id, reason, question, allowFreeText);
+            String slot = nullableText(root.get("slot"));
+            if (slot == null) {
+                slot = clarificationSlot(id, reason);
+            }
+            String preface = nullableText(root.get("preface"));
+            var options = new ArrayList<ExplorationClarification.Choice>();
+            JsonNode optionNodes = root.path("options");
+            if (optionNodes.isArray()) {
+                for (JsonNode option : optionNodes) {
+                    String optionId = nullableText(option.get("id"));
+                    String label = nullableText(option.get("label"));
+                    if (optionId == null || label == null) {
+                        return null;
+                    }
+                    options.add(new ExplorationClarification.Choice(optionId, label));
+                }
+            }
+            int round = root.path("round").asInt(1);
+            int maxRounds = root.path("maxRounds").asInt(3);
+            if (round < 1 || maxRounds < 2 || maxRounds > 5 || round > maxRounds) {
+                return null;
+            }
+            return new ExplorationClarification(id, reason, slot, preface, question, options,
+                    allowFreeText, root.path("allowSkip").asBoolean(false), round, maxRounds);
         } catch (JsonProcessingException ignored) {
             return null;
         }
+    }
+
+    private static String clarificationSlot(String id, String reason) {
+        if ("region".equals(id) || (reason != null && reason.startsWith("REGION_"))) return "region";
+        return switch (id == null ? "" : id) {
+            case "CHOOSE_TARGET" -> "target";
+            case "RESOLVE_CONDITIONS" -> "conditions";
+            case "PRESERVE_MEANING" -> "meaning";
+            default -> "scope";
+        };
     }
 
     private static String nullableText(JsonNode node) {
@@ -980,9 +1013,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
         if ("COMPLETED".equals(runStatus)) {
             var clarification = parseClarification(runClarification);
             return TurnResponse.completed(runOutcome, null, null, null, clarification == null ? null
-                    : Map.of("id", clarification.id(), "reason", clarification.reason(),
-                            "question", clarification.question(), "allowFreeText", clarification.allowFreeText(),
-                            "choices", List.of()));
+                    : clarificationMap(clarification));
         }
         if ("FAILED".equals(runStatus)) {
             String code = runErrorCode != null
@@ -997,6 +1028,23 @@ public final class JdbcExplorationStore implements ExplorationStore {
             return TurnResponse.cancelled();
         }
         return TurnResponse.pending();
+    }
+
+    private static Map<String, Object> clarificationMap(ExplorationClarification clarification) {
+        var result = new java.util.LinkedHashMap<String, Object>();
+        result.put("id", clarification.id());
+        result.put("reason", clarification.reason());
+        result.put("question", clarification.question());
+        result.put("choices", List.of());
+        result.put("allowFreeText", clarification.allowFreeText());
+        result.put("slot", clarification.slot());
+        result.put("preface", clarification.preface());
+        result.put("options", clarification.options().stream()
+                .map(option -> Map.of("id", option.id(), "label", option.label())).toList());
+        result.put("allowSkip", clarification.allowSkip());
+        result.put("round", clarification.round());
+        result.put("maxRounds", clarification.maxRounds());
+        return result;
     }
 
     private com.yrootlab.onmaru.journey.exploration.GroundingDetails parseGrounding(JsonNode value) {
