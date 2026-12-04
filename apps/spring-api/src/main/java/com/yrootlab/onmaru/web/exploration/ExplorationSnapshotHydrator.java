@@ -232,7 +232,8 @@ final class ExplorationSnapshotHydrator {
     }
 
     private static Map<String, Object> regionRef(String regionCode) {
-        return Map.of("type", "REGION", "id", regionCode);
+        String safeCode = regionCode == null || regionCode.isBlank() ? "KR" : regionCode;
+        return Map.of("type", "REGION", "id", safeCode);
     }
 
     /**
