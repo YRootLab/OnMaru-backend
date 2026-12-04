@@ -574,3 +574,10 @@ git diff --check # 통과
 - `docs/planning/ci-affected-test-optimization/ci-plan-compiler.md`에 Change Set → Module Mapping → Dependency Analysis → Test Plan Compilation → Safety Fallback → Test Execution → Evidence Collection → Required Verdict 흐름과 현재 구현/미구현 경계를 기록했다.
 - 이 변경은 CI 명칭과 설명, 문서만 다룬다. affected test plan은 여전히 shadow이며 required Gradle job은 전체 모듈/Spring suite를 실행한다. 새 최적화 성과를 주장하지 않는다.
 - YAML parse, 변경 JS `node --check`, branch issue parser, `git diff --check`, `prd-all-in-one-builder` package validator 통과. Node/Python/Gradle test는 실행하지 않았다. PR CI pending.
+
+## 2026-12-04 #886 Runtime OpenAPI 정합화
+
+- 사용자가 Swagger의 AI/여정 개선 계약을 실제 API에서 확인 가능하게 수정하고 FE 연계를 점검하라고 요청했다. 현재 `fix/886-runtime-openapi-contract` 작업 브랜치는 fresh `origin/develop`의 `dfdcf569`에서 시작했다.
+- Runtime Springdoc 스키마에 JourneyBoard 후보/자원/근거/grounding, needState bounds, credit projection, clarification slot/preface/options/skip/round/maxRounds를 추가하고 응답 schemaVersion을 1.3으로 정합화했다. JDBC clarification JSON 복원도 신규 필드를 보존한다.
+- FE PR #481 generated contract types 및 PR #482 clarification/grounding/needState UI는 이미 merge되었다. 로컬 FE typecheck와 관련 UI/API tests 재검증 중이며 Swagger와 canonical OpenAPI를 런타임에서 대조하는 BE PR이 필요하다.
+- BE focused Journey/Swagger/response tests 및 `:apps:spring-api:jdbcAcceptanceTest` 성공, `bash scripts/verify-contracts` 성공. Staging은 사용하지 않는다. 다음은 PR CI 확인 및 production promotion 결정이며 Issue #886은 release/live HTTP acceptance까지 확인 전 닫지 않는다.
