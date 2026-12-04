@@ -181,6 +181,13 @@
 // V037은 V036보다 먼저 게시된 활성 TourAPI revision의 지도 장소·카테고리·지역 집계
 // projection 및 publication을 원천 장소 변경 없이 채운다. 지역 코드가 없는 장소도
 // 위치와 공개 ID가 있으면 지도 목록에 포함하고 지역 집계에서는 제외한다.
+// V072는 identity_member_profiles.onboarding_completed boolean NOT NULL DEFAULT false를 추가한다.
+// 이관 전에 존재한 모든 프로필은 기존 이용 흐름을 보존하도록 true로 인정한다.
+// 신규 회원은 false이며 성공한 프로필 PATCH와 같은 UPDATE에서 true로 전이하고 실패 시 유지한다.
+// created_at/updated_at 및 자산 기본값으로 온보딩 이력을 추론하지 않는다. V042 자동 닉네임
+// 복구도 updated_at을 변경하므로 시간 차이는 사용자의 명시적 설정 증거가 아니다.
+// Flyway PostgreSQL transaction의 ALTER TABLE lock을 이관 UPDATE까지 유지해 동시 가입은
+// migration commit 후 DEFAULT false로 저장된다. 이관 완료는 과거 설정 이력의 증명이 아니다.
 // V040부터 identity_member_profiles가 OnMaru 회원의 현재 공개 프로필을 소유한다.
 // display_name은 trim/NFC 처리된 2~20자 익명 이름이며 V042부터 유일하다.
 // migration은 기존 중복 프로필의 첫 row를 유지하고 나머지를 결정적 익명 이름으로 복구한다. character_id는

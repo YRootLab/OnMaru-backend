@@ -23,7 +23,8 @@
       "id": "55200000-0000-0000-0000-000000000001",
       "displayName": "따뜻한 온니 1004",
       "characterId": "CHARACTER_10",
-      "backgroundId": "BACKGROUND_07"
+      "backgroundId": "BACKGROUND_07",
+      "onboardingCompleted": true
     }
   }
 }

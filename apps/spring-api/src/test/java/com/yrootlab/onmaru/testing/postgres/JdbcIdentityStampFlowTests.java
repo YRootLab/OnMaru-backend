@@ -67,14 +67,45 @@ class JdbcIdentityStampFlowTests {
                 "익명 유람객 0262", "익명 유람객 0262", StampRankingNicknameType.GENERATED), NOW);
 
         assertThat(identityStore.findActiveMemberBySessionHash(hasher.hash(result.sessionToken()), NOW))
-                .get().extracting("id", "displayName", "characterId", "backgroundId")
-                .containsExactly(result.memberId(), "고요한 마루 0552", "CHARACTER_01", "BACKGROUND_01");
+                .get().extracting("id", "displayName", "characterId", "backgroundId", "onboardingCompleted")
+                .containsExactly(result.memberId(), "고요한 마루 0552", "CHARACTER_01", "BACKGROUND_01", false);
         assertThat(profileCount()).isEqualTo(1);
+
+        // Bypass the service precheck to exercise the database uniqueness failure itself.
+        var conflictingMember = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            sql.execute("INSERT INTO onmaru.identity_members(id, status, created_at) VALUES ('"
+                    + conflictingMember + "', 'ACTIVE', now())");
+            sql.execute("INSERT INTO onmaru.identity_member_profiles "
+                    + "(member_id, display_name, character_id, background_id, created_at, updated_at) "
+                    + "VALUES ('" + conflictingMember
+                    + "', '중복 대상 이름', 'CHARACTER_01', 'BACKGROUND_01', now(), now())");
+        }
+        assertThatThrownBy(() -> identityStore.updateActiveProfile(
+                result.memberId(), "중복 대상 이름", null, null, NOW.plusSeconds(1)))
+                .isInstanceOf(com.yrootlab.onmaru.identity.profile.MemberProfileDuplicateException.class);
+        assertThat(new JdbcIdentityStore(dataSource).findByMemberId(result.memberId()).orElseThrow())
+                .extracting("displayName", "onboardingCompleted")
+                .containsExactly("고요한 마루 0552", false);
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            sql.execute("DELETE FROM onmaru.identity_members WHERE id = '" + conflictingMember + "'");
+        }
+
+        assertThatThrownBy(() -> new MemberProfileService(identityStore).updateActiveProfile(
+                result.memberId(), new MemberProfilePatch(null, "INVALID", null), NOW.plusSeconds(1)))
+                .isInstanceOf(com.yrootlab.onmaru.identity.profile.MemberProfileInvalidException.class);
+        assertThat(new JdbcIdentityStore(dataSource).findByMemberId(result.memberId()).orElseThrow())
+                .extracting("onboardingCompleted").isEqualTo(false);
 
         new MemberProfileService(identityStore).updateActiveProfile(
                 result.memberId(),
                 new MemberProfilePatch("바꾼 이름", "CHARACTER_10", "BACKGROUND_10"),
                 NOW.plusSeconds(60)).orElseThrow();
+        assertThat(new JdbcIdentityStore(dataSource).findByMemberId(result.memberId()).orElseThrow())
+                .extracting("onboardingCompleted").isEqualTo(true);
+        assertThatThrownBy(() -> new MemberProfileService(identityStore).updateActiveProfile(
+                result.memberId(), new MemberProfilePatch(null, "INVALID", null), NOW.plusSeconds(61)))
+                .isInstanceOf(com.yrootlab.onmaru.identity.profile.MemberProfileInvalidException.class);
         var secondStarted = login.startLogin(new StartOAuthLoginCommand(
                 provider, "browser-nonce-2", "pkce-verifier-2", null, "/stamps"));
         var second = login.completeLogin(new CompleteOAuthLoginCommand(
@@ -82,6 +113,9 @@ class JdbcIdentityStampFlowTests {
                 new ExternalIdentity("KAKAO", "https://kauth.kakao.com", "kakao-user-262")));
 
         assertThat(second.memberId()).isEqualTo(result.memberId());
+        assertThat(new JdbcIdentityStore(dataSource)
+                .findActiveMemberBySessionHash(hasher.hash(second.sessionToken()), NOW).orElseThrow())
+                .extracting("onboardingCompleted").isEqualTo(true);
         assertThat(identityStore.findByMemberId(result.memberId()).orElseThrow())
                 .extracting("displayName", "characterId", "backgroundId")
                 .containsExactly(
