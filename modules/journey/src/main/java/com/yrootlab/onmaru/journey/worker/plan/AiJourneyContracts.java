@@ -13,6 +13,7 @@ public final class AiJourneyContracts {
         public boolean requiresLookup() { return this == SQL_ONLY || this == SQL_PLUS_RETRIEVAL; }
     }
     public enum RetrievalMode { NONE, LEXICAL_ONLY, DENSE_ONLY, HYBRID }
+    public enum ContextTransition { CONTINUE, RESET }
     public enum CanonicalField { PUBLIC_ADDRESS, REGION_CODE, CATEGORY_CODE, PUBLIC_STATUS }
     public record Versions(String corpusRevision, String configHash, String questionDictionaryVersion,
                            long sourceRevocationSequence) { }
@@ -29,11 +30,25 @@ public final class AiJourneyContracts {
                                    List<String> lastConfirmedPlaceIds) {
         public ConfirmedContext { pinnedPlaceIds = List.copyOf(pinnedPlaceIds); excludedPlaceIds = List.copyOf(excludedPlaceIds); lastConfirmedPlaceIds = List.copyOf(lastConfirmedPlaceIds); }
     }
+    public record DialogTurnSummary(int turn, String userQuery, String operation, List<String> targetPlaces,
+                                    Map<String, List<String>> slots) {
+        public DialogTurnSummary { targetPlaces = targetPlaces == null ? List.of() : List.copyOf(targetPlaces); slots = slots == null ? Map.of() : Map.copyOf(slots); }
+    }
+    public record LastResultPlace(String placeId, String name, String regionCode, String categoryCode) { }
+    public record ConversationContext(Map<String, List<String>> needState, List<DialogTurnSummary> recentTurns,
+                                      List<LastResultPlace> lastResults, List<String> shownPlaceIds, int loop) {
+        public ConversationContext { needState = needState == null ? Map.of() : Map.copyOf(needState); recentTurns = recentTurns == null ? List.of() : List.copyOf(recentTurns); lastResults = lastResults == null ? List.of() : List.copyOf(lastResults); shownPlaceIds = shownPlaceIds == null ? List.of() : List.copyOf(shownPlaceIds); }
+    }
     public record AuthorityBounds(Filters filters, List<CanonicalField> allowedCanonicalFields) {
         public AuthorityBounds { allowedCanonicalFields = List.copyOf(allowedCanonicalFields); }
     }
     public record SafeQueryRequest(String schemaVersion, UUID runId, String safeQuery, ConfirmedContext confirmedContext,
-                                   AuthorityBounds authorityBounds, Versions versions, Limits limits) { }
+                                   AuthorityBounds authorityBounds, Versions versions, Limits limits, ConversationContext conversationContext) {
+        public SafeQueryRequest(String schemaVersion, UUID runId, String safeQuery, ConfirmedContext confirmedContext,
+                                AuthorityBounds authorityBounds, Versions versions, Limits limits) {
+            this(schemaVersion, runId, safeQuery, confirmedContext, authorityBounds, versions, limits, null);
+        }
+    }
     public record QuestionFrame(String operation, List<String> targetPlaceIds, List<String> subjectConceptCodes) {
         public QuestionFrame { targetPlaceIds = List.copyOf(targetPlaceIds); subjectConceptCodes = List.copyOf(subjectConceptCodes); }
     }
@@ -41,11 +56,48 @@ public final class AiJourneyContracts {
         public RetrievalExpression { positiveConceptCodes = List.copyOf(positiveConceptCodes); negativeConceptCodes = List.copyOf(negativeConceptCodes); publicEntityIds = List.copyOf(publicEntityIds); }
     }
     public record Clarification(String reason, String questionCode) { }
+    public record PlanStep(String stepId, String tool, Map<String,Object> arguments,
+                           String filterHash, List<String> dependsOn, int maxCandidates) {
+        public PlanStep {
+            arguments = arguments == null ? Map.of() : Map.copyOf(arguments);
+            dependsOn = dependsOn == null ? List.of() : List.copyOf(dependsOn);
+        }
+        public PlanStep(String stepId, String tool, Map<String,Object> arguments,
+                        String filterHash, List<String> dependsOn) {
+            this(stepId, tool, arguments, filterHash, dependsOn, 30);
+        }
+    }
     public record PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
                                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
                                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
                                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
-                               Clarification clarification, String planHash) {
+                               Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode,
+                               List<PlanStep> steps, ContextTransition contextTransition) {
+        public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
+                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
+                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
+                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
+                Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode,
+                List<PlanStep> steps) {
+            this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,stepSummary,failureCode,steps,null);
+        }
+        public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
+                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
+                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
+                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
+                Clarification clarification, String planHash) {
+            this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,null,null,null);
+        }
+        public PlanProposal(String schemaVersion, String planVersion, UUID runId, Route route,
+                RetrievalMode retrievalMode, List<String> reasonCodes, QuestionFrame questionFrame,
+                RetrievalExpression retrievalExpression, List<CanonicalField> requestedCanonicalFields,
+                Filters proposedFilters, String semanticQuery, Versions versions, Limits limits,
+                Clarification clarification, String planHash, Map<String,Object> stepSummary, String failureCode) {
+            this(schemaVersion,planVersion,runId,route,retrievalMode,reasonCodes,questionFrame,retrievalExpression,
+                    requestedCanonicalFields,proposedFilters,semanticQuery,versions,limits,clarification,planHash,stepSummary,failureCode,null);
+        }
         public PlanProposal { reasonCodes = List.copyOf(reasonCodes); requestedCanonicalFields = List.copyOf(requestedCanonicalFields); }
     }
     /** Created only after authority validation; execute must echo this exact proposal. */
@@ -69,7 +121,11 @@ public final class AiJourneyContracts {
     /** Publication is delegated to the final validator/mapper (#811); these artifacts are untrusted. */
     public record ExecutionResult(String schemaVersion, UUID runId, String planHash, Versions versions,
                                    Map<String, Object> proposal, Map<String, Object> evidence,
-                                   String resultReason) {
+                                   String resultReason, Map<String,Object> stepSummary, String failureCode) {
+        public ExecutionResult(String schemaVersion, UUID runId, String planHash, Versions versions,
+                Map<String,Object> proposal, Map<String,Object> evidence, String resultReason) {
+            this(schemaVersion,runId,planHash,versions,proposal,evidence,resultReason,null,null);
+        }
         public ExecutionResult(String schemaVersion, UUID runId, String planHash, Versions versions,
                                Map<String, Object> proposal, Map<String, Object> evidence) {
             this(schemaVersion, runId, planHash, versions, proposal, evidence, null);

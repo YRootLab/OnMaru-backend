@@ -80,6 +80,64 @@ class DatabaseMigrationContractTests {
     }
 
     @Test
+    void upgradesLegacyActiveRunToSlotOnlyReservation() throws Exception {
+        resetAndMigrateTo("61");
+        var member = UUID.randomUUID(); var exploration = UUID.randomUUID(); var run = UUID.randomUUID();
+        try (var c = connect(); var sql = c.createStatement()) {
+            insertMember(sql, member);
+            sql.execute("""
+                    INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at)
+                    VALUES ('%s','%s',0,'[]','[]',now(),now())
+                    """.formatted(exploration, member));
+            sql.execute("""
+                    INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,created_at,deadline_at,generation,engine)
+                    VALUES ('%s','%s','actor:member:%s',0,'QUEUED',now(),now()+interval '20 seconds',1,'LLM')
+                    """.formatted(run, exploration, member));
+            sql.execute("INSERT INTO onmaru.operations_admission(scope_key,window_start,consumed,active_count) VALUES ('journey.ai:MEMBER:%s',now(),1,1)".formatted(member));
+        }
+        migrate();
+        try (var c = connect(); var sql = c.createStatement()) {
+            assertThat(countRows(sql, "SELECT count(*) FROM onmaru.operations_admission_reservations WHERE run_id = '%s' AND NOT refund_eligible AND active_slot AND settled_at IS NULL".formatted(run))).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void upgradesRecentTerminalTurnsWithoutReconstructingPrivateTextOrLatency() throws Exception {
+        resetAndMigrateTo("62");
+        var member=UUID.randomUUID();var exploration=UUID.randomUUID();var run=UUID.randomUUID();var turn=UUID.randomUUID();
+        try(var c=connect();var sql=c.createStatement()) {
+            insertMember(sql,member);
+            sql.execute("INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at) VALUES ('%s','%s',0,'[]','[]',now()-interval '1 day',now())".formatted(exploration,member));
+            sql.execute("INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,error_code,created_at,deadline_at,generation,engine) VALUES ('%s','%s','member:%s',0,'FAILED','AI_TIMEOUT',now()-interval '1 day',now(),1,'LLM')".formatted(run,exploration,member));
+            sql.execute("INSERT INTO onmaru.discovery_turns(id,exploration_id,client_turn_id,query,run_id,created_at) VALUES ('%s','%s','%s','private@example.com','%s',now()-interval '1 day')".formatted(turn,exploration,UUID.randomUUID(),run));
+        }
+        migrate();
+        try(var c=connect();var sql=c.createStatement()) {
+            assertThat(countRows(sql,"SELECT count(*) FROM onmaru.journey_turn_diagnostics WHERE run_id='%s' AND failure_code='AI_TIMEOUT' AND masked_query IS NULL AND stage_latencies_ms='{}'::jsonb AND observed_at IS NOT NULL".formatted(run))).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void upgradesV063DiagnosticRowsWithoutChangingPrivateData() throws Exception {
+        resetAndMigrateTo("63");
+        var member=UUID.randomUUID();var exploration=UUID.randomUUID();var run=UUID.randomUUID();var turn=UUID.randomUUID();String before;
+        try(var c=connect();var sql=c.createStatement()) {
+            insertMember(sql,member);
+            sql.execute("INSERT INTO onmaru.discovery_explorations(id,owner_member_id,state_version,pinned_refs,excluded_refs,created_at,updated_at) VALUES ('%s','%s',0,'[]','[]',now(),now())".formatted(exploration,member));
+            sql.execute("INSERT INTO onmaru.discovery_runs(id,exploration_id,actor_key,base_version,status,error_code,created_at,deadline_at,generation,engine) VALUES ('%s','%s','member:%s',0,'FAILED','AI_TIMEOUT',now(),now()+interval '20 seconds',1,'LLM')".formatted(run,exploration,member));
+            sql.execute("INSERT INTO onmaru.discovery_turns(id,exploration_id,client_turn_id,query,run_id,created_at) VALUES ('%s','%s','%s','private@example.com','%s',now())".formatted(turn,exploration,UUID.randomUUID(),run));
+            sql.execute("UPDATE onmaru.journey_turn_diagnostics SET masked_query='[REDACTED] 여행' WHERE turn_id='"+turn+"'");
+            before=singleText(sql,"SELECT row_to_json(d)::text FROM onmaru.journey_turn_diagnostics d WHERE turn_id='"+turn+"'");
+        }
+        migrate();
+        try(var c=connect();var sql=c.createStatement()) {
+            assertThat(singleText(sql,"SELECT row_to_json(d)::text FROM onmaru.journey_turn_diagnostics d WHERE turn_id='"+turn+"'")).isEqualTo(before).doesNotContain("private@example.com",member.toString());
+            assertThat(countRows(sql,"SELECT count(*) FROM onmaru.journey_diagnostic_alerts")).isZero();
+            assertThat(countRows(sql,"SELECT count(*) FROM onmaru.journey_diagnostic_aggregates")).isZero();
+        }
+    }
+
+    @Test
     void migratesEmptyDatabaseToLatestBaseline() throws Exception {
         resetAndMigrate();
 
@@ -91,7 +149,8 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("061");
+                    """)).isEqualTo("071");
+            assertThat(countRows(statement, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='onmaru' AND table_name='discovery_explorations' AND column_name IN ('need_state','shown_place_ids')")).isEqualTo(2);
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM information_schema.tables
@@ -121,9 +180,12 @@ class DatabaseMigrationContractTests {
                         'map_room_invites',
                         'map_room_pins',
                         'map_room_events',
-                        'map_room_sessions'
+                        'map_room_sessions',
+                        'journey_ai_credit_period',
+                        'journey_ai_credit_ledger',
+                        'journey_queue_intents'
                       )
-                    """)).isEqualTo(25);
+                    """)).isEqualTo(28);
         }
     }
 
@@ -151,7 +213,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("061");
+                    """)).isEqualTo("071");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM onmaru.community_visit_reviews

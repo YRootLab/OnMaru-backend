@@ -545,6 +545,95 @@
       "checksum": "journey-turn-ordered-refs-v061-20261126",
       "sha256": "be6b81fddf235bc5697ee036f02b822ca7125d70e96c8509cb295f0d4afab20a",
       "description": "Per-turn place refs, place reasons, and AI result reason for turn transcripts"
+    },
+    {
+      "version": "062",
+      "reservedFor": "AI_ADMISSION_RESERVATIONS",
+      "issueNumber": 891,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V062__891_ai_admission_reservations.sql",
+      "checksum": "ai-admission-reservations-v062-20261130",
+      "sha256": "8be1cd300ff69684f43a3a49b14133a700b3383310f7b43a6d7a07a8b4099232",
+      "description": "실행별 사용량 예약 및 멱등 반환"
+    },
+    {
+      "version": "063",
+      "reservedFor": "JOURNEY_TURN_DIAGNOSTICS",
+      "issueNumber": 892,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V063__892_journey_turn_diagnostics.sql",
+      "checksum": "journey-turn-diagnostics-v063-20261130",
+      "sha256": "6d8925f79cf314f00d93b9fdf0012460da50e17d94de77d0298427c7dd67d8f4",
+      "description": "턴 진단 및 개인정보를 포함하지 않는 사용자 반응 수집"
+    },
+    {
+      "version": "064",
+      "reservedFor": "JOURNEY_DIAGNOSTIC_OPERATIONS",
+      "issueNumber": 893,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V064__893_journey_diagnostic_operations.sql",
+      "checksum": "journey-diagnostic-operations-v064-20261201",
+      "sha256": "8ed4053e0ef36c9bfa8b6c5e22b3b14d30ca9b26f389c380050071804a03dc89",
+      "description": "운영자 진단 집계 및 개인정보 없는 로컬 알림 outbox"
+    },
+    {
+      "version": "065",
+      "reservedFor": "MONTHLY_AI_CREDIT_LEDGER",
+      "issueNumber": 897,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V065__897_monthly_ai_credit_ledger.sql",
+      "checksum": "monthly-ai-credit-ledger-v065-20261201",
+      "sha256": "933764b3d6cfd2a54300c1ab8ff47cf1afd83730fc6fe77fc8e4cbc801ab78c3",
+      "description": "월 20회 KST 크레딧 원장 및 멱등 예약"
+    },
+    {
+      "version": "066",
+      "reservedFor": "ADMISSION_MONTHLY_LEDGER_MAPPING",
+      "issueNumber": 897,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V066__897_admission_monthly_mapping.sql",
+      "checksum": "admission-monthly-ledger-mapping-v066-20261201",
+      "sha256": "f69d9a8a3e0be488b878d754f648bc872f5aa858846172940cffa8b1f78c9f5c",
+      "description": "기존 AI 예약과 월간 원장 단일 매핑"
+    },
+    {
+      "version": "067",
+      "reservedFor": "JOURNEY_QUEUE_INTENTS",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V067__911_journey_queue_intents.sql",
+      "checksum": "journey-queue-intents-v067-20261202",
+      "sha256": "a81f66e732ac648f98d588c2e3d3bd97e4fa13fc8ebb6db17a3ce33e866af259"
+    },
+    {
+      "version": "068",
+      "reservedFor": "JOURNEY_QUEUE_INTENT_LEASES",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V068__911_queue_intent_leases.sql",
+      "checksum": "journey-queue-intent-leases-v068-20261202",
+      "sha256": "f60249da1188750858a06cb36e0fe0246e13a66fa2a6ace6008e786e9a158064",
+      "description": "queue intent lease owner 및 recovery 인덱스"
+    },
+    {
+      "version": "069",
+      "reservedFor": "JOURNEY_QUEUE_INTENT_RUN_PAYLOAD",
+      "issueNumber": 911,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V069__911_queue_intent_run_payload.sql",
+      "checksum": "journey-queue-intent-run-payload-v069-20261202",
+      "sha256": "0a4784cea855b73788486745fb0f20de8f26b05e2b76d2b7b3c771fc284e2208",
+      "description": "run 생성 closed payload 및 request hash"
+    },
+    {
+      "version": "070",
+      "reservedFor": "JOURNEY_CLARIFICATION_LOOP",
+      "issueNumber": 894,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V070__894_clarification_loop_contract.sql",
+      "checksum": "clarification-loop-contract-v070-20261202",
+      "sha256": "3552c9988a09e659e796877b7bd957bbdbb7601fea833af4fdfb064af457f6f5",
+      "description": "Durable clarification contract, answer compatibility, and loop round"
+    },
+    {
+      "version": "071",
+      "reservedFor": "JOURNEY_CONVERSATION_CONTEXT",
+      "issueNumber": 896,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V071__896_conversation_context.sql",
+      "checksum": "conversation-context-v071-20261202",
+      "sha256": "01748bdc16f1c0f8670d3636aa4dbd98685b1bf27bd231b6b988a730358993ee",
+      "description": "Bounded typed need state, shown places, and per-turn conversation context"
     }
   ]
 }

@@ -1,15 +1,11 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.persistence.jdbc.JdbcTransactionRunner;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 
@@ -17,19 +13,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcTransactionRunnerTests {
-    private static final GenericContainer<?> DB = new GenericContainer<>(DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432).withEnv("POSTGRES_DB", "onmaru_test").withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test").waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
+
     private DriverManagerDataSource dataSource;
 
-    @BeforeAll static void start() { DB.start(); }
-    @AfterAll static void stop() { DB.stop(); }
-
     @BeforeEach void reset() throws Exception {
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var url = url();
-        try (var connection = DriverManager.getConnection(url, "onmaru_test", "onmaru_test")) { PostgresTestDatabase.reset(connection); }
-        Flyway.configure().dataSource(url, "onmaru_test", "onmaru_test").locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        
+        
         dataSource = new DriverManagerDataSource(url, "onmaru_test", "onmaru_test");
     }
 
@@ -57,5 +49,5 @@ class JdbcTransactionRunnerTests {
         assertThat(receiptCount).isZero();
     }
 
-    private static String url() { return "jdbc:postgresql://" + DB.getHost() + ":" + DB.getMappedPort(5432) + "/onmaru_test"; }
+    private static String url() { return databaseUrl; }
 }

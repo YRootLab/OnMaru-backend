@@ -1,20 +1,21 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
-const allLanes = Object.freeze({ hygiene: true, java: true, contract: true, ai: true });
+const allChecks = Object.freeze({ hygiene: true, java: true, contract: true, ai: true });
 const globalPrefixes = ['.github/', 'build-logic/', 'gradle/', 'scripts/ci/', 'scripts/test/'];
 const globalFiles = new Set([
   'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'scripts/verify-contracts',
 ]);
 
-export function selectCiLanes(changedFiles) {
+export function selectCiChecks(changedFiles) {
   const files = [...new Set(changedFiles.map((file) => file.trim()).filter(Boolean))];
   if (files.length === 0 || files.some((file) => globalFiles.has(file) || globalPrefixes.some((prefix) => file.startsWith(prefix)))) {
-    return { ...allLanes };
+    return { ...allChecks };
   }
 
   return {
     hygiene: true,
-    java: files.some((file) => /^(apps|adapters|modules)\//.test(file)),
+    java: files.some((file) => /^(apps|adapters|modules)\//.test(file)
+      || file === 'docs/contracts/openapi/journey.openapi.yaml'),
     contract: true,
     ai: files.some((file) => file.startsWith('ai/')),
   };
@@ -31,8 +32,8 @@ async function main() {
   const githubOutputPath = option(args, '--github-output');
   if (!changedFilesPath) throw new Error('--changed-files is required');
 
-  const lanes = selectCiLanes((await readFile(changedFilesPath, 'utf8')).split(/\r?\n/));
-  const output = Object.entries(lanes).map(([name, enabled]) => `${name}=${enabled}`).join('\n') + '\n';
+  const checks = selectCiChecks((await readFile(changedFilesPath, 'utf8')).split(/\r?\n/));
+  const output = Object.entries(checks).map(([name, enabled]) => `${name}=${enabled}`).join('\n') + '\n';
   if (githubOutputPath) await writeFile(githubOutputPath, output, { flag: 'a' });
   else process.stdout.write(output);
 }

@@ -49,7 +49,9 @@ cleanup() {
     kill "$snapshot_pid" >/dev/null 2>&1 || true
     wait "$snapshot_pid" >/dev/null 2>&1 || true
   fi
-  rm -rf "$tmp_dir"
+  # gpg may remove its agent sockets concurrently; cleanup is idempotent and
+  # must not mask the backup result with a transient absent-socket error.
+  rm -rf "$tmp_dir" 2>/dev/null || true
 }
 trap cleanup EXIT HUP INT TERM
 

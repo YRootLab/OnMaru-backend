@@ -1,0 +1,19 @@
+{
+  "name": "diagnostic-ops-failure-page",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/admin/journey-diagnostics/failures",
+    "headers": {
+      "Authorization": "Bearer synthetic-admin"
+    }
+  },
+  "response": {
+    "status": 200,
+    "schema": "FailurePage",
+    "body": {
+      "schemaVersion": "1.2",
+      "items": [],
+      "nextCursor": null
+    }
+  }
+}

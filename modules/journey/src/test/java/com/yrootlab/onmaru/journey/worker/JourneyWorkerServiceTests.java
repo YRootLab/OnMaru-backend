@@ -53,6 +53,34 @@ class JourneyWorkerServiceTests {
             NOW.plusSeconds(20));
 
     @Test
+    void persistsValidatedResetSignalButSuppressesContextForPlanOnlyAndTimeoutFallback() {
+        var source = new com.yrootlab.onmaru.journey.exploration.GroundingDetails.ReportedSource("e1", "place:001", "s", "r", null);
+        var claim = new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Claim("c1", "FACT", "근거", null, List.of(source));
+        var grounding = new com.yrootlab.onmaru.journey.exploration.GroundingDetails(Map.of("place:001",
+                new com.yrootlab.onmaru.journey.exploration.GroundingDetails.Place(List.of(claim))), List.of(), null, null, List.of());
+        for (String scenario : List.of("RESET", "PLAN_ONLY", "TIMEOUT")) {
+            var results = new RecordingResultStore();
+            var plan = new JourneyWorkerPlan(List.of("place:001"), "PROPOSAL")
+                    .withNeedState(Map.of("what", List.of("QUIET")))
+                    .withContextTransition(com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ContextTransition.RESET);
+            var generated = "PLAN_ONLY".equals(scenario) ? plan : plan.withGrounding(grounding);
+            var service = new JourneyWorkerService(new RecordingRunStore(),
+                    ignored -> new CandidatePayload("catalog", List.of(new JourneyCandidate("place:001"))),
+                    (ignored, candidates) -> {
+                        if ("TIMEOUT".equals(scenario)) throw new AiProposalException(WorkerDegradedReason.AI_TIMEOUT);
+                        return generated;
+                    }, ignored -> generated, results, telemetry);
+            service.process(request);
+            assertThat(results.commands).hasSize(1);
+            assertThat(results.commands.getFirst().updatesContext()).isEqualTo("RESET".equals(scenario));
+            if ("RESET".equals(scenario)) {
+                assertThat(results.commands.getFirst().contextTransition()).isEqualTo(com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ContextTransition.RESET);
+                assertThat(results.commands.getFirst().needState()).containsEntry("what", List.of("QUIET"));
+            } else assertThat(results.commands.getFirst().needState()).isEmpty();
+        }
+    }
+
+    @Test
     void completesBaselineWhenAiTimesOutAfterCandidateRetrieval() {
         var service = new JourneyWorkerService(
                 runStore,

@@ -72,7 +72,9 @@ tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/onmaru-restore.XXXXXX")
 gnupg_home="$tmp_dir/gnupg"
 
 cleanup() {
-  rm -rf "$tmp_dir"
+  # gpg may remove its agent sockets concurrently; cleanup is best-effort and
+  # must not replace the restore failure with a transient absent-socket error.
+  rm -rf "$tmp_dir" 2>/dev/null || true
 }
 trap cleanup EXIT HUP INT TERM
 

@@ -31,6 +31,11 @@ public final class DefaultPlanAuthorityGate implements PlanAuthorityGate {
             require("questions-1".equals(current.questionDictionaryVersion()) && current.sourceRevocationSequence() >= 0);
             require(plan.limits().equals(request.limits()) && plan.limits().equals(new Limits(20,20,30,12,5)));
             require(codec.planHash(plan).equals(plan.planHash()));
+            if (plan.contextTransition() != null) {
+                require(plan.route() != Route.CLARIFY_OR_SCOPE && plan.failureCode() == null);
+                require(plan.stepSummary() == null || !"ASK".equals(plan.stepSummary().get("decision")));
+            }
+            validateSteps(request, plan);
             require(plan.reasonCodes().size() >= 1 && plan.reasonCodes().size() <= 32 && REASONS.containsAll(plan.reasonCodes()));
             unique(plan.reasonCodes()); unique(plan.requestedCanonicalFields());
             require(plan.requestedCanonicalFields().size() <= 4);
@@ -89,6 +94,24 @@ public final class DefaultPlanAuthorityGate implements PlanAuthorityGate {
         require(DIGEST.matcher(versions.configHash()).matches());
         identifier(versions.questionDictionaryVersion());
         require(versions.sourceRevocationSequence() >= 0);
+    }
+    private static void validateSteps(SafeQueryRequest request, PlanProposal plan) {
+        if (plan.steps() == null) return;
+        require(AiPlanWireCodec.planV2Enabled());
+        require(!plan.steps().isEmpty() && plan.steps().size() <= 4);
+        var allowed = Set.of("resolve_place", "search_places", "similar_places", "nearby", "get_place_facts");
+        var ids = new java.util.HashSet<String>();
+        for (var step : plan.steps()) {
+            require(step != null && step.stepId() != null && step.stepId().matches("step-[0-9]+") && ids.add(step.stepId()));
+            require(allowed.contains(step.tool()));
+            require(step.maxCandidates() >= 1 && step.maxCandidates() <= 50);
+            require(step.filterHash() != null && DIGEST.matcher(step.filterHash()).matches());
+            unique(step.dependsOn());
+            for (var dep : step.dependsOn()) require(ids.contains(dep));
+        }
+        for (var step : plan.steps()) {
+            require(step.filterHash().equals(request.authorityBounds().filters().filterHash()));
+        }
     }
     private static void nullableIdentifiers(List<String> values, int maximum) {
         if (values != null) identifiers(values, maximum);

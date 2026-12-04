@@ -267,19 +267,21 @@ class JourneyWorkerConfigurationTests {
         }
     }
 
-    @Test
-    void journeyWorkerRunnerReleasesActiveAdmissionSlotWhenRunCompletes() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"INITIAL_BOARD", "CLARIFICATION_REQUIRED", "NO_RESULTS"})
+    void journeyWorkerRunnerSettlesDailyUsageAccordingToOutcome(String outcome) {
         var memberId = UUID.randomUUID();
         var clock = Clock.fixed(Instant.parse("2026-11-16T01:00:00Z"), java.time.ZoneOffset.UTC);
         var admissionService = new AdmissionService(new InMemoryAdmissionStore(), clock);
         var admissionPolicy = new AdmissionPolicy(Duration.ofMinutes(1), List.of(
-                new OperationBudget("journey.ai", SubjectType.MEMBER, 5, Duration.ofDays(1), 1)));
+                new OperationBudget("journey.ai", SubjectType.MEMBER, 1, Duration.ofDays(1), 1)));
         var subject = new AdmissionRequest("journey.ai", new AdmissionSubject(SubjectType.MEMBER, memberId.toString()));
-        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isTrue();
+        var reservationId = UUID.randomUUID();
+        assertThat(admissionService.reserve(subject, admissionPolicy, reservationId).allowed()).isTrue();
         assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isFalse();
 
         var queue = new InMemoryJourneyWorkerQueue();
-        var runId = UUID.randomUUID();
+        var runId = reservationId;
         var explorationId = UUID.randomUUID();
         var actorKey = "member:" + memberId;
         queue.enqueue(new JourneyWorkerRequest(
@@ -307,7 +309,7 @@ class JourneyWorkerConfigurationTests {
                 .withBean("journeyRunStore", JourneyRunStore.class, () -> new StubJourneyRunStore(runId, explorationId, actorKey, clock.instant()))
                 .withBean("journeyResultStore", JourneyResultStore.class, () -> command -> PersistJourneyResultResult.PERSISTED)
                 .withBean("aiProposalClient", AiProposalClient.class, () -> (request, payload) -> new com.yrootlab.onmaru.journey.worker.JourneyWorkerPlan(
-                        List.of("p-1"), "INITIAL_BOARD"))
+                        "INITIAL_BOARD".equals(outcome) ? List.of("p-1") : List.of(), outcome))
                 .withBean("catalogCandidateProvider", com.yrootlab.onmaru.journey.worker.JourneyCandidateProvider.class,
                         () -> request -> new CandidatePayload("rev-1", List.of(new JourneyCandidate("p-1"))),
                         bd -> bd.setPrimary(true))
@@ -317,7 +319,7 @@ class JourneyWorkerConfigurationTests {
                     assertThat(result.processed()).isEqualTo(1);
                 });
 
-        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isTrue();
+        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isFalse();
     }
 
     @Test
@@ -326,13 +328,14 @@ class JourneyWorkerConfigurationTests {
         var clock = Clock.fixed(Instant.parse("2026-11-16T01:00:00Z"), java.time.ZoneOffset.UTC);
         var admissionService = new AdmissionService(new InMemoryAdmissionStore(), clock);
         var admissionPolicy = new AdmissionPolicy(Duration.ofMinutes(1), List.of(
-                new OperationBudget("journey.ai", SubjectType.MEMBER, 5, Duration.ofDays(1), 1)));
+                new OperationBudget("journey.ai", SubjectType.MEMBER, 1, Duration.ofDays(1), 1)));
         var subject = new AdmissionRequest("journey.ai", new AdmissionSubject(SubjectType.MEMBER, memberId.toString()));
-        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isTrue();
+        var reservationId = UUID.randomUUID();
+        assertThat(admissionService.reserve(subject, admissionPolicy, reservationId).allowed()).isTrue();
         assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isFalse();
 
         var queue = new InMemoryJourneyWorkerQueue();
-        var runId = UUID.randomUUID();
+        var runId = reservationId;
         var explorationId = UUID.randomUUID();
         var actorKey = "member:" + memberId;
         queue.enqueue(new JourneyWorkerRequest(
@@ -384,13 +387,14 @@ class JourneyWorkerConfigurationTests {
         var clock = Clock.fixed(Instant.parse("2026-11-16T01:00:00Z"), java.time.ZoneOffset.UTC);
         var admissionService = new AdmissionService(new InMemoryAdmissionStore(), clock);
         var admissionPolicy = new AdmissionPolicy(Duration.ofMinutes(1), List.of(
-                new OperationBudget("journey.ai", SubjectType.MEMBER, 5, Duration.ofDays(1), 1)));
+                new OperationBudget("journey.ai", SubjectType.MEMBER, 1, Duration.ofDays(1), 1)));
         var subject = new AdmissionRequest("journey.ai", new AdmissionSubject(SubjectType.MEMBER, memberId.toString()));
-        assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isTrue();
+        var reservationId = UUID.randomUUID();
+        assertThat(admissionService.reserve(subject, admissionPolicy, reservationId).allowed()).isTrue();
         assertThat(admissionService.admitActive(subject, admissionPolicy).allowed()).isFalse();
 
         var expiredRun = new JourneyRunSnapshot(
-                UUID.randomUUID(),
+                reservationId,
                 UUID.randomUUID(),
                 "member:" + memberId,
                 0,
@@ -424,7 +428,7 @@ class JourneyWorkerConfigurationTests {
 
     private static final class StubJourneyRunStore implements JourneyRunStore {
 
-        private final JourneyRunSnapshot runningSnapshot;
+        private JourneyRunSnapshot runningSnapshot;
         private final List<JourneyRunSnapshot> expiredSnapshots;
 
         StubJourneyRunStore(UUID runId, UUID explorationId, String actorKey, Instant now) {
@@ -464,6 +468,9 @@ class JourneyWorkerConfigurationTests {
 
         @Override
         public RunCommandResult finish(FinishRunCommand command) {
+            runningSnapshot = new JourneyRunSnapshot(runningSnapshot.id(), runningSnapshot.explorationId(),
+                    runningSnapshot.actorKey(), 0, command.terminalStatus(), null, command.outcome(), runningSnapshot.createdAt(),
+                    runningSnapshot.deadlineAt(), runningSnapshot.startedAt(), 2, null, "LLM");
             return new RunCommandResult(
                     new RunCommandReceipt(command.runId(), JourneyRunStatus.COMPLETED, null, command.outcome(), command.expectedGeneration()),
                     false);
