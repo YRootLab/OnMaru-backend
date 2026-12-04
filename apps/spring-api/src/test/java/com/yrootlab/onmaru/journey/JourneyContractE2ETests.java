@@ -175,7 +175,7 @@ public class JourneyContractE2ETests {
                         .header("Idempotency-Key", UUID.randomUUID()))
                 .andExpect(status().isAccepted())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(jsonPath("$.schemaVersion").value("1.2"))
+                .andExpect(jsonPath("$.schemaVersion").value("1.3"))
                 .andExpect(jsonPath("$.explorationId", not(emptyOrNullString())))
                 .andExpect(jsonPath("$.runId", not(emptyOrNullString())))
                 .andReturn().getResponse().getContentAsString();
@@ -227,7 +227,7 @@ public class JourneyContractE2ETests {
                         .cookie(guestCookie(guestToken)))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(jsonPath("$.schemaVersion").value("1.2"))
+                .andExpect(jsonPath("$.schemaVersion").value("1.3"))
                 .andExpect(jsonPath("$.latestRun.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.latestRun.outcome").value("INITIAL_BOARD"))
                 .andExpect(jsonPath("$.board.title").value("전주 한옥 산책"))

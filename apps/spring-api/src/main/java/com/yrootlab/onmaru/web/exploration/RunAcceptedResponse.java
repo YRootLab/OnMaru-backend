@@ -19,7 +19,7 @@ record RunAcceptedResponse(
         var base = "/api/v1/explorations/" + snapshot.explorationId();
         var runUrl = base + "/runs/" + snapshot.run().id();
         return new RunAcceptedResponse(
-                "1.2",
+                "1.3",
                 snapshot.explorationId(),
                 snapshot.run().id(),
                 snapshot.stateVersion(),

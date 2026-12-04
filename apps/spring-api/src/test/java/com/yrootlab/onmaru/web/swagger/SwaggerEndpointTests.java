@@ -76,6 +76,49 @@ class SwaggerEndpointTests {
         }
     }
 
+    @Test
+    @DisplayName("운영 여정 OpenAPI는 clarification, grounding, needState 및 credit 계약을 FE에 공개한다")
+    void journeyFeatureSchemasExposeCompleteClientContracts() throws Exception {
+        var runtime = runtimeOpenApi();
+        var snapshotSchema = responseSchema(runtime, "/api/v1/explorations/{explorationId}", "get", "200");
+        var snapshot = resolveSchema(runtime, snapshotSchema);
+        var snapshotProperties = snapshot.path("properties");
+
+        assertThat(propertyNames(snapshotProperties)).contains("needState", "credit", "board", "latestRun");
+        var needState = resolveSchema(runtime, snapshotProperties.path("needState").path("$ref").asText());
+        assertThat(propertyNames(needState.path("properties"))).containsExactlyInAnyOrder("where", "what");
+        var credit = resolveSchema(runtime, snapshotProperties.path("credit").path("$ref").asText());
+        assertThat(propertyNames(credit.path("properties")))
+                .containsExactlyInAnyOrder("runId", "remainingMonthlyCredits", "period", "nextResetDate");
+
+        var board = resolveSchema(runtime, snapshotProperties.path("board").path("$ref").asText());
+        assertThat(propertyNames(board.path("properties"))).contains("grounding", "candidates", "resources");
+        var grounding = resolveSchema(runtime, board.path("properties").path("grounding").path("$ref").asText());
+        assertThat(propertyNames(grounding.path("properties")))
+                .contains("places", "summaryClaims", "verificationScope", "unverifiedConditionsStatus", "unverifiedConditions");
+        var candidateSchema = resolveSchema(runtime, board.path("properties").path("candidates").path("items").path("$ref").asText());
+        assertThat(propertyNames(candidateSchema.path("properties")))
+                .contains("placeRef", "reason", "evidenceRefs", "relationRefs", "constraintChecks");
+        var placeResourceSchema = resolveSchema(runtime, board.path("properties").path("resources")
+                .path("items").path("$ref").asText());
+        assertThat(propertyNames(placeResourceSchema.path("properties")))
+                .contains("ref", "title", "category", "description", "regionRef", "summary", "address", "image", "location");
+
+        var run = resolveSchema(runtime, snapshotProperties.path("latestRun").path("$ref").asText());
+        var clarification = resolveSchema(runtime, run.path("properties").path("clarification").path("$ref").asText());
+        assertThat(propertyNames(clarification.path("properties")))
+                .contains("id", "reason", "question", "slot", "preface", "options", "choices", "allowFreeText", "allowSkip", "round", "maxRounds");
+
+        var acceptedSchema = responseSchema(runtime, "/api/v1/explorations", "post", "202");
+        var accepted = resolveSchema(runtime, acceptedSchema);
+        assertThat(propertyNames(accepted.path("properties"))).contains("explorationId", "runId", "runUrl", "eventsUrl", "snapshotUrl", "credit");
+
+        var balanceSchema = responseSchema(runtime, "/api/v1/me/journey-credits", "get", "200");
+        var balance = resolveSchema(runtime, balanceSchema);
+        assertThat(propertyNames(balance.path("properties")))
+                .containsExactlyInAnyOrder("period", "remainingMonthlyCredits", "nextResetDate");
+    }
+
     private JsonNode runtimeOpenApi() throws Exception {
         var response = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
@@ -89,10 +132,21 @@ class SwaggerEndpointTests {
 
     private JsonNode resolveSchema(JsonNode document, JsonNode schema) {
         var ref = schema.path("$ref").asText();
+        return resolveSchema(document, ref);
+    }
+
+    private JsonNode resolveSchema(JsonNode document, String ref) {
         assertThat(ref).startsWith("#/components/schemas/");
         var resolved = document.at(ref.substring(1));
         assertThat(resolved.isMissingNode()).as("schema %s must exist", ref).isFalse();
         return resolved;
+    }
+
+    private JsonNode responseSchema(JsonNode document, String path, String method, String status) {
+        var escapedPath = path.replace("/", "~1");
+        var content = document.at("/paths/" + escapedPath + "/" + method + "/responses/" + status + "/content");
+        var mediaType = content.has("application/json") ? content.path("application/json") : content.path("*/*");
+        return mediaType.path("schema");
     }
 
     private List<String> propertyNames(JsonNode properties) {

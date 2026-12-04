@@ -38,8 +38,14 @@ class ExplorationServiceTests {
         assertThat(result.run().clarification()).isEqualTo(new ExplorationClarification(
                 "region",
                 "REGION_MISSING",
+                "region",
+                null,
                 "어느 지역을 둘러보고 싶으신가요?",
-                true));
+                java.util.List.of(),
+                true,
+                false,
+                1,
+                3));
         assertThat(dispatcher.dispatchCount).isZero();
         assertThat(store.explorationCount()).isEqualTo(1);
         assertThat(store.turnCount(result.explorationId())).isEqualTo(1);
