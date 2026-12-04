@@ -53,6 +53,37 @@ class DatabaseMigrationContractTests {
     }
 
     @Test
+    void onboardingMigrationGrandfathersEveryExistingProfileAndDefaultsNewProfilesToIncomplete() throws Exception {
+        resetAndMigrateTo("71");
+        var untouched = UUID.randomUUID();
+        var edited = UUID.randomUUID();
+        try (var c = connect(); var sql = c.createStatement()) {
+            insertMember(sql, untouched);
+            insertMember(sql, edited);
+            sql.execute("""
+                    INSERT INTO onmaru.identity_member_profiles
+                        (member_id, display_name, character_id, background_id, created_at, updated_at)
+                    VALUES ('%s', '이전 기본 회원', 'CHARACTER_01', 'BACKGROUND_01', now(), now()),
+                           ('%s', '이전 수정 회원', 'CHARACTER_02', 'BACKGROUND_02', now()-interval '1 day', now())
+                    """.formatted(untouched, edited));
+        }
+        migrate();
+        try (var c = connect(); var sql = c.createStatement()) {
+            assertThat(countRows(sql, "SELECT count(*) FROM onmaru.identity_member_profiles WHERE onboarding_completed"))
+                    .isEqualTo(2);
+            var fresh = UUID.randomUUID();
+            insertMember(sql, fresh);
+            sql.execute("""
+                    INSERT INTO onmaru.identity_member_profiles
+                        (member_id, display_name, character_id, background_id, created_at, updated_at)
+                    VALUES ('%s', '새로 가입한 회원', 'CHARACTER_01', 'BACKGROUND_01', now(), now())
+                    """.formatted(fresh));
+            assertThat(countRows(sql, "SELECT count(*) FROM onmaru.identity_member_profiles WHERE NOT onboarding_completed"))
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
     void projectsScheduledRunFailureWithoutChangingTheCollectionPipeline() throws Exception {
         resetAndMigrate();
         UUID runId = UUID.fromString("00000000-0000-0000-0000-000000000668");
@@ -149,7 +180,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("071");
+                    """)).isEqualTo("072");
             assertThat(countRows(statement, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='onmaru' AND table_name='discovery_explorations' AND column_name IN ('need_state','shown_place_ids')")).isEqualTo(2);
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -213,7 +244,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("071");
+                    """)).isEqualTo("072");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM onmaru.community_visit_reviews

@@ -634,6 +634,15 @@
       "checksum": "conversation-context-v071-20261202",
       "sha256": "01748bdc16f1c0f8670d3636aa4dbd98685b1bf27bd231b6b988a730358993ee",
       "description": "Bounded typed need state, shown places, and per-turn conversation context"
+    },
+    {
+      "version": "072",
+      "reservedFor": "MEMBER_ONBOARDING",
+      "issueNumber": 844,
+      "path": "apps/spring-api/src/main/resources/db/migration/baseline/V072__844_member_onboarding.sql",
+      "checksum": "member-onboarding-v072-20261205",
+      "sha256": "cf77a86f4ebef04ade4910f2036698e86fcfe6637bf5837204969b8fac4c6994",
+      "description": "회원 온보딩 상태 저장 및 기존 회원 완료 인정"
     }
   ]
 }

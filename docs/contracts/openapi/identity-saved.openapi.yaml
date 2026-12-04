@@ -191,6 +191,7 @@ paths:
       tags: [Member]
       operationId: updateCurrentMemberProfile
       summary: Partially update the current OnMaru profile.
+      description: 성공 시 프로필과 onboardingCompleted=true를 함께 저장한다. 실패 시 완료 상태를 유지한다. 클라이언트가 완료 여부를 직접 지정할 수 없다.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -492,7 +493,7 @@ components:
     MemberMe:
       type: object
       additionalProperties: false
-      required: [schemaVersion, id, displayName, characterId, backgroundId]
+      required: [schemaVersion, id, displayName, characterId, backgroundId, onboardingCompleted]
       properties:
         schemaVersion:
           $ref: '#/components/schemas/SchemaVersion'
@@ -507,6 +508,10 @@ components:
           $ref: '#/components/schemas/CharacterId'
         backgroundId:
           $ref: '#/components/schemas/BackgroundId'
+        onboardingCompleted:
+          type: boolean
+          readOnly: true
+          description: 신규 회원은 false이며 성공한 프로필 PATCH에서 true로 저장한다. 기존 회원은 이관 시 모두 true로 인정한다.
     MemberProfilePatch:
       type: object
       additionalProperties: false

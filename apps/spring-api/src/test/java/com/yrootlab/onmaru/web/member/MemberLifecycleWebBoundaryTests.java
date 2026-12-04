@@ -73,7 +73,8 @@ class MemberLifecycleWebBoundaryTests {
                 .andExpect(jsonPath("$.id", not(emptyOrNullString())))
                 .andExpect(jsonPath("$.displayName").value("고요한 마루 0552"))
                 .andExpect(jsonPath("$.characterId").value("CHARACTER_03"))
-                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_07"));
+                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_07"))
+                .andExpect(jsonPath("$.onboardingCompleted").value(false));
     }
 
     @Test
@@ -85,7 +86,8 @@ class MemberLifecycleWebBoundaryTests {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.displayName").value("한옥 산책자"))
                 .andExpect(jsonPath("$.characterId").value("CHARACTER_10"))
-                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_07"));
+                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_07"))
+                .andExpect(jsonPath("$.onboardingCompleted").value(true));
 
         mockMvc.perform(profilePatch("""
                         {"backgroundId":"BACKGROUND_09"}
@@ -93,14 +95,16 @@ class MemberLifecycleWebBoundaryTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("한옥 산책자"))
                 .andExpect(jsonPath("$.characterId").value("CHARACTER_10"))
-                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_09"));
+                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_09"))
+                .andExpect(jsonPath("$.onboardingCompleted").value(true));
 
         mockMvc.perform(get("/api/v1/members/me")
                         .cookie(new jakarta.servlet.http.Cookie("__Host-onmaru-session", "member-session")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("한옥 산책자"))
                 .andExpect(jsonPath("$.characterId").value("CHARACTER_10"))
-                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_09"));
+                .andExpect(jsonPath("$.backgroundId").value("BACKGROUND_09"))
+                .andExpect(jsonPath("$.onboardingCompleted").value(true));
     }
 
     @Test
@@ -148,6 +152,7 @@ class MemberLifecycleWebBoundaryTests {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATED"))
                 .andExpect(jsonPath("$.details.field").value("displayName"));
+        assertCurrentOnboarding(false);
     }
 
     @Test
@@ -177,6 +182,25 @@ class MemberLifecycleWebBoundaryTests {
         assertProfileValidation("{\"characterId\":\"CHARACTER_11\"}", "characterId");
         assertProfileValidation("{\"backgroundId\":\"BACKGROUND_00\"}", "backgroundId");
         assertProfileValidation("{\"backgroundId\":\"BACKGROUND_11\"}", "backgroundId");
+    }
+
+    @Test
+    void rejectedPatchPreservesOnboardingStateBeforeAndAfterCompletion() throws Exception {
+        assertProfileValidation("{}", "profile");
+        assertProfileValidation("{\"onboardingCompleted\":true}", "onboardingCompleted");
+        assertCurrentOnboarding(false);
+        mockMvc.perform(profilePatch("{\"characterId\":\"CHARACTER_03\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onboardingCompleted").value(true));
+        assertProfileValidation("{\"characterId\":\"INVALID\"}", "characterId");
+        assertCurrentOnboarding(true);
+    }
+
+    private void assertCurrentOnboarding(boolean expected) throws Exception {
+        mockMvc.perform(get("/api/v1/members/me")
+                        .cookie(new jakarta.servlet.http.Cookie("__Host-onmaru-session", "member-session")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onboardingCompleted").value(expected));
     }
 
     @Test

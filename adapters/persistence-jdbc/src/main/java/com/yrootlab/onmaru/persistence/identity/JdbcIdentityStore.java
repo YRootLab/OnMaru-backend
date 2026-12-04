@@ -234,7 +234,7 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
     public Optional<MemberSummary> findActiveMemberBySessionHash(String sessionTokenHash, Instant now) {
         return withConnection(connection -> {
             try (var statement = connection.prepareStatement("""
-                    SELECT member.id, profile.display_name, profile.character_id, profile.background_id
+                    SELECT member.id, profile.display_name, profile.character_id, profile.background_id, profile.onboarding_completed
                     FROM onmaru.identity_sessions session
                     JOIN onmaru.identity_members member ON member.id = session.member_id
                     LEFT JOIN onmaru.identity_member_profiles profile ON profile.member_id = member.id
@@ -254,7 +254,8 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
                             result.getObject("id", UUID.class),
                             result.getString("display_name"),
                             result.getString("character_id"),
-                            result.getString("background_id")));
+                            result.getString("background_id"),
+                            result.getBoolean("onboarding_completed")));
                 }
             }
         });
@@ -361,7 +362,7 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
     public Optional<MemberProfile> findByMemberId(UUID memberId) {
         return withConnection(connection -> {
             try (var statement = connection.prepareStatement("""
-                    SELECT member_id, display_name, character_id, background_id, created_at, updated_at
+                    SELECT member_id, display_name, character_id, background_id, created_at, updated_at, onboarding_completed
                     FROM onmaru.identity_member_profiles
                     WHERE member_id = ?
                     """)) {
@@ -380,7 +381,7 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
         }
         return withConnection(connection -> {
             try (var statement = connection.prepareStatement("""
-                    SELECT member_id, display_name, character_id, background_id, created_at, updated_at
+                    SELECT member_id, display_name, character_id, background_id, created_at, updated_at, onboarding_completed
                     FROM onmaru.identity_member_profiles
                     WHERE member_id = ANY (?)
                     """)) {
@@ -430,12 +431,13 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
                     SET display_name = COALESCE(?, profile.display_name),
                         character_id = COALESCE(?, profile.character_id),
                         background_id = COALESCE(?, profile.background_id),
-                        updated_at = ?
+                        updated_at = ?,
+                        onboarding_completed = true
                     FROM onmaru.identity_members member
                     WHERE profile.member_id = ? AND member.id = profile.member_id
                       AND member.status = 'ACTIVE'
                     RETURNING profile.member_id, profile.display_name, profile.character_id,
-                              profile.background_id, profile.created_at, profile.updated_at
+                              profile.background_id, profile.created_at, profile.updated_at, profile.onboarding_completed
                     """)) {
                 statement.setString(1, displayName);
                 statement.setString(2, characterId == null ? null : characterId.name());
@@ -463,7 +465,8 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
                 MemberProfileCharacter.valueOf(result.getString("character_id")),
                 MemberProfileBackground.valueOf(result.getString("background_id")),
                 result.getObject("created_at", OffsetDateTime.class).toInstant(),
-                result.getObject("updated_at", OffsetDateTime.class).toInstant());
+                result.getObject("updated_at", OffsetDateTime.class).toInstant(),
+                result.getBoolean("onboarding_completed"));
     }
 
     private void insertFallbackProfile(
