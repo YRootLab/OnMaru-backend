@@ -91,6 +91,27 @@ class DefaultSafeQueryFactoryTests {
     }
 
     @Test
+    void wireKeepsNullableRequiredFilterKeysAndOmitsOnlyAbsentConversationContext() throws Exception {
+        var versions = new ConfigurableCurrentVersions(AiPlanVersionsProperties.defaults());
+        var factory = new DefaultSafeQueryFactory(ignored -> ExplorationSafeContext.empty(), versions, codec);
+        SafeQueryRequest safeQuery = factory.create(workerRequest("서울 조용한 궁궐", "kr-11"), new CandidatePayload("r", List.of()));
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        var filters = mapper.readTree(codec.write(safeQuery)).path("authorityBounds").path("filters");
+        assertThat(filters.has("placeIds")).isTrue();
+        assertThat(filters.get("placeIds").isNull()).isTrue();
+        assertThat(filters.has("categoryCodes")).isTrue();
+        assertThat(filters.get("categoryCodes").isNull()).isTrue();
+
+        var withoutContext = new SafeQueryRequest(safeQuery.schemaVersion(), safeQuery.runId(), safeQuery.safeQuery(),
+                safeQuery.confirmedContext(), safeQuery.authorityBounds(), safeQuery.versions(), safeQuery.limits());
+        var root = mapper.readTree(codec.write(withoutContext));
+        assertThat(root.has("conversationContext")).isFalse();
+        assertThat(root.path("authorityBounds").path("filters").has("placeIds")).isTrue();
+        assertThat(codec.readSafeQuery(codec.write(withoutContext))).isEqualTo(withoutContext);
+    }
+
+    @Test
     void capsSafeQueryCodePointsAndFallsBackWhenBlankAfterSanitization() {
         var versions = new ConfigurableCurrentVersions(AiPlanVersionsProperties.defaults());
         var factory = new DefaultSafeQueryFactory(ignored -> ExplorationSafeContext.empty(), versions, codec);
