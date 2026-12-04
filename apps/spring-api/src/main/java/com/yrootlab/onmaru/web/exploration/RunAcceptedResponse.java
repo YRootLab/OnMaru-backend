@@ -3,6 +3,7 @@ package com.yrootlab.onmaru.web.exploration;
 import com.yrootlab.onmaru.journey.exploration.ExplorationSnapshot;
 
 import java.util.UUID;
+import com.yrootlab.onmaru.operations.credit.CreditProjection;
 
 record RunAcceptedResponse(
         String schemaVersion,
@@ -11,9 +12,10 @@ record RunAcceptedResponse(
         int stateVersion,
         String runUrl,
         String eventsUrl,
-        String snapshotUrl) {
+        String snapshotUrl,
+        CreditProjection credit) {
 
-    static RunAcceptedResponse from(ExplorationSnapshot snapshot) {
+    static RunAcceptedResponse from(ExplorationSnapshot snapshot, CreditProjection credit) {
         var base = "/api/v1/explorations/" + snapshot.explorationId();
         var runUrl = base + "/runs/" + snapshot.run().id();
         return new RunAcceptedResponse(
@@ -23,6 +25,6 @@ record RunAcceptedResponse(
                 snapshot.stateVersion(),
                 runUrl,
                 runUrl + "/events",
-                base);
+                base, credit);
     }
 }

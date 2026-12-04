@@ -28,6 +28,126 @@ class ValidatingExecutionResultMapperTests {
             new JourneyCandidate("place-1"), new JourneyCandidate("place-2"), new JourneyCandidate("place-3")));
 
     @Test
+    void onlyValidatedNonDegradedAnswersCarryTransitionAndLegacyAlternativesContinue() {
+        var old = binding(filters(null, List.of())).plan();
+        for (var transition : java.util.Arrays.asList(null, ContextTransition.CONTINUE, ContextTransition.RESET)) {
+            var approved = new ApprovedPlanBinding(new PlanProposal(old.schemaVersion(), old.planVersion(), old.runId(), old.route(),
+                    old.retrievalMode(), old.reasonCodes(), old.questionFrame(), old.retrievalExpression(), old.requestedCanonicalFields(),
+                    old.proposedFilters(), old.semanticQuery(), old.versions(), old.limits(), old.clarification(), old.planHash(),
+                    null, null, null, transition));
+            var proposal = proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1")));
+            var evidence = evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")));
+            var mapped = mapper.map(approved, result(proposal, evidence), candidates);
+            assertThat(mapped.contextTransition()).isEqualTo(transition == null ? ContextTransition.CONTINUE : transition);
+            assertThat(mapped.withDiagnostics(null).contextTransition()).isEqualTo(mapped.contextTransition());
+            var degraded = new HashMap<>(proposal);
+            degraded.put("retrievalStatus", "DEGRADED");
+            var mappedDegraded = mapper.map(approved, result(degraded, evidence), candidates);
+            assertThat(mappedDegraded.contextTransition()).isNull();
+            assertThat(mappedDegraded.needState()).isEmpty();
+            var success = result(proposal, evidence);
+            var failed = new ExecutionResult(success.schemaVersion(), success.runId(), success.planHash(), success.versions(),
+                    success.proposal(), success.evidence(), success.resultReason(), null, "PROVIDER_ERROR");
+            assertThat(mapper.map(approved, failed, candidates).contextTransition()).isNull();
+            var empty = mapper.map(approved, result(proposal(List.of(), "NOT_RUN", List.of()), evidence(List.of(), List.of())), candidates);
+            assertThat(empty.contextTransition()).isNull();
+            assertThat(empty.needState()).isEmpty();
+            var invalid = new HashMap<>(proposal);
+            invalid.put("planHash", "sha256:" + "f".repeat(64));
+            assertThatThrownBy(() -> mapper.map(approved, result(invalid, evidence), candidates)).isInstanceOf(AiProposalException.class);
+        }
+    }
+
+    @Test
+    void successfulProposalsKeepOneThroughFivePlacesAndRejectSix() {
+        for (int count = 1; count <= 6; count++) {
+            var ids = java.util.stream.IntStream.rangeClosed(1, count).mapToObj(i -> "place-" + i).toList();
+            var places = java.util.stream.IntStream.rangeClosed(1, count)
+                    .mapToObj(i -> place("place-" + i, "c" + i, "e" + i)).toList();
+            var evidence = java.util.stream.IntStream.rangeClosed(1, count)
+                    .mapToObj(i -> ev("e" + i, "ch" + i, "place-" + i)).toList();
+            var payload = new CandidatePayload("rev-1", ids.stream().map(JourneyCandidate::new).toList());
+            var result = result(proposal(ids, "GENERATED", places), evidence(ids, evidence));
+            if (count <= 5) {
+                assertThat(mapper.map(binding(filters(null, List.of())), result, payload).orderedRefs())
+                        .containsExactlyElementsOf(ids);
+            } else {
+                assertThatThrownBy(() -> mapper.map(binding(filters(null, List.of())), result, payload))
+                        .isInstanceOf(AiProposalException.class);
+            }
+        }
+    }
+
+    @Test void preservesExplicitTiersAndNullableLegacyWithoutCertifyingConditions() {
+        for(var tier:List.of("A","B","C")) {
+            var p=tierPlace("FACT",tier,List.of("e1"));var e=tierEvidence("e1","ch1",tier);
+            var mapped=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(p)),evidence(List.of("place-1"),List.of(e))),candidates);
+            var claim=mapped.grounding().places().get("place-1").claims().getFirst();
+            assertThat(claim.tier().name()).isEqualTo(tier);assertThat(claim.reportedSources().getFirst().tier().name()).isEqualTo(tier);
+            assertThat(mapped.grounding().unverifiedConditionsStatus().name()).isEqualTo("NOT_REPORTED");assertThat(mapped.grounding().unverifiedConditions()).isEmpty();
+        }
+        var legacy=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(place("place-1","legacy","e1"))),evidence(List.of("place-1"),List.of(ev("e1","ch1","place-1")))),candidates);
+        assertThat(legacy.placeReasons()).containsEntry("place-1","근거 문장");
+        assertThat(legacy.grounding().places().get("place-1").claims().getFirst().tier()).isNull();
+    }
+    @Test void refusesPromotionMixedReferenceCeilingsUnknownTierAndMissingTierAuthority() {
+        for(var tier:List.of("C","B","INVALID")) assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT",tier,List.of("e1")))),evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))));
+        assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("INTERPRETATION","A",List.of("e1")))),evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))));
+        assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT","C",List.of("e1","e2")))),evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","C"),tierEvidence("e2","ch2","A")))));
+        assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT","A",List.of("e1")))),evidence(List.of("place-1"),List.of(ev("e1","ch1","place-1")))));
+    }
+    @Test void mixedReferencesUseTheWeakestCeilingAndMissingClaimTierStaysNull() {
+        var evidence=evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A"),tierEvidence("e2","ch2","C")));
+        var mapped=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(tierPlace("FACT","A",List.of("e1","e2")))),evidence),candidates);
+        assertThat(mapped.grounding().places().get("place-1").claims().getFirst().tier()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.Tier.A);
+        var claim=new HashMap<String,Object>(Map.of("claimId","no-tier","text","근거 문장","kind","FACT","evidenceIds",List.of("e1")));
+        var legacyClaim=Map.<String,Object>of("placeId","place-1","reasonClaims",List.of(claim));
+        var mixed=mapper.map(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(legacyClaim)),evidence),candidates);
+        assertThat(mixed.grounding().places().get("place-1").claims().getFirst().tier()).isNull();
+        claim.put("tier",null);assertRejected(binding(filters(null,List.of())),result(proposal(List.of("place-1"),"GENERATED",List.of(legacyClaim)),evidence));
+    }
+    @Test void mapperPreservesReportedEmptyConditionsAndSupportType() {
+        var claim = new HashMap<String,Object>(tierPlace("FACT", "A", List.of("e1")));
+        var reason = new HashMap<String,Object>((Map<String,Object>) ((List<?>) claim.get("reasonClaims")).getFirst());
+        reason.put("supportType", "CANONICAL_VALUE");
+        claim.put("reasonClaims", List.of(reason));
+        var proposal = proposal(List.of("place-1"),"GENERATED",List.of(claim));
+        proposal.put("unverifiedConditionsStatus", "REPORTED");
+        proposal.put("unverifiedConditions", List.of());
+        var mapped=mapper.map(binding(filters(null,List.of())),result(proposal,evidence(List.of("place-1"),List.of(tierEvidence("e1","ch1","A")))),candidates);
+        assertThat(mapped.grounding().unverifiedConditionsStatus()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.ConditionStatus.REPORTED);
+        assertThat(mapped.grounding().unverifiedConditions()).isEmpty();
+        assertThat(mapped.grounding().places().get("place-1").claims().getFirst().supportType()).isEqualTo(com.yrootlab.onmaru.journey.exploration.GroundingDetails.SupportType.CANONICAL_VALUE);
+    }
+    @Test void summaryCannotCiteEvidenceOfAPlaceNotPublishedInThisResult() {
+        var p=proposal(List.of("place-1"),"GENERATED",List.of(place("place-1","c1","e1")));
+        p.put("summaryClaims",List.of(Map.of("claimId","summary","text","근거 문장","kind","FACT","evidenceIds",List.of("e2"))));
+        assertRejected(binding(filters(null,List.of())),result(p,evidence(List.of("place-1","place-2"),List.of(ev("e1","ch1","place-1"),ev("e2","ch2","place-2")))));
+    }
+    private Map<String,Object> tierPlace(String kind,String tier,List<String> refs) {
+        var claim=new HashMap<String,Object>(Map.of("claimId","c1","text","근거 문장","kind",kind,"evidenceIds",refs));claim.put("tier",tier);
+        return Map.of("placeId","place-1","reasonClaims",List.of(claim));
+    }
+    private Map<String,Object> tierEvidence(String id,String chunk,String tier) {var item=new HashMap<>(ev(id,chunk,"place-1"));item.put("tier",tier);return item;}
+
+    @Test void mapsTypedNeedStateOnlyFromValidatedPlanAndRequiresSingleRegion() {
+        var filters = new Filters("sha256:" + "d".repeat(64), true, null, List.of("kr-11"), null, List.of(), List.of());
+        var frame = new QuestionFrame("SEARCH", List.of(), List.of("concept:temple", "concept:quiet"));
+        var original = binding(filters).plan();
+        var approved = new ApprovedPlanBinding(new PlanProposal(original.schemaVersion(), original.planVersion(), runId,
+                original.route(), original.retrievalMode(), original.reasonCodes(), frame, original.retrievalExpression(),
+                original.requestedCanonicalFields(), filters, original.semanticQuery(), versions, original.limits(),
+                original.clarification(), PLAN_HASH));
+        var mapped = mapper.map(approved, result(proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1"))),
+                evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")))), candidates);
+        assertThat(mapped.needState()).containsEntry("where", List.of("kr-11")).containsEntry("what", List.of("concept:temple", "concept:quiet"));
+        var multi = new Filters("sha256:" + "d".repeat(64), true, null, List.of("kr-11", "kr-26"), null, List.of(), List.of());
+        var multiPlan = new ApprovedPlanBinding(new PlanProposal(original.schemaVersion(), original.planVersion(), runId, original.route(), original.retrievalMode(), original.reasonCodes(), frame, original.retrievalExpression(), original.requestedCanonicalFields(), multi, original.semanticQuery(), versions, original.limits(), original.clarification(), PLAN_HASH));
+        var multiMapped = mapper.map(multiPlan, result(proposal(List.of("place-1"), "GENERATED", List.of(place("place-1", "c1", "e1"))), evidence(List.of("place-1"), List.of(ev("e1", "ch1", "place-1")))), candidates);
+        assertThat(multiMapped.needState()).doesNotContainKey("where").containsEntry("what", List.of("concept:temple", "concept:quiet"));
+    }
+
+    @Test
     void mapsGeneratedProposalToOrderedApprovedBoard() {
         JourneyWorkerPlan plan = mapper.map(binding(filters(null, List.of())), result(proposal(
                 List.of("place-1", "place-2"), "GENERATED", List.of(place("place-1", "c1", "e1"), place("place-2", "c2", "e2"))),
@@ -45,6 +165,93 @@ class ValidatingExecutionResultMapperTests {
 
         assertThat(plan.orderedRefs()).isEmpty();
         assertThat(plan.outcome()).isEqualTo("NO_RESULTS");
+        assertThat(plan.resultReason()).isNull();
+    }
+
+    @Test
+    void generatorEmptyNoRelevantWithAllowedEvidenceIsEmptyNoResults() {
+        var proposal = proposal(List.of(), "NOT_RUN", List.of());
+        var evidence = evidence(List.of("place-1"), List.of(Map.of("evidenceId", "ev-1", "placeId", "place-1", "chunkId", "chunk-1", "startOffset", 0, "endOffset", 10)));
+        var result = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, proposal, evidence,
+                "NO_RELEVANT_CANDIDATES");
+        var plan = mapper.map(binding(filters(null, List.of())), result, candidates);
+        assertThat(plan.outcome()).isEqualTo("NO_RESULTS");
+        assertThat(plan.resultReason()).isEqualTo("NO_RELEVANT_CANDIDATES");
+    }
+
+    @Test
+    void emptyRejectedGroundingWithoutPlacesIsEmptyNoResults() {
+        var proposal = proposal(List.of(), "REJECTED", List.of());
+        proposal.put("failureStage", "VALIDATION");
+        var evidence = evidence(List.of("place-1"), List.of(Map.of("evidenceId", "ev-1", "placeId", "place-1", "chunkId", "chunk-1", "startOffset", 0, "endOffset", 10)));
+        var result = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, proposal, evidence,
+                "NO_RELEVANT_CANDIDATES");
+        var plan = mapper.map(binding(filters(null, List.of())), result, candidates);
+        assertThat(plan.outcome()).isEqualTo("NO_RESULTS");
+    }
+
+    @Test
+    void noEvidenceRetrievalWithoutPlacesIsEmptyNoResults() {
+        var proposal = proposal(List.of(), "NOT_RUN", List.of());
+        proposal.put("retrievalStatus", "NO_EVIDENCE");
+        var result = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, proposal,
+                evidence(List.of(), List.of()), "NO_CANDIDATES");
+        var plan = mapper.map(binding(filters(null, List.of())), result, candidates);
+        assertThat(plan.outcome()).isEqualTo("NO_RESULTS");
+    }
+
+    @Test
+    void failedGenerationAndRejectedWithPlacesStayInvalid() {
+        var failed = proposal(List.of("place-1"), "FAILED", List.of());
+        var failedResult = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, failed,
+                evidence(List.of("place-1"), List.of()), "NO_RELEVANT_CANDIDATES");
+        assertRejected(binding(filters(null, List.of())), failedResult);
+
+        var unknownStage = proposal(List.of(), "REJECTED", List.of());
+        unknownStage.put("failureStage", "GROUNDING");
+        var unknownResult = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, unknownStage,
+                evidence(List.of("place-1"), List.of(Map.of("evidenceId", "ev-1", "placeId", "place-1",
+                        "chunkId", "chunk-1", "startOffset", 0, "endOffset", 10))), "NO_RELEVANT_CANDIDATES");
+        assertRejected(binding(filters(null, List.of())), unknownResult);
+
+        var rejectedWithPlace = proposal(List.of("place-1"), "REJECTED", List.of(Map.of("placeId", "place-1")));
+        rejectedWithPlace.put("failureStage", "VALIDATION");
+        var rejectedResult = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, rejectedWithPlace,
+                evidence(List.of("place-1"), List.of()), null);
+        assertRejected(binding(filters(null, List.of())), rejectedResult);
+    }
+
+    @Test
+    void zeroCandidateResponseWithoutProposalOrEvidenceIsEmptyNoResults() {
+        var zero = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, null, null, "NO_CANDIDATES");
+        var plan = mapper.map(binding(filters(null, List.of())), zero, candidates);
+        assertThat(plan.orderedRefs()).isEmpty();
+        assertThat(plan.outcome()).isEqualTo("NO_RESULTS");
+        assertThat(plan.resultReason()).isEqualTo("NO_CANDIDATES");
+    }
+
+    @Test
+    void noRelevantResponseWithoutProposalOrEvidenceIsEmptyNoResults() {
+        var noRelevant = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, null, null,
+                "NO_RELEVANT_CANDIDATES");
+        var plan = mapper.map(binding(filters(null, List.of())), noRelevant, candidates);
+        assertThat(plan.outcome()).isEqualTo("NO_RESULTS");
+        assertThat(plan.resultReason()).isEqualTo("NO_RELEVANT_CANDIDATES");
+    }
+
+    @Test
+    void nullProposalAndEvidenceWithoutZeroCandidateReasonStaysInvalid() {
+        var missing = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions, null, null, null);
+        assertRejected(binding(filters(null, List.of())), missing);
+    }
+
+    @Test
+    void emptyResultKeepsAiResultReasonAndProposalKeepsNone() {
+        var noCandidates = new ExecutionResult("ai-execute-result.v1", runId, PLAN_HASH, versions,
+                proposal(List.of(), "NOT_RUN", List.of()), evidence(List.of(), List.of()), "NO_CANDIDATES");
+        var empty = mapper.map(binding(filters(null, List.of())), noCandidates, candidates);
+        assertThat(empty.outcome()).isEqualTo("NO_RESULTS");
+        assertThat(empty.resultReason()).isEqualTo("NO_CANDIDATES");
     }
 
     @Test

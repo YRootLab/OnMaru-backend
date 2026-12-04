@@ -8,6 +8,7 @@ import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ConfirmedConte
 import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.Filters;
 import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.Limits;
 import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.SafeQueryRequest;
+import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.ConversationContext;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.CurrentVersions;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationContextReader;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationSafeContext;
@@ -71,8 +72,12 @@ public final class DefaultSafeQueryFactory implements SafeQueryFactory {
 
         String regionCode = sanitizeIdentifier(request.regionCode());
         List<String> pinnedPlaceIds = sanitizeIdentifiers(context.pinnedPlaceIds(), MAX_PINNED_OR_LAST, Set.of());
+        List<String> shownPlaceIds = sanitizeIdentifiers(context.shownPlaceIds(), 10, Set.of());
         List<String> excludedPlaceIds = sanitizeIdentifiers(
                 context.excludedPlaceIds(), MAX_EXCLUDED, Set.copyOf(pinnedPlaceIds));
+        if (isAlternativeRequest(request.queryText())) {
+            excludedPlaceIds = sanitizeIdentifiers(java.util.stream.Stream.concat(excludedPlaceIds.stream(), shownPlaceIds.stream()).toList(), MAX_EXCLUDED, Set.copyOf(pinnedPlaceIds));
+        }
         List<String> lastConfirmedPlaceIds = sanitizeIdentifiers(
                 context.lastConfirmedPlaceIds(), MAX_PINNED_OR_LAST, Set.of());
 
@@ -94,8 +99,11 @@ public final class DefaultSafeQueryFactory implements SafeQueryFactory {
                 new ConfirmedContext(regionCode, pinnedPlaceIds, excludedPlaceIds, lastConfirmedPlaceIds),
                 new AuthorityBounds(filters, List.of(CanonicalField.values())),
                 currentVersions.current(),
-                DEFAULT_LIMITS);
+                DEFAULT_LIMITS,
+                new ConversationContext(context.needState(), context.recentTurns().stream().limit(5).toList(), context.lastResults().stream().limit(10).toList(), shownPlaceIds, Math.max(0, context.loop())));
     }
+
+    private static boolean isAlternativeRequest(String query) { return query != null && (query.contains("다른") || query.contains("말고") || query.contains("대안")); }
 
     private String computeFilterHash(
             List<String> regionCodes,

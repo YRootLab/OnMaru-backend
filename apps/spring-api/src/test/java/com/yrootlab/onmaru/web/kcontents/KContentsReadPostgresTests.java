@@ -1,22 +1,18 @@
 package com.yrootlab.onmaru.web.kcontents;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.config.secrets.SecretBundle;
 import com.yrootlab.onmaru.config.secrets.SecretProvider;
 import com.yrootlab.onmaru.web.common.cursor.CursorCodec;
 import com.yrootlab.onmaru.web.common.cursor.CursorPayload;
 import com.yrootlab.onmaru.web.common.cursor.CursorSigningKey;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.yrootlab.onmaru.web.common.error.RequestIdFilter;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -32,18 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class KContentsReadPostgresTests {
-    private static final GenericContainer<?> DB = new GenericContainer<>(DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432).withEnv("POSTGRES_DB","onmaru_test")
-            .withEnv("POSTGRES_USER","onmaru_test").withEnv("POSTGRES_PASSWORD","onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-
-    @BeforeAll static void start(){DB.start();}
-    @AfterAll static void stop(){DB.stop();}
-
     @Test void publishedIntersectionCursorRetentionRevocationAndEvidenceLimit() throws Exception {
-        String url="jdbc:postgresql://"+DB.getHost()+":"+DB.getMappedPort(5432)+"/onmaru_test";
-        Flyway.configure().dataSource(url,"onmaru_test","onmaru_test")
-                .locations("classpath:db/migration/baseline").baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        String url = SharedPostgresFixture.isolatedDatabaseUrl();
         var source=new DriverManagerDataSource(url,"onmaru_test","onmaru_test");
         var jdbc=new JdbcTemplate(source);
         var store=new KContentsReadStore(source);

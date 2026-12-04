@@ -13,12 +13,9 @@ import com.yrootlab.onmaru.journey.run.RunTransitionConflictException;
 import com.yrootlab.onmaru.journey.cancellation.CancelJourneyRunCommand;
 import com.yrootlab.onmaru.journey.cancellation.JourneyRunCancellationService;
 import com.yrootlab.onmaru.persistence.journey.run.JdbcJourneyRunStore;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 
@@ -42,17 +39,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcJourneyRunStoreTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
 
     private DataSource dataSource;
     private JourneyRunService service;
@@ -61,26 +50,12 @@ class JdbcJourneyRunStoreTests {
 
     @BeforeAll
     static void startPostgres() {
-        postgres.start();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
+        // Shared container and migrated template; every test gets a fresh cloned database.
     }
 
     @BeforeEach
     void resetDatabase() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         dataSource = new DriverManagerDataSource(jdbcUrl(), USERNAME, PASSWORD);
         service = new JourneyRunService(new JdbcJourneyRunStore(dataSource));
         var memberId = UUID.randomUUID();
@@ -411,8 +386,7 @@ class JdbcJourneyRunStoreTests {
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(), postgres.getMappedPort(POSTGRES_PORT), DATABASE);
+        return databaseUrl;
     }
 
     private record DriverManagerDataSource(String url, String username, String password) implements DataSource {

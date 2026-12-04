@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.audio.sync.*;
 import com.yrootlab.onmaru.scheduling.audio.OdiiSyncSchedulingAdapter;
 import com.yrootlab.onmaru.tourism.audio.JdbcAudioRevisionStore;
@@ -9,15 +10,11 @@ import com.yrootlab.onmaru.config.secrets.SecretProvider;
 import com.yrootlab.onmaru.config.secrets.SecretBundle;
 import com.yrootlab.onmaru.observability.TelemetrySink;
 import com.sun.net.httpserver.HttpServer;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -35,27 +32,14 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcOdiiSchedulerRunTests {
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432).withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test").withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
     private static DataSource database;
 
     @BeforeAll
     static void startDatabase() throws Exception {
-        POSTGRES.start();
-        database = new DriverManagerDataSource("jdbc:postgresql://" + POSTGRES.getHost() + ":"
-                + POSTGRES.getMappedPort(5432) + "/onmaru_test", "onmaru_test", "onmaru_test");
-        try (var connection = database.getConnection()) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure().dataSource(database).locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        database = new DriverManagerDataSource(databaseUrl, "onmaru_test", "onmaru_test");
     }
-
-    @AfterAll
-    static void stopDatabase() { POSTGRES.stop(); }
 
     @Test
     void recordsMissingComponentSkipWhenDatabaseIsAvailable() throws Exception {

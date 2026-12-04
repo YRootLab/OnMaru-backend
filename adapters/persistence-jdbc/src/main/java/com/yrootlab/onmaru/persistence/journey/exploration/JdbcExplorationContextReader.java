@@ -2,6 +2,7 @@ package com.yrootlab.onmaru.persistence.journey.exploration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.LastResultPlace;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationContextReader;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.ExplorationSafeContext;
 
@@ -20,7 +21,9 @@ public final class JdbcExplorationContextReader implements ExplorationContextRea
     private static final String SQL = """
             SELECT pinned_refs::text AS pinned_json,
                    excluded_refs::text AS excluded_json,
-                   board::text AS board_json
+                   board::text AS board_json,
+                   need_state::text AS need_state_json,
+                   shown_place_ids::text AS shown_json
             FROM onmaru.discovery_explorations
             WHERE id = ? AND deleted_at IS NULL
             """;
@@ -48,11 +51,25 @@ public final class JdbcExplorationContextReader implements ExplorationContextRea
                 List<String> pinned = readRefIds(rs.getString("pinned_json"));
                 List<String> excluded = readRefIds(rs.getString("excluded_json"));
                 List<String> lastConfirmed = readOrderedRefs(rs.getString("board_json"));
-                return new ExplorationSafeContext(pinned, excluded, lastConfirmed);
+                List<LastResultPlace> lastResults = lastConfirmed.stream()
+                        .limit(10)
+                        .map(placeId -> new LastResultPlace(placeId, null, null, null))
+                        .toList();
+                return new ExplorationSafeContext(pinned, excluded, lastConfirmed,
+                        readStringMap(rs.getString("need_state_json")), List.of(), lastResults,
+                        readArray(rs.getString("shown_json")), 0);
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("failed to read exploration context", exception);
         }
+    }
+
+    private List<String> readArray(String json) { return readRefIds(json); }
+    private java.util.Map<String, List<String>> readStringMap(String json) {
+        if (json == null || json.isBlank()) return java.util.Map.of();
+        try { JsonNode root = objectMapper.readTree(json); if (!root.isObject()) return java.util.Map.of();
+            var result = new java.util.LinkedHashMap<String,List<String>>(); root.fields().forEachRemaining(e -> { if (e.getValue().isArray()) { var values=new ArrayList<String>(); e.getValue().forEach(v->{if(v.isTextual()) values.add(v.asText());}); result.put(e.getKey(), List.copyOf(values)); }}); return java.util.Map.copyOf(result);
+        } catch (Exception ignored) { return java.util.Map.of(); }
     }
 
     private List<String> readRefIds(String json) {

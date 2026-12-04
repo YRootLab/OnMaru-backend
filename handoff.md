@@ -1,4 +1,29 @@
 # handoff.md
+
+## 2026-12-03 Journey runtime OpenAPI 계약 가드 (#886)
+
+- 브랜치: `feature/886-openapi-contract-guard`, 기준 `origin/develop` `3589a5c1`.
+- 실제 MVC 문서의 `CreateRequest` 충돌 재현 후 요청 스키마 이름을 고유하게 지정했다. 정본 Journey YAML을 기존 Swagger YAML mapper로 읽는 요청·202 응답 필드 가드와 정본 단독 변경 시 Java 테스트 실행 규칙을 추가했다.
+- 다음 단계/열린 위험: draft PR 검토 및 CI 확인 후 저장소 release 절차로 배포하고, 접근 가능한 API에서 최신 schema·실제 회원 POST 202·snapshot/SSE 복구·FE 렌더링을 검증해야 한다. 코드 수준 부분 완료이므로 `Refs #886`을 사용하며 Issue는 OPEN으로 유지한다.
+- 배포·staging/secret 접근·DNS 변경은 수행하지 않았다. 이 세션의 검증 결과는 PR과 #886 comment에 기록한다.
+
+## 2026-12-03 #917 context transition BE consumer
+
+- 기준: 최초 `3589a5c1`에서 시작하여 #886/#924 반영된 최신 origin/develop `7b116d2c66bf79d1871d9e311f37c1b1a30f2aab`로 충돌 없이 rebase했다. 브랜치 `feature/917-context-transition`; AI-engine #152의 [paired PR #170](https://github.com/YRootLab/onmaru-ai-engine/pull/170), head `115fb1fdd4162371581f2a80d3a80c0eadb3a673`에 의존한다.
+- 재검증: #886 계약 가드·CI 선택 규칙은 develop과 동일하게 보존했다. [PR #923](https://github.com/YRootLab/OnMaru-backend/pull/923)의 새 head에 targeted 및 full CI 검증을 다시 연결하며 merge하지 않고 #917은 staging acceptance 전 OPEN으로 유지한다.
+- 합의된 설계: optional `PlanProposal.contextTransition`은 CONTINUE/RESET만 수용하고 존재할 때 hash에 포함한다. 생략/null은 기존 hash 및 CONTINUE 의미를 유지한다. AI head의 portable fixture 7개를 고정하여 수용/거부·hash를 교차 검증한다.
+- 구현: closed parser/hash, validated mapper/service 전달, JDBC board/turn/context 원자적 CONTINUE 슬롯 병합·shown append 및 RESET 교체를 추가했다. 두 번째 턴의 turn write 실패가 board/context까지 rollback됨을 검증한다.
+- 검증: journey 117개·확장 Spring 86개·paired authority 8개(실제 AI fixture 7개 포함), 계약 단위 15개·전체 verify-contracts·Node hygiene 258개 통과. 전체 Java suite 및 최종 bootJar 결과는 PR에 기록한다.
+- 실패/timeout/baseline/clarification/plan-only/degraded 결과는 context를 갱신하지 않는다. FE nullable needState polling 계약은 유지하며 양쪽 head·cross-repo wire review 전 merge 및 운영 호출/배포를 하지 않는다.
+
+## 2026-11-20 CI 최적화 설계 재검증 (#867)
+
+- 브랜치: `feature/867-affected-ci-optimization`. origin/develop `b048c275`를 merge한 `7000fd76` 이후 설계 보강 중.
+- PRD 보정: 3~5회는 초기 중앙값 비교, p95는 표본 부족 표시. affected 실험의 selected digest 차이와 cache 도입 실험의 policy 차이를 허용 변수로 관리. 승격할 정확한 SHA의 full regression gate, clock·critical-path quality·중첩 timing·runner 비용을 추가했다.
+- Toolkit 연계: #139 collector/schema, #140 문서/시각화. 별도 checkout `/tmp/onmaru-toolkit-doc-migration.2aOBCP/toolkit`, `docs/140-pipeline-measurement-review`에서 README와 측정 계약 검토 문서 보강.
+- 실제 collector와 affected/cache 최적화 구현은 아직 시작 전이다. 다음 단계는 Stage 0 공개 API 호환성 검증과 instrumentation baseline이며 실측 성과를 주장하지 않는다.
+- 로컬 테스트에는 Java 21 경로를 명시한다. 기존 JAVA_HOME은 존재하지 않는 Homebrew 경로였으며 설치된 JDK는 `/Users/yangseunghyeon/Library/Java/JavaVirtualMachines/openjdk-21.0.2/Contents/Home`이다.
+
 ## 2026-11-10 SSH host key 인시던트 종결과 production deploy 복구 (#819)
 
 - 서버 host key가 11-06에 변경돼 scheduled production deploy가 3연속 실패했다. `PRODUCTION/STAGING_SSH_KNOWN_HOSTS`를 keyscan 키로 갱신한 뒤, 11-10 01:29 UTC scheduled deploy가 전 파이프라인 성공하고 01:48 UTC 수동 dispatch가 no-op+healthy(notify-production 성공)로 재확인됐다. #819는 completed로 종료했다. host key 변경 근원 사유는 운영자 확인 전으로 원인 미상 표기.
@@ -526,3 +551,26 @@ git diff --check # 통과
 - PR876 final source CI passed, including Java/Spring 16m39s; merged develop059e5756.
 - Existing release/v0.4.1 was an older production ancestor. Direct develop→old release PR878 had conflicts. Integration branch first advances through current master2283508e, then merges develop; this merge is clean and preserves current production changes without reverse-merging production into develop.
 - This branch contains the already reviewed quota/Plan-Execute and durable source feed changes; require fresh integration verify before release promotion. AI secure runtime release104 already passed image publish+scan; immutable digest sha256:955981e5408aca9ccd377f30cc5e7bb5cb0f637b6a1b45ab9fd5facbae49a66a. No production deployment/flag/corpus switch yet.
+
+## Production source-feed hotfix — 2026-11-24
+
+- Production deployment run45333232312 succeeded for masterd2820f77; Green is active and public CSRF/health200. Actual authenticated feed watermark returned503 `SOURCE_REVOCATION_UNAVAILABLE` because the store bean was absent, not because of auth or a fabricated source heartbeat.
+- Root cause: `AiSourceRevocationConfiguration` parse-time `@ConditionalOnBean(DataSource.class)` runs before the production datasource configuration. New regression reproduced a datasource but no store (RED). Resolve ObjectProvider<DataSource> during singleton creation, preserving noDB startup through Spring NullBean semantics.
+- Targeted tests passed in8sec, including actual production-profile datasource declared later, auto-configured datasource, noDB startup, controller, worker and version configuration. Independent review found no important issues. Hotfix branch is from deployed master; forward-port separately to develop, no reverse merge.
+- AI Plan/Execute remains false; real source bootstrap is blocked/closed, no heartbeat was fabricated. Bootstrap poller stopped while fixing feed. Reviewed AI image955981e5 remains prepared, not installed.
+- Before feed bootstrap, two old RETIRED revisions with all1080 rows each using dummy source src-1/rev-0 were nondestructively quarantined gc_state=PENDING/expires_at=NULL under corpus lock, with29-day protective holds and metadata backup `/opt/onmaru/ai-ops/legacy-quarantine-before.json`. All2160 content rows preserved. Current23573 and candidate23573 unchanged.
+- Fresh full backup `/opt/onmaru/backups/ai-pre-be-deploy-20261124T052324Z.dump`, SHA256 be63cff6a644de804ae94c5cd479cf8516a3130ca9773061a1c5b167769d57e2; pg_restore TOC validation1117 entries succeeded.
+
+## 2026-12-01 #895 근거 등급 수용
+
+- feature/895-evidence-tiers, develop2ffd1230, Issue895 OPEN/미배정/중복PR 없음. API optional grounding/nullable tier/STRUCTURAL_ONLY/NOT_REPORTED+[] 승인. 실제조건보고/support_type/source증명은후속AIcontract로분리하며 Refs#895/AC3미완료를유지한다.
+- 계획: docs/superpowers/plans/2026-12-01-895-evidence-tiers.md. 기존JSONB optional확장/DDL없음. #894/#898/AIevalCLI/실제알림/운영배포 수정·실행 없음.
+
+## 2026-12-02 #867 CI 표시명·Plan Compiler 설명
+
+- 브랜치 `feature/867-ci-plan-compiler-names`, Issue #867, PR #920 (`develop` 대상, OPEN). 별도 worktree에서 작업하며 원래 develop-2 worktree의 미커밋 보고서/문서는 건드리지 않았다.
+- `.github/workflows/ci.yml` job/step 표시명을 영어 개념 + 한국어 목적 형식으로 변경했다. workflow 이름 `CI`, 내부 job ID/needs/output 키는 유지했다. required job `verify`의 이름도 유지하고 내부 step만 `Required Verdict · 필수 검사 결과 판정`으로 바꿨다.
+- selector와 required verdict 스크립트, 관련 Node test 파일을 `checks`/`required-checks`/`backend-test-coverage` 용어로 rename하고 import 및 workflow 참조를 바꿨다. benchmark README는 `Java lane`을 과거 명칭으로 표시했다.
+- `docs/planning/ci-affected-test-optimization/ci-plan-compiler.md`에 Change Set → Module Mapping → Dependency Analysis → Test Plan Compilation → Safety Fallback → Test Execution → Evidence Collection → Required Verdict 흐름과 현재 구현/미구현 경계를 기록했다.
+- 이 변경은 CI 명칭과 설명, 문서만 다룬다. affected test plan은 여전히 shadow이며 required Gradle job은 전체 모듈/Spring suite를 실행한다. 새 최적화 성과를 주장하지 않는다.
+- YAML parse, 변경 JS `node --check`, branch issue parser, `git diff --check`, `prd-all-in-one-builder` package validator 통과. Node/Python/Gradle test는 실행하지 않았다. PR CI pending.

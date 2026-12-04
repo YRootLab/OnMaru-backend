@@ -3,14 +3,9 @@ package com.yrootlab.onmaru.tourism.audio;
 import com.yrootlab.onmaru.audio.query.OdiiProjectionMetadata;
 import com.yrootlab.onmaru.audio.query.OdiiRegionRef;
 import com.yrootlab.onmaru.audio.query.OdiiStoryTheme;
-import com.yrootlab.onmaru.testing.postgres.PostgresTestDatabase;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.io.PrintWriter;
@@ -27,40 +22,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcOdiiStoryReadStoreIntegrationTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
     private static final String DATASET = "odii-read-test";
     private static final UUID REVISION_ID = UUID.fromString("40000000-0000-0000-0000-000000000001");
 
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
 
     @BeforeAll
     static void startPostgres() throws Exception {
-        postgres.start();
-        try (var connection = dataSource().getConnection()) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         seedPublishedStories();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
     }
 
     @Test
@@ -279,12 +251,11 @@ class JdbcOdiiStoryReadStoreIntegrationTests {
     }
 
     private static DataSource dataSource() {
-        return new DriverManagerDataSource(jdbcUrl(), USERNAME, PASSWORD);
+        return new DriverManagerDataSource(databaseUrl, USERNAME, PASSWORD);
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(), postgres.getMappedPort(POSTGRES_PORT), DATABASE);
+        return databaseUrl;
     }
 
     private record DriverManagerDataSource(String url, String username, String password) implements DataSource {

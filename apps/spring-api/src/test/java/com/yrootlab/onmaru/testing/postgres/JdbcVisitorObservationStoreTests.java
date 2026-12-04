@@ -1,20 +1,16 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.insights.observation.ObservationCoverageStatus;
 import com.yrootlab.onmaru.insights.observation.ObservationMetric;
 import com.yrootlab.onmaru.insights.observation.SpatialLevel;
 import com.yrootlab.onmaru.insights.observation.VisitorObservation;
 import com.yrootlab.onmaru.persistence.insights.JdbcVisitorObservationStore;
 import com.yrootlab.onmaru.persistence.insights.JdbcInsightsQueryStore;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.sql.DriverManager;
@@ -27,40 +23,17 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcVisitorObservationStoreTests {
+    private static String databaseUrl;
 
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
 
     private DataSource dataSource;
     private UUID activeRevisionId;
 
-    @BeforeAll
-    static void startPostgres() {
-        POSTGRES.start();
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        POSTGRES.stop();
-    }
-
     @BeforeEach
     void resetDatabase() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), "onmaru_test", "onmaru_test")
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
+        
         dataSource = new DriverManagerDataSource(jdbcUrl(), "onmaru_test", "onmaru_test");
         activeRevisionId = UUID.randomUUID();
         seedRegion("kr-45-jeonju");
@@ -252,6 +225,6 @@ class JdbcVisitorObservationStoreTests {
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/onmaru_test";
+        return databaseUrl;
     }
 }

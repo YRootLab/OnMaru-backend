@@ -1,6 +1,5 @@
 package com.yrootlab.onmaru.testing.postgres;
 
-import org.flywaydb.core.Flyway;
 import com.yrootlab.onmaru.catalog.application.query.journey.ApprovedPlaceLookupItem;
 import com.yrootlab.onmaru.journey.worker.JourneyCandidate;
 import com.yrootlab.onmaru.journey.worker.JourneyWorkerRequest;
@@ -15,9 +14,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.io.PrintWriter;
@@ -40,43 +36,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcApprovedPlaceReadTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
+    private static String databaseUrl;
 
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 11, 9, 0, 0, 0, 0, ZoneOffset.UTC);
     private DataSource dataSource;
 
     @BeforeAll
     static void startPostgres() {
-        postgres.start();
     }
 
     @AfterAll
     static void stopPostgres() {
-        postgres.stop();
     }
 
     @BeforeEach
     void resetDatabase() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         dataSource = new DriverManagerDataSource(jdbcUrl(), USERNAME, PASSWORD);
         var jeonju = UUID.randomUUID();
         var seoul = UUID.randomUUID();
@@ -280,8 +257,7 @@ class JdbcApprovedPlaceReadTests {
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(), postgres.getMappedPort(POSTGRES_PORT), DATABASE);
+        return databaseUrl;
     }
 
     private record DriverManagerDataSource(String url, String username, String password) implements DataSource {

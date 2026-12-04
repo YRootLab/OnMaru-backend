@@ -1,5 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
+import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.journey.observation.ObservationOutcome;
 import com.yrootlab.onmaru.journey.observation.ObservationRoute;
@@ -9,15 +10,10 @@ import com.yrootlab.onmaru.journey.observation.StageExecutionStatus;
 import com.yrootlab.onmaru.journey.observation.StageObservation;
 import com.yrootlab.onmaru.journey.observation.TraceCoverage;
 import com.yrootlab.onmaru.persistence.journey.observation.JdbcRunObservationStore;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.io.PrintWriter;
@@ -33,50 +29,24 @@ import java.util.logging.Logger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JdbcRunObservationStoreTests {
+    private static String databaseUrl;
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-
     private DataSource dataSource;
     private JdbcRunObservationStore store;
     private UUID runId;
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(POSTGRES_PORT) + "/" + DATABASE;
-    }
-
-    @BeforeAll
-    static void startContainer() {
-        postgres.start();
-    }
-
-    @AfterAll
-    static void stopContainer() {
-        postgres.stop();
+        return databaseUrl;
     }
 
     @BeforeEach
     void setUp() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
+        databaseUrl = SharedPostgresFixture.isolatedDatabaseUrl();
+        
 
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
+        
 
         dataSource = new SimpleDataSource(jdbcUrl(), USERNAME, PASSWORD);
         store = new JdbcRunObservationStore(dataSource, new ObjectMapper());

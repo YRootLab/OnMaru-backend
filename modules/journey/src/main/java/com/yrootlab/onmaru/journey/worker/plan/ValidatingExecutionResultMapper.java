@@ -1,6 +1,7 @@
 package com.yrootlab.onmaru.journey.worker.plan;
 
 import com.yrootlab.onmaru.journey.worker.AiProposalException;
+import com.yrootlab.onmaru.journey.exploration.GroundingDetails;
 import com.yrootlab.onmaru.journey.worker.CandidatePayload;
 import com.yrootlab.onmaru.journey.worker.JourneyCandidate;
 import com.yrootlab.onmaru.journey.worker.JourneyWorkerPlan;
@@ -29,6 +30,12 @@ import java.util.Set;
 public final class ValidatingExecutionResultMapper implements ExecutionResultMapper {
 
     static final String RESULT_SCHEMA = "ai-execute-result.v1";
+    static final String NO_CANDIDATES = "NO_CANDIDATES";
+    static final String NO_RELEVANT = "NO_RELEVANT_CANDIDATES";
+    /** FailureStage values defined by the AI ValidatedProposal schema. */
+    static final Set<String> FAILURE_STAGES = Set.of(
+            "REQUEST", "INTERPRETATION", "PLANNING", "ROUTING", "QUOTA", "RETRIEVAL", "RETRIEVAL_EMPTY",
+            "GENERATION", "VALIDATION", "DELIVERY");
     static final String PROPOSAL_SCHEMA = "ai-validated-proposal.v1";
     static final String EVIDENCE_SCHEMA = "ai-evidence-set.v1";
     static final int MAX_PLACES = 5;
@@ -57,31 +64,51 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
         require(plan.planHash().equals(result.planHash()));
         require(plan.versions().equals(result.versions()));
 
+        // Without a proposal generator the AI returns no proposal and no evidence for empty results
+        // (NO_CANDIDATES, NO_RELEVANT_CANDIDATES). Those are empty results, not invalid responses.
+        // With a generator the proposal is present and goes through the normal validation below.
+        if (result.proposal() == null && result.evidence() == null) {
+            if (NO_CANDIDATES.equals(result.resultReason()) || NO_RELEVANT.equals(result.resultReason())) {
+                return new JourneyWorkerPlan(List.of(), "NO_RESULTS", Map.of(), null, null, result.resultReason());
+            }
+            throw invalid();
+        }
+
         Map<String, Object> evidenceEnvelope = object(result.evidence());
         requireEnvelope(evidenceEnvelope, EVIDENCE_SCHEMA, plan);
         EvidenceIndex evidence = EvidenceIndex.from(evidenceEnvelope);
 
         Map<String, Object> proposal = object(result.proposal());
         requireEnvelope(proposal, PROPOSAL_SCHEMA, plan);
-        if (proposal.get("failureStage") != null) {
-            throw invalid();
-        }
-        String retrievalStatus = text(proposal, "retrievalStatus");
-        if (!"COMPLETE".equals(retrievalStatus)
-                && !"DEGRADED".equals(retrievalStatus)
-                && !"NOT_RUN".equals(retrievalStatus)) {
-            throw invalid();
-        }
-        String generation = text(proposal, "generationStatus");
-        if (!"GENERATED".equals(generation) && !"NOT_RUN".equals(generation)) {
-            throw invalid();
-        }
-
         List<Map<String, Object>> places = objects(proposal.get("places"));
         if (places.size() > MAX_PLACES) {
             throw invalid();
         }
-        if (places.isEmpty() && !evidence.allowedPlaceIds().isEmpty()) {
+        String retrievalStatus = text(proposal, "retrievalStatus");
+        String generation = text(proposal, "generationStatus");
+        // Empty grounding: the generator rejected every claim and left no places. That is an empty result.
+        // Any other failure stage, or a rejected proposal that still carries places, stays invalid.
+        boolean emptyRejected = places.isEmpty() && "REJECTED".equals(generation)
+                && FAILURE_STAGES.contains(proposal.get("failureStage"));
+        if (proposal.get("failureStage") != null && !emptyRejected) {
+            throw invalid();
+        }
+        boolean noEvidence = "NO_EVIDENCE".equals(retrievalStatus);
+        if (noEvidence && !places.isEmpty()) {
+            throw invalid();
+        }
+        if (!noEvidence && !"COMPLETE".equals(retrievalStatus)
+                && !"DEGRADED".equals(retrievalStatus)
+                && !"NOT_RUN".equals(retrievalStatus)) {
+            throw invalid();
+        }
+        if (!"GENERATED".equals(generation) && !"NOT_RUN".equals(generation) && !emptyRejected) {
+            throw invalid();
+        }
+        // The AI states NO_RELEVANT_CANDIDATES explicitly when it selected nothing, so zero places are accepted
+        // for that reason only. Without a reason, zero places while evidence allows places stay invalid.
+        if (places.isEmpty() && !evidence.allowedPlaceIds().isEmpty()
+                && !NO_RELEVANT.equals(result.resultReason()) && !noEvidence && !emptyRejected) {
             throw invalid();
         }
         List<String> placeIds = new ArrayList<>();
@@ -117,6 +144,8 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
 
         Set<String> claimIds = new HashSet<>();
         Map<String, String> placeReasons = new LinkedHashMap<>();
+        Map<String,GroundingDetails.Place> placeGrounding=new LinkedHashMap<>();
+        Set<String> published=Set.copyOf(placeIds);
         for (Map<String, Object> place : places) {
             String placeId = text(place, "placeId");
             if (!eligibleRefs.contains(placeId) || excluded.contains(placeId)
@@ -129,32 +158,54 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
                 throw invalid();
             }
             List<String> reasonTexts = new ArrayList<>();
+            List<GroundingDetails.Claim> groundedClaims=new ArrayList<>();
             for (Map<String, Object> claim : claims) {
-                validateClaim(claim, placeId, evidence, claimIds);
+                groundedClaims.add(validateClaim(claim, placeId, evidence, claimIds,published));
                 reasonTexts.add(text(claim, "text"));
             }
             placeReasons.put(placeId, String.join(" ", reasonTexts));
+            placeGrounding.put(placeId,new GroundingDetails.Place(groundedClaims));
         }
         List<Map<String, Object>> summaryClaims = objects(proposal.get("summaryClaims"));
         if (summaryClaims.size() > MAX_CLAIMS) {
             throw invalid();
         }
         List<String> summaryTexts = new ArrayList<>();
+        List<GroundingDetails.Claim> summaryGrounding=new ArrayList<>();
         for (Map<String, Object> claim : summaryClaims) {
-            validateClaim(claim, null, evidence, claimIds);
+            summaryGrounding.add(validateClaim(claim, null, evidence, claimIds,published));
             summaryTexts.add(text(claim, "text"));
         }
         String summaryText = summaryTexts.isEmpty() ? null : String.join(" ", summaryTexts);
 
+        var conditionStatus = conditionStatus(proposal.get("unverifiedConditionsStatus"));
+        var conditions = conditionList(proposal.get("unverifiedConditions"));
+        boolean updatesContext = !placeIds.isEmpty() && "GENERATED".equals(generation)
+                && !"DEGRADED".equals(retrievalStatus) && plan.clarification() == null
+                && plan.failureCode() == null && result.failureCode() == null;
+        Map<String,List<String>> needState = updatesContext ? needState(plan) : Map.of();
         return new JourneyWorkerPlan(
                 placeIds,
                 placeIds.isEmpty() ? "NO_RESULTS" : "PROPOSAL",
                 placeReasons,
-                summaryText);
+                summaryText,
+                null,
+                placeIds.isEmpty() ? result.resultReason() : null).withGrounding(details(placeGrounding,summaryGrounding,conditionStatus,conditions)).withNeedState(needState)
+                .withContextTransition(updatesContext ? (plan.contextTransition() == null
+                        ? AiJourneyContracts.ContextTransition.CONTINUE : plan.contextTransition()) : null);
     }
 
-    private static void validateClaim(Map<String, Object> claim, String expectedPlaceId,
-                                      EvidenceIndex evidence, Set<String> claimIds) {
+    private static Map<String,List<String>> needState(PlanProposal plan) {
+        Map<String,List<String>> state = new LinkedHashMap<>();
+        if (plan.proposedFilters() != null && plan.proposedFilters().regionCodes() != null && plan.proposedFilters().regionCodes().size() == 1)
+            state.put("where", List.of(plan.proposedFilters().regionCodes().getFirst()));
+        if (plan.questionFrame() != null && plan.questionFrame().subjectConceptCodes() != null && !plan.questionFrame().subjectConceptCodes().isEmpty())
+            state.put("what", List.copyOf(plan.questionFrame().subjectConceptCodes()));
+        return Map.copyOf(state);
+    }
+
+    private static GroundingDetails.Claim validateClaim(Map<String, Object> claim, String expectedPlaceId,
+                                      EvidenceIndex evidence, Set<String> claimIds,Set<String> published) {
         if (!claimIds.add(text(claim, "claimId"))) {
             throw invalid();
         }
@@ -166,16 +217,47 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
                 || evidenceIds.size() != new HashSet<>(evidenceIds).size()) {
             throw invalid();
         }
+        var tier=tier(claim);var kind=text(claim,"kind");var support=supportType(claim);var sources=new ArrayList<GroundingDetails.ReportedSource>();
         for (String evidenceId : evidenceIds) {
-            String owner = evidence.placeOf(evidenceId);
-            if (owner == null || (expectedPlaceId != null && !expectedPlaceId.equals(owner))) {
-                throw invalid();
-            }
+            var source=evidence.byId().get(evidenceId);
+            if(source==null || !published.contains(source.placeId()) || expectedPlaceId!=null&&!expectedPlaceId.equals(source.placeId())) throw invalid();
+            if(tier!=null || source.tier()!=null) require(Set.of("FACT","INTERPRETATION","PREFERENCE","CONNECTOR").contains(kind));
+            // An explicit grade needs explicit support on every reference. Legacy null is never promoted.
+            if(tier!=null) require(source.tier()!=null && tier.ordinal()<=source.tier().ordinal());
+            if(tier==GroundingDetails.Tier.A || source.tier()==GroundingDetails.Tier.A) require("FACT".equals(kind));
+            sources.add(source);
         }
+        try{return new GroundingDetails.Claim(text(claim,"claimId"),kind,text(claim,"text"),tier,support,sources);}
+        catch(IllegalArgumentException invalidMetadata){throw invalid();}
+    }
+    private static GroundingDetails details(Map<String,GroundingDetails.Place> places,List<GroundingDetails.Claim> summaries,GroundingDetails.ConditionStatus status,List<String> conditions) {
+        try{return new GroundingDetails(places,summaries,GroundingDetails.VerificationScope.STRUCTURAL_ONLY,status,conditions);}
+        catch(IllegalArgumentException invalidMetadata){throw invalid();}
+    }
+    private static GroundingDetails.SupportType supportType(Map<String,Object> item) {
+        if(!item.containsKey("supportType") || item.get("supportType")==null)return null;
+        if(!(item.get("supportType") instanceof String value))throw invalid();
+        try{return GroundingDetails.SupportType.valueOf(value);}catch(IllegalArgumentException e){throw invalid();}
+    }
+    private static GroundingDetails.ConditionStatus conditionStatus(Object value) {
+        if(value==null)return GroundingDetails.ConditionStatus.NOT_REPORTED;
+        if(!(value instanceof String s))throw invalid();
+        try{return GroundingDetails.ConditionStatus.valueOf(s);}catch(IllegalArgumentException e){throw invalid();}
+    }
+    private static List<String> conditionList(Object value) {
+        if(value==null)return List.of();
+        var values=strings(list(value));
+        if(values.size()>20 || values.stream().anyMatch(v->v.isBlank()||v.length()>200))throw invalid();
+        return values;
+    }
+    private static GroundingDetails.Tier tier(Map<String,Object> item) {
+        if(!item.containsKey("tier"))return null;
+        if(!(item.get("tier") instanceof String value))throw invalid();
+        try{return GroundingDetails.Tier.valueOf(value);}catch(IllegalArgumentException invalidTier){throw invalid();}
     }
 
     /** Evidence set after structural checks: unique IDs/chunks, two chunks per place at most, places match. */
-    private record EvidenceIndex(Map<String, String> placeByEvidenceId, Set<String> allowedPlaceIds) {
+    private record EvidenceIndex(Map<String, GroundingDetails.ReportedSource> byId, Set<String> allowedPlaceIds) {
 
         static EvidenceIndex from(Map<String, Object> envelope) {
             List<String> allowed = strings(list(envelope.get("allowedPlaceIds")));
@@ -186,7 +268,7 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
             if (items.size() > MAX_EVIDENCE) {
                 throw invalid();
             }
-            Map<String, String> placeById = new HashMap<>();
+            Map<String, GroundingDetails.ReportedSource> placeById = new HashMap<>();
             Set<String> chunks = new HashSet<>();
             Map<String, Integer> perPlace = new HashMap<>();
             for (Map<String, Object> item : items) {
@@ -202,7 +284,12 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
                 if (perPlace.merge(place, 1, Integer::sum) > 2) {
                     throw invalid();
                 }
-                placeById.put(evidenceId, place);
+                var tier=tier(item);
+                String sourceId=item.containsKey("sourceId")?text(item,"sourceId"):null;
+                String sourceRevision=item.containsKey("sourceRevision")?text(item,"sourceRevision"):null;
+                if(tier!=null)require(sourceId!=null && sourceRevision!=null);
+                try {placeById.put(evidenceId,new GroundingDetails.ReportedSource(evidenceId,place,sourceId,sourceRevision,tier));}
+                catch(IllegalArgumentException invalidMetadata){throw invalid();}
             }
             if (!new HashSet<>(allowed).equals(perPlace.keySet())) {
                 throw invalid();
@@ -211,7 +298,7 @@ public final class ValidatingExecutionResultMapper implements ExecutionResultMap
         }
 
         String placeOf(String evidenceId) {
-            return placeByEvidenceId.get(evidenceId);
+            return byId.containsKey(evidenceId)?byId.get(evidenceId).placeId():null;
         }
     }
 

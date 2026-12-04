@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Issue #886: 탐색 생성 요청의 Springdoc 스키마 이름 충돌을 수정하고, 실제 MVC OpenAPI와 Journey 정본의 요청·202 응답 핵심 필드를 비교하는 CI 가드를 추가했다. 배포 및 staging E2E 검증은 별도로 남아 있다.
+
+- Issue #893: ADMIN 전용 탐색 실패함·마스킹 후보 export·분자/분모와 미관측을 구분한 일일 관측 및 기본 비활성 로컬 알림 outbox를 추가했다.
+
+- Issue #892: 턴 종료 진단과 내용 없는 사용자 반응 이벤트를 수집하고, 개인정보 관문·삭제·90일 보존 경계를 추가했다.
+
+- Issue #891: 되묻기·결과 없음·실패·취소·기한 초과 실행의 AI 사용량을 최초 예약 창에 한 번만 반환하고 정산 진단 기록과 재시도 경로를 추가했다.
+
 - Issue #668의 관리자 데이터 파이프라인 최근 scheduler 실행 상세, 실행 단건 조회, sanitized 실패 로그 cursor API와 실행별 `failureCount` 계약을 추가했다. 관리자 POST는 수집을 시작하지 않고 501을 반환한다.
 ## [0.3.43](https://github.com/YRootLab/OnMaru-backend/compare/v0.3.42...v0.3.43) (2026-10-06)
 
