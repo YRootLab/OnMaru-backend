@@ -107,9 +107,9 @@ class ExplorationCurationController {
         try {
             String revision = currentVersions.getIfAvailable() == null ? "unknown" : currentVersions.getObject().current().corpusRevision();
             var context = new CallContext(UUID.randomUUID().toString(), runId,
-                    UUID.randomUUID().toString().replace("-", ""), clock.instant().plusSeconds(25));
+                    UUID.randomUUID().toString().replace("-", ""), clock.instant().plusSeconds(35));
             var builder = HttpRequest.newBuilder(properties.baseUrl().resolve("/internal/v1/journey/curate"))
-                    .timeout(Duration.ofSeconds(25))
+                    .timeout(Duration.ofSeconds(35))
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(body)));
