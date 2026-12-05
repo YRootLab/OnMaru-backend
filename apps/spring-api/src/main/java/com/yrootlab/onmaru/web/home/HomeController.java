@@ -102,6 +102,22 @@ public final class HomeController {
         }
     }
 
+    @Operation(summary = "홈 코스 카테고리 조회",
+            description = "큐레이션 코스 필터 칩과 카드 라벨에 사용할 카테고리 카탈로그(코드·한글 라벨·필터 노출 여부)를 조회합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "카테고리 조회 성공")
+    })
+    @GetMapping("/api/v1/home/course-categories")
+    ResponseEntity<?> courseCategories() {
+        return ok(HomeCourseCategoriesResponse.of("1.2"));
+    }
+
+    @Hidden
+    @GetMapping("/api/home/course-categories")
+    ResponseEntity<?> courseCategoriesCompatibility() {
+        return courseCategories();
+    }
+
     @Hidden
     @GetMapping("/api/home/curated-courses")
     ResponseEntity<?> curatedCoursesCompatibility(
