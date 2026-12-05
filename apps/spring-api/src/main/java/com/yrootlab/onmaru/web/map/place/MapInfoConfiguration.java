@@ -27,7 +27,7 @@ class MapInfoConfiguration {
 
     @Bean
     MapInfoRequestExecutor mapInfoRequestExecutor(
-            @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.api-timeout:2s}") Duration apiTimeout,
+            @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.api-timeout:15s}") Duration apiTimeout,
             ExecutorService executorService) {
         return new MapInfoRequestExecutor(apiTimeout, executorService);
     }
