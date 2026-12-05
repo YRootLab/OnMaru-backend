@@ -151,6 +151,12 @@ class ExplorationCurationController {
             place.put("category", clip(text(resource, "category", ""), 80));
             place.put("address", clip(text(resource, "address", ""), 300));
             place.put("summary", clip(text(resource, "summary", ""), 4000));
+            ArrayNode details = place.putArray("details");
+            for (JsonNode highlight : resource.path("highlights")) {
+                if (details.size() >= 6) break;
+                String value = clip(highlight.asText(""), 500);
+                if (!value.isBlank()) details.add(value);
+            }
             ArrayNode r = place.putArray("reasons");
             if (reasons.containsKey(id)) r.add(clip(reasons.get(id), 800));
             out.add(place);
