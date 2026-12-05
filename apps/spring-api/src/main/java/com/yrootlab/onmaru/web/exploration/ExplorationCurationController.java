@@ -52,7 +52,7 @@ class ExplorationCurationController {
     private final AiIntegrationProperties properties;
     private final InternalAiOperationHeadersFactory headers;
     private final ObjectProvider<CurrentVersions> currentVersions;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(3)).build();
     private final Map<UUID, JsonNode> cache = new ConcurrentHashMap<>();
     private final Clock clock;
 
