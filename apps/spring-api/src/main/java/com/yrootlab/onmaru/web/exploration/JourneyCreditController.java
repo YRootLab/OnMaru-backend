@@ -30,8 +30,11 @@ public final class JourneyCreditController {
         }
         var balance = implementation.balance(actor.subject());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new BalanceResponse(
-                balance.period().toString(), balance.remainingMonthlyCredits(), balance.nextResetDate().toString()));
+                balance.period().toString(), MonthlyCreditLedger.MONTHLY_LIMIT,
+                MonthlyCreditLedger.MONTHLY_LIMIT - balance.remainingMonthlyCredits(),
+                balance.remainingMonthlyCredits(), balance.nextResetDate().toString()));
     }
 
-    public record BalanceResponse(String period, int remainingMonthlyCredits, String nextResetDate) {}
+    public record BalanceResponse(String period, int monthlyLimit, int usedMonthlyCredits,
+                                  int remainingMonthlyCredits, String nextResetDate) {}
 }
