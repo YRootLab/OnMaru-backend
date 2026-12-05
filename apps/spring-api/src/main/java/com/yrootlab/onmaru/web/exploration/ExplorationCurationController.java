@@ -45,6 +45,8 @@ import java.util.concurrent.ConcurrentHashMap;
 class ExplorationCurationController {
     private static final Logger log = LoggerFactory.getLogger(ExplorationCurationController.class);
     private static final int CACHE_LIMIT = 500;
+    // Rich per-place narratives plus optional grounding sources/search entry points (AI #196).
+    private static final int MAX_AI_RESPONSE_BYTES = 1_048_576;
 
     private final ExplorationService explorationService;
     private final ExplorationActorResolver actorResolver;
@@ -77,7 +79,7 @@ class ExplorationCurationController {
     }
 
     @Operation(summary = "여정 결과 큐레이션 서술 조회",
-            description = "최신 run의 추천 장소에 대해 순위별 취향·분위기·이런 분께·하이라이트와 도입/비교 서술, 블로그 후기를 반환합니다. 추천 장소 자체는 바꾸지 않습니다.")
+            description = "최신 run의 추천 장소에 대해 사용자 질문에 맞춘 깊이 있는 장소별 서술(취향·이유·이야기 문단·경험·방문 전 확인할 점·인근 맥락·선택적 검색 출처)과 도입/비교 서술, 블로그 후기를 반환합니다. 추천 장소 자체는 바꾸지 않습니다.")
     @GetMapping("/api/v1/explorations/{explorationId}/runs/{runId}/curation")
     ResponseEntity<Map<String, Object>> curation(
             @PathVariable UUID explorationId,
@@ -115,7 +117,7 @@ class ExplorationCurationController {
                     .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(body)));
             headers.headers(InternalAiOperationHeadersFactory.Operation.PLAN, context, revision).forEach(builder::header);
             HttpResponse<byte[]> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() != 200 || response.body().length > 262_144) {
+            if (response.statusCode() != 200 || response.body().length > MAX_AI_RESPONSE_BYTES) {
                 log.warn("journey curation AI status={} run={}", response.statusCode(), runId);
                 return ok(empty());
             }
