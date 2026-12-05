@@ -125,8 +125,8 @@ class JourneyWorkerConfiguration {
 
     @Bean
     @ConditionalOnBean(MonthlyCreditLedger.class)
-    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger) {
-        return new JdbcCreditSettlementPort(ledger);
+    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger, ObjectProvider<DataSource> dataSource) {
+        return new JdbcCreditSettlementPort(ledger, dataSource.getIfAvailable());
     }
 
     @Bean
