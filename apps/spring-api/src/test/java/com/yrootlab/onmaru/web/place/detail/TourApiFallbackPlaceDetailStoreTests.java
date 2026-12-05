@@ -115,6 +115,22 @@ class TourApiFallbackPlaceDetailStoreTests {
     }
 
     @Test
+    void imageLookupContinuesWhenCommonDetailFails() {
+        var store = new TourApiFallbackPlaceDetailStore(
+                id -> Optional.of(base),
+                id -> Optional.of(new TourApiPlaceReference(id, "126508", "12")),
+                id -> true,
+                (operation, uri) -> {
+                    if ("detailCommon2".equals(operation)) throw new java.io.IOException("common unavailable");
+                    return page(operation, "detailImage2".equals(operation)
+                            ? "{\"originimgurl\":\"https://image.test/recovered.jpg\"}" : "{}");
+                }, uris);
+
+        assertThat(store.findByPlaceId(base.placeId()).orElseThrow().images())
+                .extracting("url").containsExactly("https://image.test/recovered.jpg");
+    }
+
+    @Test
     void keepsCoverAndAddsDistinctDetailPhotos() {
         var store = new TourApiFallbackPlaceDetailStore(
                 id -> Optional.of(base),
