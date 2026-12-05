@@ -62,7 +62,26 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
                     ? null : fetch("detailInfo2", uris.detailInfo(contentId, reference.contentTypeId()));
             String description = text(common, "overview", base.description());
             String image = firstNonBlank(text(common, "firstimage", null), text(common, "firstimage2", null));
-            var images = image == null ? base.images() : List.of(new ImageProjection(image, base.name()));
+            var images = new ArrayList<ImageProjection>();
+            if (image != null) images.add(new ImageProjection(image, base.name()));
+            else if (base.images() != null) images.addAll(base.images());
+            try {
+                var detailImages = fetch("detailImage2", uris.detailImage(contentId));
+                if (detailImages != null && detailImages.page() != null) {
+                    detailImages.page().items().stream()
+                            .map(item -> item.fields().path("originimgurl").asText(""))
+                            .filter(url -> url.startsWith("https://") || url.startsWith("http://"))
+                            .distinct().limit(5)
+                            .map(url -> new ImageProjection(url, base.name()))
+                            .filter(detail -> images.stream().noneMatch(existing -> existing.url().equals(detail.url())))
+                            .limit(Math.max(0, 5 - images.size()))
+                            .forEach(images::add);
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Exception ignored) {
+                // Keep the verified cover even if the optional gallery endpoint is unavailable.
+            }
             var highlights = new ArrayList<>(base.highlights());
             for (String field : List.of("usetime", "restdate", "parking", "expguide", "reservation")) {
                 String value = text(intro, field, null); if (value != null) highlights.add(value);
@@ -71,7 +90,7 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
                 String value = item.fields().path("infotext").asText(""); if (!value.isBlank()) highlights.add(value);
             });
             return Optional.of(new PlaceProjection(base.placeId(), base.name(), base.category(), base.region(),
-                    base.address(), base.coordinates(), images, description, List.copyOf(highlights),
+                    base.address(), base.coordinates(), List.copyOf(images), description, List.copyOf(highlights),
                     base.contentTags(), base.odiiLinkedResourceId(), base.status(), base.ambiguousMapping()));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

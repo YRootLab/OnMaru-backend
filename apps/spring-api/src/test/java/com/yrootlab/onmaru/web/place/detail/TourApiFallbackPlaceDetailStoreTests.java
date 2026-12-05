@@ -97,15 +97,53 @@ class TourApiFallbackPlaceDetailStoreTests {
     }
 
     @Test
+    void usesTourApiDetailImageWhenCommonHasNoPhoto() {
+        var store = new TourApiFallbackPlaceDetailStore(
+                id -> Optional.of(base),
+                id -> Optional.of(new TourApiPlaceReference(id, "126508", "12")),
+                id -> true,
+                (operation, uri) -> switch (operation) {
+                    case "detailImage2" -> {
+                        assertThat(uri.toString()).contains("contentId=126508");
+                        yield page(operation, "{\"originimgurl\":\"https://image.test/detail.jpg\"}");
+                    }
+                    default -> page(operation, "{}");
+                }, uris);
+
+        assertThat(store.findByPlaceId(base.placeId()).orElseThrow().images())
+                .extracting("url").containsExactly("https://image.test/detail.jpg");
+    }
+
+    @Test
+    void keepsCoverAndAddsDistinctDetailPhotos() {
+        var store = new TourApiFallbackPlaceDetailStore(
+                id -> Optional.of(base),
+                id -> Optional.of(new TourApiPlaceReference(id, "126508", "12")),
+                id -> true,
+                (operation, uri) -> switch (operation) {
+                    case "detailCommon2" -> page(operation, "{\"firstimage\":\"https://image.test/cover.jpg\"}");
+                    case "detailImage2" -> TourApiParseResult.success(new TourApiPage(operation, 1, 2, 2, true,
+                            List.of(
+                                    new TourApiSourceRecord(operation, json.readTree("{\"originimgurl\":\"https://image.test/cover.jpg\"}")),
+                                    new TourApiSourceRecord(operation, json.readTree("{\"originimgurl\":\"https://image.test/second.jpg\"}")))));
+                    default -> page(operation, "{}");
+                }, uris);
+
+        assertThat(store.findByPlaceId(base.placeId()).orElseThrow().images())
+                .extracting("url").containsExactly("https://image.test/cover.jpg", "https://image.test/second.jpg");
+    }
+
+    @Test
     void derivesTourApiContentIdWhenReferenceRowIsMissing() {
         var store = new TourApiFallbackPlaceDetailStore(
                 id -> Optional.of(base),
                 id -> Optional.empty(),
                 id -> true,
                 (operation, uri) -> {
-                    assertThat(operation).isEqualTo("detailCommon2");
+                    assertThat(operation).isIn("detailCommon2", "detailImage2");
                     assertThat(uri.toString()).contains("contentId=126508");
-                    return page(operation, "{\"firstimage\":\"https://image.test/derived.jpg\"}");
+                    return page(operation, "detailCommon2".equals(operation)
+                            ? "{\"firstimage\":\"https://image.test/derived.jpg\"}" : "{}");
                 }, uris);
 
         assertThat(store.findByPlaceId(base.placeId()).orElseThrow().images())
