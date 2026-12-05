@@ -97,6 +97,22 @@ class TourApiFallbackPlaceDetailStoreTests {
     }
 
     @Test
+    void derivesTourApiContentIdWhenReferenceRowIsMissing() {
+        var store = new TourApiFallbackPlaceDetailStore(
+                id -> Optional.of(base),
+                id -> Optional.empty(),
+                id -> true,
+                (operation, uri) -> {
+                    assertThat(operation).isEqualTo("detailCommon2");
+                    assertThat(uri.toString()).contains("contentId=126508");
+                    return page(operation, "{\"firstimage\":\"https://image.test/derived.jpg\"}");
+                }, uris);
+
+        assertThat(store.findByPlaceId(base.placeId()).orElseThrow().images())
+                .extracting("url").containsExactly("https://image.test/derived.jpg");
+    }
+
+    @Test
     void hanokDetailKeepsSnapshotEligibilityWhenEnrichmentReplacesItsOverview() {
         var eligible = PlaceProjection.publicPlace(
                 base.placeId(), base.name(), base.category(), base.region(), base.address(),

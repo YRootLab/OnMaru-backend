@@ -52,11 +52,14 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
         if (storedHanokDetail.test(placeId) && found.get().images() != null && !found.get().images().isEmpty()) return found;
         try {
             var reference = references.apply(placeId).orElse(null);
-            if (reference == null || reference.contentTypeId() == null) return found;
+            String contentId = reference != null ? reference.contentId() : embeddedTourApiContentId(placeId);
+            if (contentId == null) return found;
             var base = found.orElseThrow();
-            var common = fetch("detailCommon2", uris.detailCommon(reference.contentId()));
-            var intro = fetch("detailIntro2", uris.detailIntro(reference.contentId(), reference.contentTypeId()));
-            var info = fetch("detailInfo2", uris.detailInfo(reference.contentId(), reference.contentTypeId()));
+            var common = fetch("detailCommon2", uris.detailCommon(contentId));
+            var intro = reference == null || reference.contentTypeId() == null
+                    ? null : fetch("detailIntro2", uris.detailIntro(contentId, reference.contentTypeId()));
+            var info = reference == null || reference.contentTypeId() == null
+                    ? null : fetch("detailInfo2", uris.detailInfo(contentId, reference.contentTypeId()));
             String description = text(common, "overview", base.description());
             String image = text(common, "firstimage", null);
             var images = image == null ? base.images() : List.of(new ImageProjection(image, base.name()));
@@ -79,6 +82,12 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
     }
 
     private TourApiParseResult fetch(String operation, java.net.URI uri) throws Exception { return fetcher.fetch(operation, uri); }
+
+    private String embeddedTourApiContentId(String placeId) {
+        if (placeId == null || !placeId.startsWith("p-tourapi-")) return null;
+        String contentId = placeId.substring("p-tourapi-".length());
+        return contentId.matches("\\d+") ? contentId : null;
+    }
     private String text(TourApiParseResult result, String field, String fallback) {
         if (result == null || result.page() == null || result.page().items().isEmpty()) return fallback;
         String value = result.page().items().getFirst().fields().path(field).asText("");
