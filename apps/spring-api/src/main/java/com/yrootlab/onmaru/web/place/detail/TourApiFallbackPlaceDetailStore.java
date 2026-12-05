@@ -55,14 +55,27 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
             String contentId = reference != null ? reference.contentId() : embeddedTourApiContentId(placeId);
             if (contentId == null) return found;
             var base = found.orElseThrow();
-            var common = fetch("detailCommon2", uris.detailCommon(contentId));
+            var common = fetchOptional("detailCommon2", uris.detailCommon(contentId));
             var intro = reference == null || reference.contentTypeId() == null
-                    ? null : fetch("detailIntro2", uris.detailIntro(contentId, reference.contentTypeId()));
+                    ? null : fetchOptional("detailIntro2", uris.detailIntro(contentId, reference.contentTypeId()));
             var info = reference == null || reference.contentTypeId() == null
-                    ? null : fetch("detailInfo2", uris.detailInfo(contentId, reference.contentTypeId()));
+                    ? null : fetchOptional("detailInfo2", uris.detailInfo(contentId, reference.contentTypeId()));
             String description = text(common, "overview", base.description());
             String image = firstNonBlank(text(common, "firstimage", null), text(common, "firstimage2", null));
-            var images = image == null ? base.images() : List.of(new ImageProjection(image, base.name()));
+            var images = new ArrayList<ImageProjection>();
+            if (image != null) images.add(new ImageProjection(image, base.name()));
+            else if (base.images() != null) images.addAll(base.images());
+            var detailImages = fetchOptional("detailImage2", uris.detailImage(contentId));
+            if (detailImages != null && detailImages.page() != null) {
+                detailImages.page().items().stream()
+                            .map(item -> item.fields().path("originimgurl").asText(""))
+                            .filter(url -> url.startsWith("https://") || url.startsWith("http://"))
+                            .distinct().limit(5)
+                            .map(url -> new ImageProjection(url, base.name()))
+                            .filter(detail -> images.stream().noneMatch(existing -> existing.url().equals(detail.url())))
+                            .limit(Math.max(0, 5 - images.size()))
+                            .forEach(images::add);
+            }
             var highlights = new ArrayList<>(base.highlights());
             for (String field : List.of("usetime", "restdate", "parking", "expguide", "reservation")) {
                 String value = text(intro, field, null); if (value != null) highlights.add(value);
@@ -71,17 +84,25 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
                 String value = item.fields().path("infotext").asText(""); if (!value.isBlank()) highlights.add(value);
             });
             return Optional.of(new PlaceProjection(base.placeId(), base.name(), base.category(), base.region(),
-                    base.address(), base.coordinates(), images, description, List.copyOf(highlights),
+                    base.address(), base.coordinates(), List.copyOf(images), description, List.copyOf(highlights),
                     base.contentTags(), base.odiiLinkedResourceId(), base.status(), base.ambiguousMapping()));
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return found;
         } catch (Exception ignored) {
             return found;
         }
     }
 
     private TourApiParseResult fetch(String operation, java.net.URI uri) throws Exception { return fetcher.fetch(operation, uri); }
+
+    private TourApiParseResult fetchOptional(String operation, java.net.URI uri) {
+        try {
+            return fetch(operation, uri);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ignored) {
+            // An unavailable detail operation must not discard other verified fields.
+        }
+        return null;
+    }
 
     private String embeddedTourApiContentId(String placeId) {
         if (placeId == null || !placeId.startsWith("p-tourapi-")) return null;

@@ -8,6 +8,7 @@ import com.yrootlab.onmaru.config.secrets.SecretProvider;
 import com.yrootlab.onmaru.integration.ai.AiIntegrationProperties;
 import com.yrootlab.onmaru.integration.ai.security.InternalAiOperationHeadersFactory;
 import com.yrootlab.onmaru.journey.exploration.ExplorationService;
+import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
 import com.yrootlab.onmaru.journey.worker.plan.AiJourneyContracts.CallContext;
 import com.yrootlab.onmaru.journey.worker.plan.JourneyPlanExecutionPorts.CurrentVersions;
 import io.swagger.v3.oas.annotations.Operation;
@@ -85,7 +86,10 @@ class ExplorationCurationController {
             @Parameter(hidden = true) @CookieValue(name = "__Host-onmaru-session", required = false) String sessionToken,
             @Parameter(hidden = true) @CookieValue(name = ExplorationActorResolver.GUEST_COOKIE, required = false) String guestToken) {
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
+        var run = explorationService.getRun(actor, explorationId, runId);
         var snapshot = explorationService.get(actor, explorationId);
+        if (run.status() != ExplorationRunStatus.COMPLETED || snapshot.run() == null
+                || !runId.equals(snapshot.run().id()) || snapshot.board() == null) return ok(empty());
         var cached = cache.get(runId);
         if (cached != null) return ok(cached);
 

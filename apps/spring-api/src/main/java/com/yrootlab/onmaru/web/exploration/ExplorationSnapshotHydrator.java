@@ -175,7 +175,7 @@ final class ExplorationSnapshotHydrator {
                 .map(value -> orderedMap(
                         "url", value.url(),
                         "alt", value.alt(),
-                        "sourceName", "OnMaru Catalog"))
+                        "sourceName", "한국관광공사 TourAPI"))
                 .toList();
         var image = images.stream()
                 .findFirst()
@@ -185,7 +185,7 @@ final class ExplorationSnapshotHydrator {
                 .map(value -> orderedMap(
                         "url", value.url(),
                         "alt", value.alt(),
-                        "sourceName", "OnMaru Catalog"))
+                        "sourceName", "한국관광공사 TourAPI"))
                 .orElse(null);
         var location = place.coordinates() == null
                 ? null
