@@ -4,7 +4,7 @@
 
 - 목록과 viewport는 map_place_read_projection만 읽는다.
 - 요청 시 원천 TourAPI를 호출하지 않는다.
-- DB statement timeout은 기본 1.5초, HTTP API hard timeout 목표는 2초다.
+- DB statement timeout은 기본 1.5초, HTTP API hard timeout 기본값은 4초다(DB statement timeout과 JDBC·count 쿼리 오버헤드 여유를 확보하기 위해 2초에서 상향. 2초는 cache miss 시 간헐 503의 원인이었다).
 - `ONMARU_MAP_INFO_API_TIMEOUT`은 API timeout budget의 기준값이며, DB statement timeout보다 길게 유지한다.
 - timeout은 빈 결과로 위장하지 않고 CATALOG_UNAVAILABLE 또는 기존 snapshot fallback으로 관찰 가능하게 처리한다.
 
