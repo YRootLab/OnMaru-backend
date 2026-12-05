@@ -58,6 +58,17 @@ class HomeWebBoundaryTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.details.field").value("window"));
+
+        mockMvc.perform(get("/api/v1/home/course-categories"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.schemaVersion").value("1.2"))
+                .andExpect(jsonPath("$.items[0].code").value("HANOK_STAY"))
+                .andExpect(jsonPath("$.items[0].label").value("한옥 숙박"))
+                .andExpect(jsonPath("$.items[0].filterable").value(true));
+        mockMvc.perform(get("/api/home/course-categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.schemaVersion").value("1.2"));
     }
 
     @Test
