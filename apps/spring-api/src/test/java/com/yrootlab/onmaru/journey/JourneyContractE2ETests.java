@@ -17,6 +17,9 @@ import com.yrootlab.onmaru.identity.oauth.TokenHasher;
 import com.yrootlab.onmaru.journey.cancellation.CancelJourneyRunCommand;
 import com.yrootlab.onmaru.journey.cancellation.JourneyRunCancellationService;
 import com.yrootlab.onmaru.journey.events.JourneyRunEventSink;
+import com.yrootlab.onmaru.journey.exploration.ExplorationActor;
+import com.yrootlab.onmaru.journey.exploration.CreateExplorationCommand;
+import com.yrootlab.onmaru.journey.exploration.ExplorationClarification;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRun;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunOutcome;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunStatus;
@@ -164,23 +167,8 @@ public class JourneyContractE2ETests {
 
     @Test
     void clarificationAndBoard() throws Exception {
-        // 1. Guest creates exploration without region -> Clarification required (REGION_MISSING)
-        var createResponse = mockMvc.perform(post("/api/v1/explorations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(OBJECT_MAPPER.writeValueAsBytes(Map.of(
-                                "query", "조용한 한옥 여행을 하고 싶어요",
-                                "locale", "ko-KR")))
-                        .cookie(guestCookie(guestToken), CSRF_COOKIE)
-                        .header("X-CSRF-TOKEN", "csrf-token")
-                        .header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isAccepted())
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(jsonPath("$.schemaVersion").value("1.3"))
-                .andExpect(jsonPath("$.explorationId", not(emptyOrNullString())))
-                .andExpect(jsonPath("$.runId", not(emptyOrNullString())))
-                .andReturn().getResponse().getContentAsString();
-
-        var explorationId = OBJECT_MAPPER.readTree(createResponse).path("explorationId").asText();
+        // 1. 게스트는 AI run을 만들 수 없으므로(로그인 필요), 지역 되묻기 상태의 탐색을 도메인으로 준비한다.
+        var explorationId = guestExplorationAwaitingRegion(guestToken).toString();
 
         var clarificationSnapshot = mockMvc.perform(get("/api/v1/explorations/{id}", explorationId)
                         .cookie(guestCookie(guestToken)))
@@ -822,18 +810,33 @@ public class JourneyContractE2ETests {
                 .andExpect(status().isOk());
     }
 
+    private UUID guestExplorationAwaitingRegion(String token) {
+        var guestId = guestCredentialService.resolve(token).orElseThrow();
+        var created = explorationService.create(
+                ExplorationActor.guest(guestId.toString()),
+                new CreateExplorationCommand("조용한 한옥 여행을 하고 싶어요", "ko-KR", null));
+        var explorationId = created.explorationId();
+        guestCredentialService.linkExploration(guestId, explorationId);
+        explorationService.claimRun(explorationId, created.run().id(), "INTERPRETING");
+        explorationService.completeRun(explorationId, created.run().id(), ExplorationRunOutcome.CLARIFICATION_REQUIRED);
+        var finished = explorationStore.find(explorationId).orElseThrow();
+        var run = finished.latestRun();
+        var clarification = new ExplorationClarification(
+                "region", "REGION_MISSING", "region", null, "어느 지역을 둘러보고 싶으신가요?",
+                java.util.List.of(), true, false, 1, 3);
+        var seeded = new ExplorationRun(
+                run.id(), run.status(), run.engine(), run.stage(), run.outcome(), clarification,
+                run.createdAt(), run.startedAt(), run.deadlineAt(), run.degradedReason(),
+                run.retryAfterMs(), run.errorCode(), run.loopRound());
+        explorationStore.update(new ExplorationState(
+                finished.id(), finished.owner(), finished.stateVersion(), finished.regionCode(), seeded,
+                finished.updatedAt(), finished.board(), finished.pinnedRefs(), finished.excludedRefs()));
+        return explorationId;
+    }
+
     private UUID completedExplorationForGuest(String token) throws Exception {
-        // Preserve guest action/ownership contracts without allowing a guest to dispatch AI.
-        var createResponse = mockMvc.perform(post("/api/v1/explorations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(OBJECT_MAPPER.writeValueAsBytes(Map.of(
-                                "query", "조용한 한옥 여행", "locale", "ko-KR")))
-                        .cookie(guestCookie(token), CSRF_COOKIE)
-                        .header("X-CSRF-TOKEN", "csrf-token")
-                        .header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isAccepted())
-                .andReturn().getResponse().getContentAsString();
-        var explorationId = UUID.fromString(OBJECT_MAPPER.readTree(createResponse).path("explorationId").asText());
+        // 게스트는 AI run을 만들 수 없으므로 지역 되묻기 상태의 탐색을 도메인으로 준비하고, 회원이 이어서 턴을 보낸다.
+        var explorationId = guestExplorationAwaitingRegion(token);
         guestGrantService.claim(new GuestGrantClaimCommand(otherMemberId, explorationId, token));
         var turnResponse = mockMvc.perform(post("/api/v1/explorations/{id}/turns", explorationId)
                         .contentType(MediaType.APPLICATION_JSON)

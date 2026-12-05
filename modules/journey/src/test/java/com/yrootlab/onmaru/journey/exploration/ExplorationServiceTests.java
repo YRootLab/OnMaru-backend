@@ -28,25 +28,16 @@ class ExplorationServiceTests {
     }
 
     @Test
-    void missingRegionCompletesWithClarificationWithoutDispatchingAi() {
+    void missingRegionDelegatesToAiRunInsteadOfSpringClarification() {
+        // 지역 이해는 AI 엔진이 담당한다(#940). Spring은 지역이 없어도 자체 clarification을 만들지 않는다.
         var result = service.create(
                 ExplorationActor.guest("guest-a"),
                 new CreateExplorationCommand("조용한 한옥 여행을 하고 싶어요", "ko-KR", null));
 
-        assertThat(result.run().status()).isEqualTo(ExplorationRunStatus.COMPLETED);
-        assertThat(result.run().outcome()).isEqualTo(ExplorationRunOutcome.CLARIFICATION_REQUIRED);
-        assertThat(result.run().clarification()).isEqualTo(new ExplorationClarification(
-                "region",
-                "REGION_MISSING",
-                "region",
-                null,
-                "어느 지역을 둘러보고 싶으신가요?",
-                java.util.List.of(),
-                true,
-                false,
-                1,
-                3));
-        assertThat(dispatcher.dispatchCount).isZero();
+        assertThat(result.run().status()).isEqualTo(ExplorationRunStatus.QUEUED);
+        assertThat(result.run().outcome()).isNull();
+        assertThat(result.run().clarification()).isNull();
+        assertThat(dispatcher.dispatchCount).isEqualTo(1);
         assertThat(store.explorationCount()).isEqualTo(1);
         assertThat(store.turnCount(result.explorationId())).isEqualTo(1);
     }
@@ -97,9 +88,10 @@ class ExplorationServiceTests {
     @Test
     void turnPersistsInputAndDuplicateClientTurnReturnsOriginalRun() {
         var owner = ExplorationActor.guest("guest-owner");
-        var created = service.create(owner, new CreateExplorationCommand("첫 한옥 질문", "ko-KR", null));
+        var created = service.create(owner, new CreateExplorationCommand("첫 한옥 질문", "ko-KR", "kr-45-jeonju"));
+        var ready = completeInitialRun(owner, created);
         var clientTurnId = UUID.randomUUID();
-        var command = new CreateExplorationTurnCommand(clientTurnId, 0, "전주로 갈게요", "kr-45-jeonju", "region");
+        var command = new CreateExplorationTurnCommand(clientTurnId, ready.stateVersion(), "전주로 갈게요", "kr-45-jeonju", null);
 
         var first = service.createTurn(owner, created.explorationId(), command);
         var replay = service.createTurn(owner, created.explorationId(), command);
@@ -108,19 +100,20 @@ class ExplorationServiceTests {
         assertThat(replay.run().id()).isEqualTo(first.run().id());
         assertThat(store.turnCount(created.explorationId())).isEqualTo(2);
         assertThat(store.storedQuery(created.explorationId(), clientTurnId)).contains("전주로 갈게요");
-        assertThat(dispatcher.dispatchCount).isEqualTo(1);
+        assertThat(dispatcher.dispatchCount).isEqualTo(2);
     }
 
     @Test
     void duplicateClientTurnWithDifferentClarificationIdConflicts() {
         var owner = ExplorationActor.guest("guest-owner");
-        var created = service.create(owner, new CreateExplorationCommand("첫 한옥 질문", "ko-KR", null));
+        var created = service.create(owner, new CreateExplorationCommand("첫 한옥 질문", "ko-KR", "kr-45-jeonju"));
+        var ready = completeInitialRun(owner, created);
         var clientTurnId = UUID.randomUUID();
         service.createTurn(owner, created.explorationId(),
-                new CreateExplorationTurnCommand(clientTurnId, 0, "전주로 갈게요", "kr-45-jeonju", "region"));
+                new CreateExplorationTurnCommand(clientTurnId, ready.stateVersion(), "전주로 갈게요", "kr-45-jeonju", null));
 
         assertThatThrownBy(() -> service.createTurn(owner, created.explorationId(),
-                new CreateExplorationTurnCommand(clientTurnId, 0, "전주로 갈게요", "kr-45-jeonju", "stale-region")))
+                new CreateExplorationTurnCommand(clientTurnId, ready.stateVersion(), "전주로 갈게요", "stale-region", null)))
                 .isInstanceOf(ExplorationTurnConflictException.class);
     }
 
@@ -191,17 +184,19 @@ class ExplorationServiceTests {
     @Test
     void invalidTurnDoesNotPersistRawInput() {
         var owner = ExplorationActor.guest("guest-owner");
-        var created = service.create(owner, new CreateExplorationCommand("첫 한옥 질문", "ko-KR", null));
+        var created = service.create(owner, new CreateExplorationCommand("첫 한옥 질문", "ko-KR", "kr-45-jeonju"));
+        var ready = completeInitialRun(owner, created);
+        int dispatchesBefore = dispatcher.dispatchCount;
 
         assertThatThrownBy(() -> service.createTurn(
                 owner,
                 created.explorationId(),
-                new CreateExplorationTurnCommand(UUID.randomUUID(), 0, " ", "kr-45-jeonju", "region")))
+                new CreateExplorationTurnCommand(UUID.randomUUID(), ready.stateVersion(), " ", "kr-45-jeonju", null)))
                 .isInstanceOf(ExplorationInputInvalidException.class)
                 .hasMessageContaining("query");
 
         assertThat(store.turnCount(created.explorationId())).isEqualTo(1);
-        assertThat(dispatcher.dispatchCount).isZero();
+        assertThat(dispatcher.dispatchCount).isEqualTo(dispatchesBefore);
     }
 
     @Test
@@ -249,22 +244,36 @@ class ExplorationServiceTests {
         assertThat(created.run().status()).isEqualTo(ExplorationRunStatus.QUEUED);
         assertThat(dispatcher.dispatchCount).isEqualTo(1);
 
-        var clarificationCreated = dynamicService.create(
+        // 지역이 없으면 Spring은 clarification을 만들지 않고 AI run으로 위임한다(#940).
+        var delegated = dynamicService.create(
                 owner,
                 new CreateExplorationCommand("조용한 고택 둘러보고 싶어요", "ko-KR", null));
-        assertThat(clarificationCreated.run().outcome()).isEqualTo(ExplorationRunOutcome.CLARIFICATION_REQUIRED);
+        assertThat(delegated.run().status()).isEqualTo(ExplorationRunStatus.QUEUED);
+        assertThat(delegated.run().outcome()).isNull();
+        assertThat(dispatcher.dispatchCount).isEqualTo(2);
+
+        // AI가 지역을 되묻고 run을 끝낸 상태에서 사용자가 지역을 골라 턴을 보낸다.
+        dynamicService.claimRun(delegated.explorationId(), delegated.run().id(), "INTERPRETING");
+        dynamicService.completeRun(delegated.explorationId(), delegated.run().id(), ExplorationRunOutcome.CLARIFICATION_REQUIRED);
+        int version = dynamicService.get(owner, delegated.explorationId()).stateVersion();
 
         var turnCmd = new CreateExplorationTurnCommand(
                 UUID.randomUUID(),
-                0,
+                version,
                 "제주도로 갈게요",
                 null,
-                "region");
-        assertThat(dynamicService.willCreateTurnAiRun(owner, clarificationCreated.explorationId(), turnCmd)).isTrue();
-        var turnSnapshot = dynamicService.createTurn(owner, clarificationCreated.explorationId(), turnCmd);
+                null);
+        assertThat(dynamicService.willCreateTurnAiRun(owner, delegated.explorationId(), turnCmd)).isTrue();
+        var turnSnapshot = dynamicService.createTurn(owner, delegated.explorationId(), turnCmd);
         assertThat(turnSnapshot.regionCode()).isEqualTo("kr-datalab-50");
         assertThat(turnSnapshot.run().status()).isEqualTo(ExplorationRunStatus.QUEUED);
-        assertThat(dispatcher.dispatchCount).isEqualTo(2);
+        assertThat(dispatcher.dispatchCount).isEqualTo(3);
+    }
+
+    private ExplorationSnapshot completeInitialRun(ExplorationActor owner, ExplorationSnapshot created) {
+        service.claimRun(created.explorationId(), created.run().id(), "INTERPRETING");
+        service.completeRun(created.explorationId(), created.run().id(), ExplorationRunOutcome.INITIAL_BOARD);
+        return service.get(owner, created.explorationId());
     }
 
     private static final class RecordingRunDispatcher implements ExplorationRunDispatcher {

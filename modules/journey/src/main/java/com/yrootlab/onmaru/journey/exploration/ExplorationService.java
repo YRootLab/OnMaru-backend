@@ -116,11 +116,7 @@ public final class ExplorationService {
         validateActor(actor);
         var query = intakePolicy.validateCreate(validateQuery(command == null ? null : command.query()));
         validateLocale(command.locale());
-        var regionCode = normalizeRegion(command.regionCode());
-        if (regionCode == null) {
-            regionCode = intakePolicy.detectRegion(query);
-        }
-        return regionCode != null;
+        return true;
     }
 
     public ExplorationSnapshot get(ExplorationActor actor, UUID explorationId) {
@@ -384,19 +380,8 @@ public final class ExplorationService {
     }
 
     private ExplorationRun newRun(String regionCode, java.time.Instant now, UUID runId) {
-        if (regionCode == null) {
-            return new ExplorationRun(
-                    runId,
-                    ExplorationRunStatus.COMPLETED,
-                    "BASELINE",
-                    ExplorationRunOutcome.CLARIFICATION_REQUIRED,
-                    new ExplorationClarification(
-                            "region", "REGION_MISSING", "region", null,
-                            "어느 지역을 둘러보고 싶으신가요?", java.util.List.of(), true, false, 1, 3),
-                    now,
-                    now,
-                    now.plus(RUN_BUDGET));
-        }
+        // Region understanding belongs to the AI engine (LLM query understanding). Spring no longer
+        // short-circuits a missing region into its own clarification; the AI decides or asks.
         return new ExplorationRun(
                 runId,
                 ExplorationRunStatus.QUEUED,

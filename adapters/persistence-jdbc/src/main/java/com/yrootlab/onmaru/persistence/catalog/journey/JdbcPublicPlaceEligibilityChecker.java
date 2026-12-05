@@ -77,10 +77,12 @@ public final class JdbcPublicPlaceEligibilityChecker implements PublicPlaceEligi
                         if (allowedPlaceIds != null && !allowedPlaceIds.contains(placeId)) {
                             continue;
                         }
-                        if (allowedRegions != null && (regionCode == null || !allowedRegions.contains(regionCode))) {
+                        // The published catalog does not populate region for most places. A missing region cannot
+                        // be verified here, so it is not a rejection reason (the AI corpus already applied it).
+                        if (allowedRegions != null && regionCode != null && !regionAllowed(allowedRegions, regionCode)) {
                             continue;
                         }
-                        if (allowedCategories != null && (categoryCode == null || !allowedCategories.contains(categoryCode))) {
+                        if (allowedCategories != null && (categoryCode == null || !categoryAllowed(allowedCategories, categoryCode))) {
                             continue;
                         }
                         eligible.add(placeId);
@@ -93,5 +95,30 @@ public final class JdbcPublicPlaceEligibilityChecker implements PublicPlaceEligi
         } catch (SQLException exception) {
             throw new IllegalStateException("failed to verify public place eligibility", exception);
         }
+    }
+
+    /** HANOK requests are expanded by the AI retrieval to the whole hanok family. */
+    private static final Set<String> HANOK_FAMILY = Set.of("HANOK", "HANOK_CAFE", "HANOK_STAY", "HANOK_EXPERIENCE");
+
+    static boolean regionAllowed(Set<String> allowed, String regionCode) {
+        String code = regionCode.trim().toLowerCase(java.util.Locale.ROOT);
+        for (String value : allowed) {
+            String want = value.trim().toLowerCase(java.util.Locale.ROOT);
+            if (code.equals(want) || code.startsWith(want + "-") || want.startsWith(code + "-")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean categoryAllowed(Set<String> allowed, String categoryCode) {
+        String code = categoryCode.trim().toUpperCase(java.util.Locale.ROOT);
+        for (String value : allowed) {
+            String want = value.trim().toUpperCase(java.util.Locale.ROOT);
+            if (code.equals(want) || ("HANOK".equals(want) && HANOK_FAMILY.contains(code))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -15,8 +15,13 @@ import com.yrootlab.onmaru.identity.guest.GuestGrantClaimCommand;
 import com.yrootlab.onmaru.identity.guest.GuestGrantService;
 import com.yrootlab.onmaru.journey.cancellation.CancelJourneyRunCommand;
 import com.yrootlab.onmaru.journey.cancellation.JourneyRunCancellationService;
+import com.yrootlab.onmaru.journey.exploration.ExplorationActor;
+import com.yrootlab.onmaru.journey.exploration.CreateExplorationCommand;
+import com.yrootlab.onmaru.journey.exploration.ExplorationClarification;
+import com.yrootlab.onmaru.journey.exploration.ExplorationRun;
 import com.yrootlab.onmaru.journey.exploration.ExplorationRunOutcome;
 import com.yrootlab.onmaru.journey.exploration.ExplorationService;
+import com.yrootlab.onmaru.journey.exploration.ExplorationState;
 import com.yrootlab.onmaru.journey.exploration.InMemoryExplorationRunDispatcher;
 import com.yrootlab.onmaru.journey.exploration.InMemoryExplorationStore;
 import com.yrootlab.onmaru.journey.run.AdvanceRunStageCommand;
@@ -134,6 +139,8 @@ class ExplorationWebBoundaryTests {
 
     private final TokenHasher hasher = new TokenHasher("fake-oauth-client-secret-current");
     private UUID memberId;
+    private UUID ownerMemberId;
+    private UUID otherMemberId;
     private String memberToken;
     private String ownerToken;
     private String otherToken;
@@ -148,6 +155,7 @@ class ExplorationWebBoundaryTests {
         durableRunStore.clear();
         clock.set(Instant.parse("2026-10-02T00:00:00Z"));
         testQuota.setExemptMemberIds(java.util.Set.of());
+        testQuota.setLimit(10);
         memberToken = UUID.randomUUID().toString();
         memberId = registerMemberSession(memberToken);
         placeDetailStore.clear();
@@ -155,13 +163,14 @@ class ExplorationWebBoundaryTests {
         testExplorationContextReader.clear();
         seedPublicJeonjuPlace();
         ownerToken = UUID.randomUUID().toString();
-        registerMemberSession(ownerToken);
+        ownerMemberId = registerMemberSession(ownerToken);
         otherToken = UUID.randomUUID().toString();
-        registerMemberSession(otherToken);
+        otherMemberId = registerMemberSession(otherToken);
     }
 
     @Test
     void testPeriodStartSwitchesFromDailyBudgetToExactAnchoredTwoRunBudget() throws Exception {
+        testQuota.setLimit(2);
         clock.set(Instant.parse("2026-09-30T14:59:59Z"));
         for (int count = 0; count < 5; count++) {
             var accepted = objectMapper.readTree(createMemberExploration(memberToken, "kr-45-jeonju"));
@@ -214,28 +223,26 @@ class ExplorationWebBoundaryTests {
     }
 
     @Test
-    void guestClarificationAnswerRejectsBeforeAiDispatch() throws Exception {
+    void guestRegionlessExplorationRequiresLoginBeforeAiDispatch() throws Exception {
+        // 게스트는 AI를 쓸 수 없다. 지역 없는 요청은 AI run으로 위임되므로 생성 전에 로그인 필요로 거부된다.
         var token = guestCredentialService.issue().rawToken();
-        var response = mockMvc.perform(post("/api/v1/explorations")
+        mockMvc.perform(post("/api/v1/explorations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"한옥 여행\",\"locale\":\"ko-KR\"}")
+                        .content(objectMapper.writeValueAsBytes(Map.of(
+                                "query", "조용한 한옥 여행을 하고 싶어요", "locale", "ko-KR")))
                         .cookie(guestCookie(token), CSRF_COOKIE)
-                        .header("X-CSRF-TOKEN", "csrf-token").header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsByteArray();
-        var id = objectMapper.readTree(response).path("explorationId").asText();
-        mockMvc.perform(post("/api/v1/explorations/{id}/turns", id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsBytes(Map.of("clientTurnId", UUID.randomUUID(), "baseVersion", 0,
-                                "query", "전주로 갈게요", "clarificationAnswer", Map.of("clarificationId", "region", "text", "전주"))))
-                        .cookie(guestCookie(token), CSRF_COOKIE)
-                        .header("X-CSRF-TOKEN", "csrf-token").header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
-        assertThat(explorationStore.turnCount(UUID.fromString(id))).isEqualTo(1);
+                        .header("X-CSRF-TOKEN", "csrf-token")
+                        .header("Idempotency-Key", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+
+        assertThat(explorationStore.explorationCount()).isZero();
         assertThat(runDispatcher.dispatchCount()).isZero();
     }
 
     @Test
     void memberQuotaDoesNotResetAtNextKstMidnightAndIdempotentRetryDoesNotConsume() throws Exception {
+        testQuota.setLimit(2);
         clock.set(Instant.parse("2026-10-01T14:59:59Z"));
         var body = objectMapper.writeValueAsBytes(Map.of("query", "전주 한옥 여행", "locale", "ko-KR", "regionCode", "kr-45-jeonju"));
         var key = UUID.randomUUID();
@@ -277,36 +284,6 @@ class ExplorationWebBoundaryTests {
         assertThat(runDispatcher.dispatchCount()).isEqualTo(6);
     }
 
-    @Test
-    void guestMissingRegionReturnsTerminalClarificationWithoutAiDispatch() throws Exception {
-        var guestToken = guestCredentialService.issue().rawToken();
-        var response = mockMvc.perform(post("/api/v1/explorations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsBytes(Map.of(
-                                "query", "조용한 한옥 여행을 하고 싶어요",
-                                "locale", "ko-KR")))
-                        .cookie(guestCookie(guestToken), CSRF_COOKIE)
-                        .header("X-CSRF-TOKEN", "csrf-token")
-                        .header("Idempotency-Key", UUID.randomUUID()))
-                .andExpect(status().isAccepted())
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(jsonPath("$.schemaVersion").value("1.3"))
-                .andExpect(jsonPath("$.explorationId", not(emptyOrNullString())))
-                .andExpect(jsonPath("$.runId", not(emptyOrNullString())))
-                .andExpect(jsonPath("$.snapshotUrl", not(emptyOrNullString())))
-                .andReturn().getResponse().getContentAsByteArray();
-
-        var explorationId = objectMapper.readTree(response).path("explorationId").asText();
-        mockMvc.perform(get("/api/v1/explorations/{id}", explorationId).cookie(guestCookie(guestToken)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.latestRun.status").value("COMPLETED"))
-                .andExpect(jsonPath("$.latestRun.outcome").value("CLARIFICATION_REQUIRED"))
-                .andExpect(jsonPath("$.latestRun.clarification.id").value("region"))
-                .andExpect(jsonPath("$.latestRun.clarification.reason").value("REGION_MISSING"));
-
-        assertThat(runDispatcher.dispatchCount()).isZero();
-        assertThat(explorationStore.explorationCount()).isEqualTo(1);
-    }
 
     @Test
     void journeyCuratorAliasUsesTheExplorationCreationContract() throws Exception {
@@ -377,6 +354,7 @@ class ExplorationWebBoundaryTests {
 
     @Test
     void memberTestQuotaRejectsThirdRunWithoutDispatching() throws Exception {
+        testQuota.setLimit(2);
         var first = objectMapper.readTree(createMemberExploration(memberToken, "kr-45-jeonju"));
         completeChargedRun(first.path("explorationId").asText(), first.path("runId").asText());
         var second = objectMapper.readTree(createMemberExploration(memberToken, "kr-11-seoul"));
@@ -409,6 +387,7 @@ class ExplorationWebBoundaryTests {
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/explorations", "/api/journey-curator/explore"})
     void memberActiveQuotaReturnsFrontendAliasesOnBothCreationRoutes(String path) throws Exception {
+        testQuota.setLimit(2);
         var memberId = identityStore.createMember(clock.instant());
         identityStore.saveSession(new SessionRecord(
                 hasher.hash("limited-member-session"), memberId, clock.instant(), clock.instant(),
@@ -439,19 +418,18 @@ class ExplorationWebBoundaryTests {
     }
 
     @Test
-    void clarificationTurnQuotaReturnsSameFrontendAliasesWithoutDispatching() throws Exception {
+    void regionlessCreateQuotaReturnsFrontendAliasesWithoutDispatching() throws Exception {
+        testQuota.setLimit(2);
         var first = objectMapper.readTree(createMemberExploration(memberToken, "kr-45-jeonju"));
         completeChargedRun(first.path("explorationId").asText(), first.path("runId").asText());
         var second = objectMapper.readTree(createMemberExploration(memberToken, "kr-11-seoul"));
         completeChargedRun(second.path("explorationId").asText(), second.path("runId").asText());
-        var pending = objectMapper.readTree(createMemberExploration(memberToken, null));
 
-        mockMvc.perform(post("/api/v1/explorations/{id}/turns", pending.path("explorationId").asText())
+        // 지역이 없으면 AI run이 필요하므로 쿼터 소진 후에는 생성 자체가 429로 거부된다.
+        mockMvc.perform(post("/api/v1/explorations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(Map.of(
-                                "clientTurnId", UUID.randomUUID(), "baseVersion", 0,
-                                "query", "전주로 갈게요", "clarificationAnswer", Map.of(
-                                        "clarificationId", "region", "text", "전주"))))
+                                "query", "조용한 한옥 여행을 하고 싶어요", "locale", "ko-KR")))
                         .cookie(memberCookie(memberToken), CSRF_COOKIE)
                         .header("X-CSRF-TOKEN", "csrf-token")
                         .header("Idempotency-Key", UUID.randomUUID()))
@@ -745,7 +723,7 @@ class ExplorationWebBoundaryTests {
         assertThat(explorationStore.turnCount(UUID.fromString(explorationId))).isEqualTo(2);
         assertThat(explorationStore.storedQuery(UUID.fromString(explorationId), clientTurnId))
                 .contains("전주로 갈게요");
-        assertThat(runDispatcher.dispatchCount()).isEqualTo(1);
+        assertThat(runDispatcher.dispatchCount()).isEqualTo(2);
     }
 
     @Test
@@ -776,6 +754,7 @@ class ExplorationWebBoundaryTests {
     @Test
     void unknownClarificationIdIsRejectedAsVersionConflict() throws Exception {
         var created = createMemberExploration(ownerToken, null);
+        int dispatchesBefore = runDispatcher.dispatchCount();
         var explorationId = objectMapper.readTree(created).path("explorationId").asText();
 
         mockMvc.perform(post("/api/v1/explorations/{id}/turns", explorationId)
@@ -794,7 +773,7 @@ class ExplorationWebBoundaryTests {
                 .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
 
         assertThat(explorationStore.turnCount(UUID.fromString(explorationId))).isEqualTo(1);
-        assertThat(runDispatcher.dispatchCount()).isZero();
+        assertThat(runDispatcher.dispatchCount()).isEqualTo(dispatchesBefore);
     }
 
     @Test
@@ -880,6 +859,7 @@ class ExplorationWebBoundaryTests {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
         var created = createMemberExploration(ownerToken, null);
+        int dispatchesBefore = runDispatcher.dispatchCount();
         var explorationId = objectMapper.readTree(created).path("explorationId").asText();
         var turn = new java.util.LinkedHashMap<String, Object>();
         turn.put("clientTurnId", UUID.randomUUID());
@@ -911,7 +891,7 @@ class ExplorationWebBoundaryTests {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
         assertThat(explorationStore.turnCount(UUID.fromString(explorationId))).isEqualTo(1);
-        assertThat(runDispatcher.dispatchCount()).isZero();
+        assertThat(runDispatcher.dispatchCount()).isEqualTo(dispatchesBefore);
     }
 
     @Test
@@ -962,7 +942,7 @@ class ExplorationWebBoundaryTests {
         assertThat(objectMapper.readTree(replay).path("runId").asText())
                 .isEqualTo(objectMapper.readTree(first).path("runId").asText());
         assertThat(explorationStore.turnCount(UUID.fromString(explorationId))).isEqualTo(2);
-        assertThat(runDispatcher.dispatchCount()).isEqualTo(1);
+        assertThat(runDispatcher.dispatchCount()).isEqualTo(2);
 
         mockMvc.perform(post("/api/v1/explorations/{id}/turns", explorationId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1002,6 +982,7 @@ class ExplorationWebBoundaryTests {
     @Test
     void rejectedTurnDoesNotPersistRawTurnOrDispatchRun() throws Exception {
         var created = createMemberExploration(ownerToken, null);
+        int dispatchesBefore = runDispatcher.dispatchCount();
         var explorationId = UUID.fromString(objectMapper.readTree(created).path("explorationId").asText());
         var beforeTurns = explorationStore.turnCount(explorationId);
 
@@ -1019,7 +1000,7 @@ class ExplorationWebBoundaryTests {
                 .andExpect(jsonPath("$.details.field").value("query"));
 
         assertThat(explorationStore.turnCount(explorationId)).isEqualTo(beforeTurns);
-        assertThat(runDispatcher.dispatchCount()).isZero();
+        assertThat(runDispatcher.dispatchCount()).isEqualTo(dispatchesBefore);
     }
 
     @Test
@@ -1212,12 +1193,22 @@ class ExplorationWebBoundaryTests {
     }
 
     private byte[] createMemberExploration(String memberToken, String regionCode) throws Exception {
+        if (regionCode == null) {
+            // 지역 없는 생성은 AI run으로 위임된다(#940). 이 헬퍼를 쓰는 테스트는 지역 되묻기가 끝난
+            // 상태(CLARIFICATION_REQUIRED, id=region)를 기대하므로, 같은 상태를 도메인으로 준비한다.
+            // 분당 AI 어드미션 윈도우를 HTTP 생성이 소비하지 않도록 이 경로는 도메인 직접 호출을 쓴다.
+            var created = explorationService.create(
+                    ExplorationActor.member(memberIdFor(memberToken)),
+                    new CreateExplorationCommand("한옥 여행을 하고 싶어요", "ko-KR", null));
+            settleAsRegionClarification(created.explorationId());
+            return objectMapper.writeValueAsBytes(Map.of(
+                    "explorationId", created.explorationId().toString(),
+                    "runId", created.run().id().toString()));
+        }
         var body = new java.util.LinkedHashMap<String, Object>();
         body.put("query", "한옥 여행을 하고 싶어요");
         body.put("locale", "ko-KR");
-        if (regionCode != null) {
-            body.put("regionCode", regionCode);
-        }
+        body.put("regionCode", regionCode);
         return mockMvc.perform(post("/api/v1/explorations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(body))
@@ -1226,6 +1217,31 @@ class ExplorationWebBoundaryTests {
                         .header("Idempotency-Key", UUID.randomUUID()))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsByteArray();
+    }
+
+    private UUID memberIdFor(String token) {
+        if (token.equals(ownerToken)) return ownerMemberId;
+        if (token.equals(otherToken)) return otherMemberId;
+        return memberId;
+    }
+
+    private void settleAsRegionClarification(UUID explorationId) {
+        var state = explorationStore.find(explorationId).orElseThrow();
+        var runId = state.latestRun().id();
+        explorationService.claimRun(explorationId, runId, "INTERPRETING");
+        explorationService.completeRun(explorationId, runId, ExplorationRunOutcome.CLARIFICATION_REQUIRED);
+        var finished = explorationStore.find(explorationId).orElseThrow();
+        var run = finished.latestRun();
+        var clarification = new ExplorationClarification(
+                "region", "REGION_MISSING", "region", null, "어느 지역을 둘러보고 싶으신가요?",
+                java.util.List.of(), true, false, 1, 3);
+        var seeded = new ExplorationRun(
+                run.id(), run.status(), run.engine(), run.stage(), run.outcome(), clarification,
+                run.createdAt(), run.startedAt(), run.deadlineAt(), run.degradedReason(),
+                run.retryAfterMs(), run.errorCode(), run.loopRound());
+        explorationStore.update(new ExplorationState(
+                finished.id(), finished.owner(), finished.stateVersion(), finished.regionCode(), seeded,
+                finished.updatedAt(), finished.board(), finished.pinnedRefs(), finished.excludedRefs()));
     }
 
     private byte[] createTurnWithKey(String explorationId, byte[] body, UUID key) throws Exception {

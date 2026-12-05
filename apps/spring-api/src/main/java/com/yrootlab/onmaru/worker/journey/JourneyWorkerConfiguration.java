@@ -125,8 +125,8 @@ class JourneyWorkerConfiguration {
 
     @Bean
     @ConditionalOnBean(MonthlyCreditLedger.class)
-    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger) {
-        return new JdbcCreditSettlementPort(ledger);
+    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger, ObjectProvider<DataSource> dataSource) {
+        return new JdbcCreditSettlementPort(ledger, dataSource.getIfAvailable());
     }
 
     @Bean
@@ -277,7 +277,8 @@ class JourneyWorkerConfiguration {
             JourneyResultStore resultStore,
             JourneyWorkerTelemetry telemetry,
             ObjectProvider<JourneyRunEventSink> eventSinkProvider,
-            Clock clock) {
+            Clock clock,
+            ObjectProvider<CreditSettlementPort> creditSettlementProvider) {
         return new JourneyWorkerService(
                 runStore,
                 candidateProvider,
@@ -286,7 +287,8 @@ class JourneyWorkerConfiguration {
                 resultStore,
                 telemetry,
                 eventSinkProvider.getIfAvailable(JourneyRunEventSink::noop),
-                clock);
+                clock,
+                creditSettlementProvider.getIfAvailable(() -> CreditSettlementPort.NOOP));
     }
 
     @Bean
