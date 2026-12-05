@@ -61,7 +61,7 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
             var info = reference == null || reference.contentTypeId() == null
                     ? null : fetch("detailInfo2", uris.detailInfo(contentId, reference.contentTypeId()));
             String description = text(common, "overview", base.description());
-            String image = text(common, "firstimage", null);
+            String image = firstNonBlank(text(common, "firstimage", null), text(common, "firstimage2", null));
             var images = image == null ? base.images() : List.of(new ImageProjection(image, base.name()));
             var highlights = new ArrayList<>(base.highlights());
             for (String field : List.of("usetime", "restdate", "parking", "expguide", "reservation")) {
@@ -87,6 +87,10 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
         if (placeId == null || !placeId.startsWith("p-tourapi-")) return null;
         String contentId = placeId.substring("p-tourapi-".length());
         return contentId.matches("\\d+") ? contentId : null;
+    }
+
+    private String firstNonBlank(String first, String second) {
+        return first != null && !first.isBlank() ? first : second;
     }
     private String text(TourApiParseResult result, String field, String fallback) {
         if (result == null || result.page() == null || result.page().items().isEmpty()) return fallback;
