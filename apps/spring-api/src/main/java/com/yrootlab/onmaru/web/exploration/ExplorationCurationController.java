@@ -78,7 +78,7 @@ class ExplorationCurationController {
     @Operation(summary = "여정 결과 큐레이션 서술 조회",
             description = "최신 run의 추천 장소에 대해 순위별 취향·분위기·이런 분께·하이라이트와 도입/비교 서술, 블로그 후기를 반환합니다. 추천 장소 자체는 바꾸지 않습니다.")
     @GetMapping("/api/v1/explorations/{explorationId}/runs/{runId}/curation")
-    ResponseEntity<JsonNode> curation(
+    ResponseEntity<Map<String, Object>> curation(
             @PathVariable UUID explorationId,
             @PathVariable UUID runId,
             @RequestParam(name = "query", required = false) String query,
@@ -91,7 +91,10 @@ class ExplorationCurationController {
 
         JsonNode board = mapper.valueToTree(snapshotHydrator.hydrate(snapshot).board());
         ArrayNode places = placesFrom(board);
-        if (places.isEmpty()) return ok(empty());
+        if (places.isEmpty()) {
+            log.info("journey curation skipped: no board places run={}", runId);
+            return ok(empty());
+        }
 
         ObjectNode body = mapper.createObjectNode();
         body.put("runId", runId.toString());
@@ -108,7 +111,10 @@ class ExplorationCurationController {
                     .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(body)));
             headers.headers(InternalAiOperationHeadersFactory.Operation.PLAN, context, revision).forEach(builder::header);
             HttpResponse<byte[]> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() != 200 || response.body().length > 262_144) return ok(empty());
+            if (response.statusCode() != 200 || response.body().length > 262_144) {
+                log.warn("journey curation AI status={} run={}", response.statusCode(), runId);
+                return ok(empty());
+            }
             JsonNode result = mapper.readTree(response.body());
             if (result.path("generated").asBoolean(false)) {
                 if (cache.size() >= CACHE_LIMIT) cache.clear();
@@ -168,7 +174,9 @@ class ExplorationCurationController {
         return value.length() <= max ? value : value.substring(0, max);
     }
 
-    private static ResponseEntity<JsonNode> ok(JsonNode body) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
+    @SuppressWarnings("unchecked")
+    private ResponseEntity<Map<String, Object>> ok(JsonNode body) {
+        // Return plain collections: the web layer's JSON converter does not serialize Jackson 2 tree nodes.
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(mapper.convertValue(body, Map.class));
     }
 }
