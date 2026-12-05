@@ -1068,14 +1068,32 @@ public final class JdbcExplorationStore implements ExplorationStore {
 
     private static final int TITLE_MAX_CODE_POINTS = 24;
 
-    /** Conversation title from the user's own question; legacy generic titles are replaced on read. */
+    private static final java.util.regex.Pattern REQUEST_TAIL = java.util.regex.Pattern.compile(
+            "\\s*(?:좀\\s*)?(?:추천|소개|알려|찾아|골라|보여|짜|만들어|정리|안내)\\s*(?:해|하여|해서)?\\s*"
+                    + "(?:줘|줘요|주세요|줄래|줄래요|줄\\s*수\\s*있어|줄\\s*수\\s*있나요|주실래요|줄\\s*수\\s*있을까)?"
+                    + "\\s*(?:요)?[\\s?!.~]*$");
+    private static final java.util.regex.Pattern QUESTION_TAIL = java.util.regex.Pattern.compile(
+            "\\s*(?:어디\\s*(?:야|예요|에요|가\\s*좋아|가\\s*있어)|있을까(?:요)?|있어|있나요|어때(?:요)?|뭐가\\s*좋아|가고\\s*싶어)[\\s?!.~]*$");
+
+    /**
+     * Conversation title from the user's own question, phrased as a topic rather than a request:
+     * "분위기 좋은 한옥 마을 서울쪽 추천해줘" becomes "분위기 좋은 한옥 마을 서울쪽". Applied on read, so
+     * existing conversations are renamed too. Legacy generic titles fall back to the query.
+     */
     static String displayTitle(String stored, String queryPreview) {
         boolean generic = stored == null || stored.isBlank() || "여정 탐색".equals(stored)
                 || stored.matches("(?i)kr-[0-9a-z-]+ 여행");
-        if (!generic) return stored;
-        if (queryPreview == null || queryPreview.isBlank()) return "여정 탐색";
-        String text = queryPreview.strip().replaceAll("\\s+", " ");
+        String source = generic ? queryPreview : stored;
+        if (source == null || source.isBlank()) return "여정 탐색";
+        String text = naturalTitle(source.strip().replaceAll("\\s+", " "));
         if (text.codePointCount(0, text.length()) <= TITLE_MAX_CODE_POINTS) return text;
         return text.substring(0, text.offsetByCodePoints(0, TITLE_MAX_CODE_POINTS)).strip() + "…";
+    }
+
+    static String naturalTitle(String text) {
+        String trimmed = REQUEST_TAIL.matcher(text).replaceFirst("");
+        trimmed = QUESTION_TAIL.matcher(trimmed).replaceFirst("");
+        trimmed = trimmed.replaceAll("[\\s?!.~]+$", "").replaceAll("(?<=[가-힣]{2})(?:을|를|으로|은|는)$", "").strip();
+        return trimmed.codePointCount(0, trimmed.length()) >= 2 ? trimmed : text;
     }
 }
