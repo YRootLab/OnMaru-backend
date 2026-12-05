@@ -95,14 +95,14 @@ final class ExplorationSnapshotHydrator {
         var firstPlace = places.getFirst();
         var primaryRegionCode = snapshot.regionCode() != null && !snapshot.regionCode().isBlank()
                 ? snapshot.regionCode()
-                : firstPlace.region().regionCode();
+                : regionKey(firstPlace);
         var primaryRegionRef = regionRef(primaryRegionCode);
         var title = places.size() == 1 && firstPlace.region().name().startsWith("전북")
                 ? "전주 한옥 산책"
-                : firstPlace.region().name() + " 여행 코스";
+                : regionName(firstPlace) + " 여행 코스";
         var querySummary = persisted.summaryText() != null && !persisted.summaryText().isBlank()
                 ? persisted.summaryText()
-                : firstPlace.region().name() + "에서 추천 장소를 둘러보는 여정";
+                : regionName(firstPlace) + "에서 추천 장소를 둘러보는 여정";
 
         var candidates = new ArrayList<Object>();
         var resources = new ArrayList<Object>();
@@ -112,8 +112,8 @@ final class ExplorationSnapshotHydrator {
 
         for (CanonicalPlaceDetail place : places) {
             var placeRef = placeRef(place.placeId());
-            var regionCode = place.region().regionCode();
-            var regionName = place.region().name();
+            var regionCode = regionKey(place);
+            var regionName = regionName(place);
             var regionRef = regionRef(regionCode);
             var evidenceId = "evidence-catalog-current-" + place.placeId();
             var relationId = "relation-region-" + place.placeId();
@@ -186,7 +186,7 @@ final class ExplorationSnapshotHydrator {
                 "ref", placeRef(place.placeId()),
                 "title", place.name(),
                 "category", place.category(),
-                "regionRef", regionRef(place.region().regionCode()),
+                "regionRef", regionRef(regionKey(place)),
                 "summary", place.description(),
                 "address", place.address(),
                 "image", image,
@@ -232,7 +232,8 @@ final class ExplorationSnapshotHydrator {
     }
 
     private static Map<String, Object> regionRef(String regionCode) {
-        return Map.of("type", "REGION", "id", regionCode);
+        String safeCode = regionCode == null || regionCode.isBlank() ? "KR" : regionCode;
+        return Map.of("type", "REGION", "id", safeCode);
     }
 
     /**
@@ -271,19 +272,19 @@ final class ExplorationSnapshotHydrator {
         var regionCodes = new java.util.LinkedHashSet<String>();
         for (CanonicalPlaceDetail place : places) {
             resources.add(placeResource(place));
-            regionCodes.add(place.region().regionCode());
+            regionCodes.add(regionKey(place));
         }
         for (CanonicalPlaceDetail place : places) {
-            if (regionCodes.remove(place.region().regionCode())) {
+            if (regionCodes.remove(regionKey(place))) {
                 resources.add(orderedMap(
-                        "ref", regionRef(place.region().regionCode()),
-                        "title", place.region().name()));
+                        "ref", regionRef(regionKey(place)),
+                        "title", regionName(place)));
             }
         }
         return orderedMap(
                 "title", "추천 장소",
                 "querySummary", "",
-                "regionRef", regionRef(places.get(0).region().regionCode()),
+                "regionRef", regionRef(regionKey(places.get(0))),
                 "candidates", candidates,
                 "legs", List.of(),
                 "resources", resources,
@@ -305,5 +306,26 @@ final class ExplorationSnapshotHydrator {
         static HydratedSnapshot empty(ExplorationSnapshot snapshot) {
             return new HydratedSnapshot(null, List.of(), pendingExecution(snapshot));
         }
+    }
+
+    /** Catalog places often lack a region code; fall back to the address's province so refs stay distinct. */
+    private static String regionKey(CanonicalPlaceDetail place) {
+        var code = place.region() == null ? null : place.region().regionCode();
+        if (code != null && !code.isBlank()) return code;
+        var province = addressProvince(place.address());
+        return province == null ? "KR" : "addr-" + province;
+    }
+
+    private static String regionName(CanonicalPlaceDetail place) {
+        var code = place.region() == null ? null : place.region().regionCode();
+        if (code != null && !code.isBlank() && place.region().name() != null) return place.region().name();
+        var province = addressProvince(place.address());
+        return province == null ? "대한민국" : province;
+    }
+
+    private static String addressProvince(String address) {
+        if (address == null || address.isBlank()) return null;
+        var first = address.strip().split("\\s+")[0];
+        return first.isBlank() ? null : first;
     }
 }

@@ -35,7 +35,7 @@ public final class MapInfoViewportController {
     private final MapInfoRequestExecutor requestExecutor;
 
     public MapInfoViewportController(MapInfoViewportQueryService service) {
-        this(service, (MeterRegistry) null, new MapInfoRequestExecutor(Duration.ofSeconds(2)));
+        this(service, (MeterRegistry) null, new MapInfoRequestExecutor(Duration.ofSeconds(15)));
     }
 
     @Autowired

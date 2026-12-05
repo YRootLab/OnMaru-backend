@@ -2,7 +2,6 @@ package com.yrootlab.onmaru.integration.ai.plan;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.node.*;
 import com.yrootlab.onmaru.journey.worker.AiProposalException;
 import com.yrootlab.onmaru.journey.worker.WorkerDegradedReason;
@@ -105,10 +104,14 @@ public final class AiPlanWireCodec {
                 if (plan.contextTransition() == null) root.remove("contextTransition");
                 return mapper.writeValueAsBytes(root);
             }
-            var writer = value instanceof SafeQueryRequest
-                    ? mapper.copy().setSerializationInclusion(JsonInclude.Include.NON_NULL)
-                    : mapper;
-            return writer.writeValueAsBytes(value);
+            if (value instanceof SafeQueryRequest request) {
+                // AI W0 contract: filters.placeIds/categoryCodes are nullable but REQUIRED keys.
+                // Only the optional top-level conversationContext may be omitted.
+                ObjectNode root = mapper.valueToTree(request);
+                if (request.conversationContext() == null) root.remove("conversationContext");
+                return mapper.writeValueAsBytes(root);
+            }
+            return mapper.writeValueAsBytes(value);
         }
         catch (Exception e) { throw invalid(); }
     }

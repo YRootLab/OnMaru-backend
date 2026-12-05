@@ -47,7 +47,9 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
 
     private Optional<PlaceProjection> enrich(String placeId, Optional<PlaceProjection> found) {
         if (found.isEmpty()) return found;
-        if (storedHanokDetail.test(placeId)) return found;
+        // Hanok detail snapshot이 있어도 이미지가 비어 있을 수 있다. 이 경우에는
+        // TourAPI의 firstimage를 보충해야 여정 카드가 임시 이미지로 빠지지 않는다.
+        if (storedHanokDetail.test(placeId) && found.get().images() != null && !found.get().images().isEmpty()) return found;
         try {
             var reference = references.apply(placeId).orElse(null);
             if (reference == null || reference.contentTypeId() == null) return found;

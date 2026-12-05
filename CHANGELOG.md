@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Issue #886: 탐색 생성 요청의 Springdoc 스키마 이름 충돌을 수정하고, 실제 MVC OpenAPI와 Journey 정본의 요청·202 응답 핵심 필드를 비교하는 CI 가드를 추가했다. 배포 및 staging E2E 검증은 별도로 남아 있다.
+- Issue #886: Journey 정본과 런타임 Swagger를 동기화해 board/grounding, needState, credit projection, clarification loop 필드를 노출하고 JDBC 재조회에서 clarification 계약을 보존한다. FE 타입·UI는 #481/#482에서 병합됐다. 운영 반영 후 production OpenAPI 확인이 남아 있다.
 
 - Issue #893: ADMIN 전용 탐색 실패함·마스킹 후보 export·분자/분모와 미관측을 구분한 일일 관측 및 기본 비활성 로컬 알림 outbox를 추가했다.
 

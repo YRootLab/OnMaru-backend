@@ -68,13 +68,32 @@ class TourApiFallbackPlaceDetailStoreTests {
 
     @Test
     void storedHanokDetailWinsWithoutCallingTourApi() {
+        var stored = PlaceProjection.publicPlace(
+                base.placeId(), base.name(), base.category(), base.region(), base.address(),
+                base.coordinates(), List.of(new com.yrootlab.onmaru.catalog.application.query.detail.ImageProjection(
+                        "https://catalog.test/cover.jpg", "기본 장소")), base.description(), base.highlights(), null);
         var store = new TourApiFallbackPlaceDetailStore(
-                id -> Optional.of(base),
+                id -> Optional.of(stored),
                 id -> { throw new AssertionError("reference lookup must not run"); },
                 id -> true,
                 (operation, uri) -> { throw new AssertionError("TourAPI must not run"); }, uris);
 
-        assertThat(store.findByPlaceId(base.placeId())).contains(base);
+        assertThat(store.findByPlaceId(base.placeId())).contains(stored);
+    }
+
+    @Test
+    void supplementsImageWhenStoredHanokDetailHasNoImage() {
+        var store = new TourApiFallbackPlaceDetailStore(
+                id -> Optional.of(base),
+                id -> Optional.of(new TourApiPlaceReference(id, "126508", "12")),
+                id -> true,
+                (operation, uri) -> switch (operation) {
+                    case "detailCommon2" -> page(operation, "{\"firstimage\":\"https://image.test/fallback.jpg\"}");
+                    default -> page(operation, "{}");
+                }, uris);
+
+        assertThat(store.findByPlaceId(base.placeId()).orElseThrow().images())
+                .extracting("url").containsExactly("https://image.test/fallback.jpg");
     }
 
     @Test

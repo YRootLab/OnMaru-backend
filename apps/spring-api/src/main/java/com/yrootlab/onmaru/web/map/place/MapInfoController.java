@@ -25,7 +25,7 @@ public final class MapInfoController {
     private final MapInfoRequestExecutor requestExecutor;
 
     public MapInfoController(MapInfoQueryService service) {
-        this(service, (MeterRegistry) null, new MapInfoRequestExecutor(Duration.ofSeconds(2)));
+        this(service, (MeterRegistry) null, new MapInfoRequestExecutor(Duration.ofSeconds(15)));
     }
 
     @Autowired

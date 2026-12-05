@@ -356,11 +356,8 @@ public final class JdbcExplorationStore implements ExplorationStore {
             try (var rs = statement.executeQuery()) {
                 while (rs.next()) {
                     var id = (UUID) rs.getObject("id");
-                    var title = rs.getString("title");
-                    if (title == null || title.isBlank()) {
-                        title = "여정 탐색";
-                    }
                     var queryPreview = rs.getString("last_user_query_preview");
+                    var title = displayTitle(rs.getString("title"), queryPreview);
                     var runStatusStr = rs.getString("latest_run_status");
                     ExplorationRunStatus runStatus = runStatusStr != null ? ExplorationRunStatus.valueOf(runStatusStr) : null;
                     var updatedAt = rs.getTimestamp("updated_at").toInstant();
@@ -500,7 +497,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
         if (state.owner().type() == ExplorationActorType.GUEST) {
             expiresAt = createdAt.plus(GUEST_RETENTION);
         }
-        var title = state.regionCode() != null ? state.regionCode() + " 여행" : "여정 탐색";
+        var title = displayTitle(null, query);
         var preview = query.length() > 160 ? query.substring(0, 160) : query;
 
         try (var statement = connection.prepareStatement("""
@@ -1067,5 +1064,18 @@ public final class JdbcExplorationStore implements ExplorationStore {
         } catch (Exception exception) {
             return null;
         }
+    }
+
+    private static final int TITLE_MAX_CODE_POINTS = 24;
+
+    /** Conversation title from the user's own question; legacy generic titles are replaced on read. */
+    static String displayTitle(String stored, String queryPreview) {
+        boolean generic = stored == null || stored.isBlank() || "여정 탐색".equals(stored)
+                || stored.matches("(?i)kr-[0-9a-z-]+ 여행");
+        if (!generic) return stored;
+        if (queryPreview == null || queryPreview.isBlank()) return "여정 탐색";
+        String text = queryPreview.strip().replaceAll("\\s+", " ");
+        if (text.codePointCount(0, text.length()) <= TITLE_MAX_CODE_POINTS) return text;
+        return text.substring(0, text.offsetByCodePoints(0, TITLE_MAX_CODE_POINTS)).strip() + "…";
     }
 }
