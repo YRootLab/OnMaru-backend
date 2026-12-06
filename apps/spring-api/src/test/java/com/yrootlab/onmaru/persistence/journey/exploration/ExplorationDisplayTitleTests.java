@@ -17,6 +17,7 @@ class ExplorationDisplayTitleTests {
         assertEquals("분위기 있는 한옥 서울쪽", JdbcExplorationStore.displayTitle(null, "분위기 있는 한옥 추천해줘. 서울쪽"));
         assertEquals("서울 정겨운 시장이랑 한옥 분위기좋은 곳으로", JdbcExplorationStore.displayTitle(null, "서울 정겨운 시장이랑 한옥 추천해줘 분위기좋은 곳으로"));
         assertEquals("숲과 정원이 어우러져 고즈넉하게 머물기 좋은 한옥 스테이…", JdbcExplorationStore.displayTitle(null, "숲과 정원이 어우러져 고즈넉하게 머물기 좋은 한옥 스테이 경상도 쪽으로 찾아줘"));
+        assertEquals("서울 정겨운 시장이랑 한옥 분위기좋은 곳으로", JdbcExplorationStore.displayTitle("서울 정겨운 시장이랑 한옥 추천해줘 분위기좋…", "서울 정겨운 시장이랑 한옥 추천해줘 분위기좋은 곳으로"));
         assertEquals("부산 근처 한옥 카페", JdbcExplorationStore.displayTitle(null, "부산 근처 한옥 카페 어디가 좋아?"));
     }
 
