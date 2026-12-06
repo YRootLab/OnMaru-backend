@@ -650,7 +650,7 @@
       "issueNumber": 865,
       "path": "apps/spring-api/src/main/resources/db/migration/baseline/V073__865_seed_review_regions.sql",
       "checksum": "seed-review-regions-v073-20261206",
-      "sha256": "304de46fb06ff4276a3e95fab737a886b6f27d79f0ec914ab3622536a6940993",
+      "sha256": "569a8be1fc6660f576b286f838973245270ea2612a1e497806fedf64f3517c89",
       "description": "시드 후기의 숫자 지역 코드를 내부 지역 코드로 복구"
     }
   ]
