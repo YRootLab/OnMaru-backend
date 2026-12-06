@@ -411,6 +411,21 @@ public final class JdbcAdmissionStore implements AdmissionStore {
                 result.getInt("active_count"));
     }
 
+    @Override
+    public int consumed(AdmissionScope scope, Instant windowStart) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement(
+                     "SELECT consumed FROM onmaru.operations_admission WHERE scope_key = ? AND window_start = ?")) {
+            statement.setString(1, scopeKey(scope));
+            statement.setObject(2, utc(windowStart));
+            try (var rs = statement.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException exception) {
+            throw databaseFailure(exception);
+        }
+    }
+
     private String scopeKey(AdmissionScope scope) {
         return scope.operation() + ":" + scope.subjectType() + ":" + scope.subjectKey();
     }

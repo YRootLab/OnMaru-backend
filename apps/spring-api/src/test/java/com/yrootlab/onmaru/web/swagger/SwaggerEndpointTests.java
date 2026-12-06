@@ -116,7 +116,15 @@ class SwaggerEndpointTests {
         var balanceSchema = responseSchema(runtime, "/api/v1/me/journey-credits", "get", "200");
         var balance = resolveSchema(runtime, balanceSchema);
         assertThat(propertyNames(balance.path("properties")))
-                .containsExactlyInAnyOrder("period", "remainingMonthlyCredits", "nextResetDate");
+                .containsExactlyInAnyOrder(
+                        "period",
+                        "monthlyLimit",
+                        "usedMonthlyCredits",
+                        "remainingMonthlyCredits",
+                        "nextResetDate",
+                        "dailyLimit",
+                        "remainingDailyCredits",
+                        "dailyResetAt");
     }
 
     private JsonNode runtimeOpenApi() throws Exception {

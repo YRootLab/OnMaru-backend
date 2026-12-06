@@ -180,7 +180,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("072");
+                    """)).isEqualTo("073");
             assertThat(countRows(statement, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='onmaru' AND table_name='discovery_explorations' AND column_name IN ('need_state','shown_place_ids')")).isEqualTo(2);
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -244,7 +244,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("072");
+                    """)).isEqualTo("073");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM onmaru.community_visit_reviews
