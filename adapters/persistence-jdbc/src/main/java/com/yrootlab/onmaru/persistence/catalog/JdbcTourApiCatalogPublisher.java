@@ -1233,6 +1233,7 @@ public final class JdbcTourApiCatalogPublisher {
             case "HANOK" -> "한옥";
             case "HANOK_STAY" -> "한옥숙박";
             case "HANOK_CAFE" -> "한옥카페";
+            case "CAFE" -> "카페";
             case "HANOK_EXPERIENCE" -> "전통체험";
             case "TRADITIONAL_MARKET" -> "전통시장";
             case "HISTORIC_SITE" -> "역사문화";

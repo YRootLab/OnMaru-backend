@@ -581,3 +581,9 @@ git diff --check # 통과
 - Runtime Springdoc 스키마에 JourneyBoard 후보/자원/근거/grounding, needState bounds, credit projection, clarification slot/preface/options/skip/round/maxRounds를 추가하고 응답 schemaVersion을 1.3으로 정합화했다. JDBC clarification JSON 복원도 신규 필드를 보존한다.
 - FE PR #481 generated contract types 및 PR #482 clarification/grounding/needState UI는 이미 merge되었다. 로컬 FE typecheck와 관련 UI/API tests 재검증 중이며 Swagger와 canonical OpenAPI를 런타임에서 대조하는 BE PR이 필요하다.
 - BE focused Journey/Swagger/response tests 및 `:apps:spring-api:jdbcAcceptanceTest` 성공, `bash scripts/verify-contracts` 성공. Staging은 사용하지 않는다. 다음은 PR CI 확인 및 production promotion 결정이며 Issue #886은 release/live HTTP acceptance까지 확인 전 닫지 않는다.
+
+
+## 2026-12-06 #888 카페 오분류
+- 운영 성심당 p-tourapi-1796079: HANOK_CAFE/한옥카페 응답 재현.
+- 일반 카페 CAFE category 추가. legacy A05020900 일반 카페 처리, 명시적 한옥 제목은 HANOK_CAFE 유지. v4.4 전통찻집/베이커리를 한옥으로 추정하지 않음.
+- publisher 일반 카페 태그 분리. 회귀 테스트 추가, 사용자 요청으로 실행 생략. 기존 저장 revision은 자동 변경되지 않으며 재수집/재발행과 운영 응답 확인 필요. #888은 유지.
