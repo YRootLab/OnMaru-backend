@@ -1070,7 +1070,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
 
     private static final java.util.regex.Pattern REQUEST_TAIL = java.util.regex.Pattern.compile(
             "\\s*(?:좀\\s*)?(?:추천|소개|알려|찾아|골라|보여|짜|만들어|정리|안내)\\s*(?:해|하여|해서)?\\s*"
-                    + "(?:줘|줘요|주세요|줄래|줄래요|줄\\s*수\\s*있어|줄\\s*수\\s*있나요|주실래요|줄\\s*수\\s*있을까)?"
+                    + "(?:줘|줘요|줘라|주라|주세요|줄래|줄래요|줄\\s*수\\s*있어|줄\\s*수\\s*있나요|주실래요|줄\\s*수\\s*있을까)?"
                     + "\\s*(?:요)?[\\s?!.~]*$");
     private static final java.util.regex.Pattern QUESTION_TAIL = java.util.regex.Pattern.compile(
             "\\s*(?:어디\\s*(?:야|예요|에요|가\\s*좋아|가\\s*있어)|있을까(?:요)?|있어|있나요|어때(?:요)?|뭐가\\s*좋아|가고\\s*싶어)[\\s?!.~]*$");
@@ -1090,8 +1090,12 @@ public final class JdbcExplorationStore implements ExplorationStore {
         return text.substring(0, text.offsetByCodePoints(0, TITLE_MAX_CODE_POINTS)).strip() + "…";
     }
 
+    private static final java.util.regex.Pattern INNER_REQUEST = java.util.regex.Pattern.compile(
+            "\\s*(?:추천|알려|찾아|골라)\\s*(?:해)?\\s*(?:줘|주세요|주라|줘라)[.!,~]+\\s*");
+
     static String naturalTitle(String text) {
-        String trimmed = REQUEST_TAIL.matcher(text).replaceFirst("");
+        String trimmed = INNER_REQUEST.matcher(text).replaceAll(" ").strip();
+        trimmed = REQUEST_TAIL.matcher(trimmed).replaceFirst("");
         trimmed = QUESTION_TAIL.matcher(trimmed).replaceFirst("");
         trimmed = trimmed.replaceAll("[\\s?!.~]+$", "").replaceAll("(?<=[가-힣]{2})(?:을|를|으로|은|는)$", "").strip();
         return trimmed.codePointCount(0, trimmed.length()) >= 2 ? trimmed : text;
