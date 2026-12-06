@@ -1083,7 +1083,9 @@ public final class JdbcExplorationStore implements ExplorationStore {
     static String displayTitle(String stored, String queryPreview) {
         boolean generic = stored == null || stored.isBlank() || "여정 탐색".equals(stored)
                 || stored.matches("(?i)kr-[0-9a-z-]+ 여행");
-        String source = generic ? queryPreview : stored;
+        // 생성 시점에 이미 잘려 저장된 제목("…")은 원래 질문으로 다시 만든다.
+        boolean truncated = !generic && stored.endsWith("…") && queryPreview != null && !queryPreview.isBlank();
+        String source = generic || truncated ? queryPreview : stored;
         if (source == null || source.isBlank()) return "여정 탐색";
         String text = naturalTitle(source.strip().replaceAll("\\s+", " "));
         if (text.codePointCount(0, text.length()) <= TITLE_MAX_CODE_POINTS) return text;
