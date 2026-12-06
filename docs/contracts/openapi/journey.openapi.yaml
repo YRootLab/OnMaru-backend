@@ -564,7 +564,7 @@ components:
     RunSnapshot:
       type: object
       additionalProperties: false
-      required: [schemaVersion, runId, status, engine, degradedReason, stage, sequence, outcome, clarification, retryAfterMs, createdAt, startedAt, deadlineAt, error]
+      required: [schemaVersion, runId, status, engine, degradedReason, stage, sequence, outcome, clarification, retryAfterMs, createdAt, startedAt, deadlineAt, error, eventsUrl]
       oneOf:
         - properties:
             status: { const: QUEUED }
@@ -606,6 +606,10 @@ components:
             error: { type: 'null' }
       properties:
         schemaVersion: { type: string, const: '1.3' }
+        eventsUrl:
+          type: [string, 'null']
+          description: Current-origin relative SSE URL for QUEUED/RUNNING; null for terminal runs. No credentials or query parameters.
+          pattern: '^/api/v1/explorations/[0-9a-f-]+/runs/[0-9a-f-]+/events$'
         runId: { type: string, format: uuid }
         status: { type: string, enum: [QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED] }
         engine: { type: string, enum: [LLM, BASELINE] }

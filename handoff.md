@@ -581,3 +581,8 @@ git diff --check # 통과
 - Runtime Springdoc 스키마에 JourneyBoard 후보/자원/근거/grounding, needState bounds, credit projection, clarification slot/preface/options/skip/round/maxRounds를 추가하고 응답 schemaVersion을 1.3으로 정합화했다. JDBC clarification JSON 복원도 신규 필드를 보존한다.
 - FE PR #481 generated contract types 및 PR #482 clarification/grounding/needState UI는 이미 merge되었다. 로컬 FE typecheck와 관련 UI/API tests 재검증 중이며 Swagger와 canonical OpenAPI를 런타임에서 대조하는 BE PR이 필요하다.
 - BE focused Journey/Swagger/response tests 및 `:apps:spring-api:jdbcAcceptanceTest` 성공, `bash scripts/verify-contracts` 성공. Staging은 사용하지 않는다. 다음은 PR CI 확인 및 production promotion 결정이며 Issue #886은 release/live HTTP acceptance까지 확인 전 닫지 않는다.
+
+
+## 2026-12-06 #842 SSE 재구독
+- fix/842-run-events-url: 탐색/단독 run snapshot의 활성 eventsUrl 추가, 종료 상태 null. OpenAPI·SSE fixture·FE handoff 동시 갱신.
+- 사용자 지시로 테스트 실행 생략. 병합/배포와 FE reload/reset 수용 전 이슈 종료하지 않음.
