@@ -568,6 +568,7 @@ components:
       oneOf:
         - properties:
             status: { const: QUEUED }
+            eventsUrl: { type: string }
             stage: { type: 'null' }
             outcome: { type: 'null' }
             clarification: { type: 'null' }
@@ -575,6 +576,7 @@ components:
             error: { type: 'null' }
         - properties:
             status: { const: RUNNING }
+            eventsUrl: { type: string }
             stage: { type: string, enum: [INTERPRETING, RETRIEVING, SELECTING_EVIDENCE, GENERATING, VALIDATING, PERSISTING] }
             outcome: { type: 'null' }
             clarification: { type: 'null' }
@@ -582,24 +584,28 @@ components:
             error: { type: 'null' }
         - properties:
             status: { const: COMPLETED }
+            eventsUrl: { type: 'null' }
             stage: { type: 'null' }
             outcome: { type: string, enum: [INITIAL_BOARD, PROPOSAL, NO_RESULTS] }
             clarification: { type: 'null' }
             error: { type: 'null' }
         - properties:
             status: { const: COMPLETED }
+            eventsUrl: { type: 'null' }
             stage: { type: 'null' }
             outcome: { const: CLARIFICATION_REQUIRED }
             clarification: { $ref: '#/components/schemas/RunClarification' }
             error: { type: 'null' }
         - properties:
             status: { const: FAILED }
+            eventsUrl: { type: 'null' }
             stage: { type: 'null' }
             outcome: { type: 'null' }
             clarification: { type: 'null' }
             error: { $ref: '#/components/schemas/RunError' }
         - properties:
             status: { const: CANCELLED }
+            eventsUrl: { type: 'null' }
             stage: { type: 'null' }
             outcome: { type: 'null' }
             clarification: { type: 'null' }
