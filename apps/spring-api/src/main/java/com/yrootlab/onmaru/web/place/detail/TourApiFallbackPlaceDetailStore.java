@@ -52,14 +52,30 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
         if (storedHanokDetail.test(placeId) && found.get().images() != null && !found.get().images().isEmpty()) return found;
         try {
             var reference = references.apply(placeId).orElse(null);
-            if (reference == null || reference.contentTypeId() == null) return found;
+            String contentId = reference != null ? reference.contentId() : embeddedTourApiContentId(placeId);
+            if (contentId == null) return found;
             var base = found.orElseThrow();
-            var common = fetch("detailCommon2", uris.detailCommon(reference.contentId()));
-            var intro = fetch("detailIntro2", uris.detailIntro(reference.contentId(), reference.contentTypeId()));
-            var info = fetch("detailInfo2", uris.detailInfo(reference.contentId(), reference.contentTypeId()));
+            var common = fetchOptional("detailCommon2", uris.detailCommon(contentId));
+            var intro = reference == null || reference.contentTypeId() == null
+                    ? null : fetchOptional("detailIntro2", uris.detailIntro(contentId, reference.contentTypeId()));
+            var info = reference == null || reference.contentTypeId() == null
+                    ? null : fetchOptional("detailInfo2", uris.detailInfo(contentId, reference.contentTypeId()));
             String description = text(common, "overview", base.description());
-            String image = text(common, "firstimage", null);
-            var images = image == null ? base.images() : List.of(new ImageProjection(image, base.name()));
+            String image = firstNonBlank(text(common, "firstimage", null), text(common, "firstimage2", null));
+            var images = new ArrayList<ImageProjection>();
+            if (image != null) images.add(new ImageProjection(image, base.name()));
+            else if (base.images() != null) images.addAll(base.images());
+            var detailImages = fetchOptional("detailImage2", uris.detailImage(contentId));
+            if (detailImages != null && detailImages.page() != null) {
+                detailImages.page().items().stream()
+                            .map(item -> item.fields().path("originimgurl").asText(""))
+                            .filter(url -> url.startsWith("https://") || url.startsWith("http://"))
+                            .distinct().limit(5)
+                            .map(url -> new ImageProjection(url, base.name()))
+                            .filter(detail -> images.stream().noneMatch(existing -> existing.url().equals(detail.url())))
+                            .limit(Math.max(0, 5 - images.size()))
+                            .forEach(images::add);
+            }
             var highlights = new ArrayList<>(base.highlights());
             for (String field : List.of("usetime", "restdate", "parking", "expguide", "reservation")) {
                 String value = text(intro, field, null); if (value != null) highlights.add(value);
@@ -68,17 +84,35 @@ final class TourApiFallbackPlaceDetailStore implements PlaceDetailStore {
                 String value = item.fields().path("infotext").asText(""); if (!value.isBlank()) highlights.add(value);
             });
             return Optional.of(new PlaceProjection(base.placeId(), base.name(), base.category(), base.region(),
-                    base.address(), base.coordinates(), images, description, List.copyOf(highlights),
+                    base.address(), base.coordinates(), List.copyOf(images), description, List.copyOf(highlights),
                     base.contentTags(), base.odiiLinkedResourceId(), base.status(), base.ambiguousMapping()));
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return found;
         } catch (Exception ignored) {
             return found;
         }
     }
 
     private TourApiParseResult fetch(String operation, java.net.URI uri) throws Exception { return fetcher.fetch(operation, uri); }
+
+    private TourApiParseResult fetchOptional(String operation, java.net.URI uri) {
+        try {
+            return fetch(operation, uri);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ignored) {
+            // An unavailable detail operation must not discard other verified fields.
+        }
+        return null;
+    }
+
+    private String embeddedTourApiContentId(String placeId) {
+        if (placeId == null || !placeId.startsWith("p-tourapi-")) return null;
+        String contentId = placeId.substring("p-tourapi-".length());
+        return contentId.matches("\\d+") ? contentId : null;
+    }
+
+    private String firstNonBlank(String first, String second) {
+        return first != null && !first.isBlank() ? first : second;
+    }
     private String text(TourApiParseResult result, String field, String fallback) {
         if (result == null || result.page() == null || result.page().items().isEmpty()) return fallback;
         String value = result.page().items().getFirst().fields().path(field).asText("");

@@ -586,3 +586,8 @@ git diff --check # 통과
 ## 2026-12-06 #842 SSE 재구독
 - fix/842-run-events-url: 탐색/단독 run snapshot의 활성 eventsUrl 추가, 종료 상태 null. OpenAPI·SSE fixture·FE handoff 동시 갱신.
 - 사용자 지시로 테스트 실행 생략. 병합/배포와 FE reload/reset 수용 전 이슈 종료하지 않음.
+## 2026-12-06 #865 후기 지역 복구
+- 사용자 요청: 기능·버그 우선 구현 후 일괄 배포, CI 테스트 실행 생략.
+- 운영 popular-regions 확인: unassignedCount=2001, 모든 지역 reviewCount=0. #865/#877 미해결 확인.
+- fix/865-review-region-mapping: V073은 시드 후기만 숫자 코드를 내부 코드로 복구. 시드 생성/SQL의 임의 기본 지역 제거, 재적재 시 region_code 갱신.
+- 이번 세션 테스트 실행 없음. 운영 migration/배포 및 복구 후 HTTP 수용 전 두 이슈 종료 금지.

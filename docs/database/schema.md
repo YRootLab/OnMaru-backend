@@ -309,3 +309,8 @@ V064의 `discovery_turns_created_id_idx(created_at DESC,id DESC)`는 전역 접�
 ### #896 대화 맥락
 
 `discovery_explorations.need_state`는 구조화된 니즈 슬롯의 JSON object, `shown_place_ids`는 이미 노출한 장소 ID의 JSON array다. `discovery_turns.need_state`에는 해당 턴의 슬롯 snapshot을 저장하며, SafeQueryRequest에는 원문 대화 대신 최대 5개 typed turn summary, 최대 10개 lastResults, shownPlaceIds와 loop만 optional `conversationContext`로 전달한다.
+
+
+### V073 시드 후기 지역 복구 (#865, #877)
+
+`community_visit_reviews.region_code`는 `catalog_regions.code`를 사용한다. V073은 `54500700-` 시드 ID에 한해 유일한 활성 KTO_DATALAB SIGUNGU 매핑이 있는 숫자 코드를 내부 코드로 복구한다. 일반 회원 후기와 매핑 불명 데이터는 보존한다. 새 시드 생성은 임의 종로구 기본값 없이 지역 매핑을 사용한다.

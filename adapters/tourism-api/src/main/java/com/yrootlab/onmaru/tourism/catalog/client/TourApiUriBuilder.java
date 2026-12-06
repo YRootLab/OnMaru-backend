@@ -64,6 +64,13 @@ public final class TourApiUriBuilder {
         return build("detailCommon2", params);
     }
 
+    public URI detailImage(String contentId) {
+        Map<String, String> params = pageParams(1, 5);
+        params.put("contentId", requireNonBlank(contentId, "contentId"));
+        params.put("imageYN", "Y");
+        return build("detailImage2", params);
+    }
+
     public URI detailIntro(String contentId, String contentTypeId) {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("contentId", requireNonBlank(contentId, "contentId"));

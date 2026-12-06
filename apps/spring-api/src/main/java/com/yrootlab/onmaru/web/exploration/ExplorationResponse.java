@@ -162,6 +162,7 @@ record ExplorationResponse(
             String summary,
             String address,
             BoardImageSchema image,
+            List<BoardImageSchema> images,
             BoardGeoPointSchema location,
             List<String> sourceRefs,
             List<String> unavailableFields) { }
