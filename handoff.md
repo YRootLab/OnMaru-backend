@@ -581,3 +581,10 @@ git diff --check # 통과
 - Runtime Springdoc 스키마에 JourneyBoard 후보/자원/근거/grounding, needState bounds, credit projection, clarification slot/preface/options/skip/round/maxRounds를 추가하고 응답 schemaVersion을 1.3으로 정합화했다. JDBC clarification JSON 복원도 신규 필드를 보존한다.
 - FE PR #481 generated contract types 및 PR #482 clarification/grounding/needState UI는 이미 merge되었다. 로컬 FE typecheck와 관련 UI/API tests 재검증 중이며 Swagger와 canonical OpenAPI를 런타임에서 대조하는 BE PR이 필요하다.
 - BE focused Journey/Swagger/response tests 및 `:apps:spring-api:jdbcAcceptanceTest` 성공, `bash scripts/verify-contracts` 성공. Staging은 사용하지 않는다. 다음은 PR CI 확인 및 production promotion 결정이며 Issue #886은 release/live HTTP acceptance까지 확인 전 닫지 않는다.
+
+
+## 2026-12-06 #865 후기 지역 복구
+- 사용자 요청: 기능·버그 우선 구현 후 일괄 배포, CI 테스트 실행 생략.
+- 운영 popular-regions 확인: unassignedCount=2001, 모든 지역 reviewCount=0. #865/#877 미해결 확인.
+- fix/865-review-region-mapping: V073은 시드 후기만 숫자 코드를 내부 코드로 복구. 시드 생성/SQL의 임의 기본 지역 제거, 재적재 시 region_code 갱신.
+- 이번 세션 테스트 실행 없음. 운영 migration/배포 및 복구 후 HTTP 수용 전 두 이슈 종료 금지.
