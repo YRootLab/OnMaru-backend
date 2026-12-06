@@ -30,7 +30,7 @@ class SourceQualificationPolicyTests {
         assertThat(result.status()).isEqualTo(QualificationStatus.CANDIDATE);
         assertThat(result.candidate()).isPresent();
         assertThat(result.candidate().orElseThrow().category()).isEqualTo(CanonicalCategory.HANOK);
-        assertThat(result.candidate().orElseThrow().allowlistVersion()).isEqualTo("tourapi-category-allowlist-v5");
+        assertThat(result.candidate().orElseThrow().allowlistVersion()).isEqualTo("tourapi-category-allowlist-v6");
         assertThat(result.candidate().orElseThrow().normalizedHash()).hasSize(64);
         assertThat(result.quarantine()).isEmpty();
     }
@@ -52,7 +52,7 @@ class SourceQualificationPolicyTests {
         QualificationResult result = policy.qualify(row);
 
         assertThat(result.candidate().orElseThrow().category()).isEqualTo(CanonicalCategory.HISTORIC_SITE);
-        assertThat(result.candidate().orElseThrow().allowlistVersion()).isEqualTo("tourapi-category-allowlist-v5");
+        assertThat(result.candidate().orElseThrow().allowlistVersion()).isEqualTo("tourapi-category-allowlist-v6");
     }
 
     @Test
