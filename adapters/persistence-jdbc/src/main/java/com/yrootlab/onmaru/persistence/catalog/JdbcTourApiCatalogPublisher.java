@@ -131,7 +131,7 @@ public final class JdbcTourApiCatalogPublisher {
                        nullif(i.raw->>'firstimage2', ''), source.id,
                        '한국관광공사 TourAPI 원천 표기 준수'
                 FROM input i JOIN upserted_sources source USING (external_id) CROSS JOIN params p
-                WHERE i.publishable AND nullif(i.raw->>'firstimage', '') IS NOT NULL
+                WHERE i.publishable AND COALESCE(nullif(i.raw->>'firstimage', ''), nullif(i.raw->>'firstimage2', '')) IS NOT NULL
                 RETURNING place_id
             ), inserted_tags AS (
                 INSERT INTO onmaru.catalog_place_content_tag_versions (
@@ -711,7 +711,7 @@ public final class JdbcTourApiCatalogPublisher {
 
     private void insertImage(Connection connection, UUID revisionId, PlaceSourceIds ids, SourceRecord record)
             throws SQLException {
-        String image = blankToNull(record.field("firstimage"));
+        String image = firstNonBlank(record.field("firstimage"), record.field("firstimage2"));
         if (image == null) {
             return;
         }
@@ -727,6 +727,11 @@ public final class JdbcTourApiCatalogPublisher {
             statement.setObject(5, ids.sourceId());
             statement.executeUpdate();
         }
+    }
+
+    private String firstNonBlank(String first, String second) {
+        String left = blankToNull(first);
+        return left != null ? left : blankToNull(second);
     }
 
     private void insertCategoryTag(

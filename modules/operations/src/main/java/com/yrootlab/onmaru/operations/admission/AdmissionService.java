@@ -97,6 +97,19 @@ public final class AdmissionService {
         return settled;
     }
 
+    /** Read-only view of a budget for display; never consumes. */
+    public AdmissionUsage usage(AdmissionRequest request, AdmissionPolicy policy) {
+        var budget = policy.budgetFor(request.operation(), request.subject().type());
+        var window = budget.window() == null ? policy.window() : budget.window();
+        var now = clock.instant();
+        var windowStart = windowStart(now, window, budget.windowAnchor());
+        var scope = new AdmissionScope(request.operation(), request.subject().type(), request.subject().key());
+        int used = Math.max(0, store.consumed(scope, windowStart));
+        return new AdmissionUsage(budget.limit(), Math.max(0, budget.limit() - used), windowStart.plus(window));
+    }
+
+    public record AdmissionUsage(int limit, int remaining, Instant resetsAt) {}
+
     public int refundExpiredReservations() { return store.refundExpiredReservations(); }
 
     public void releaseActive(AdmissionRequest request, AdmissionPolicy policy) {
