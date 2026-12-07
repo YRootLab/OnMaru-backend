@@ -24,7 +24,7 @@ public class MapInfoViewportConfiguration {
     MapInfoViewportStore jdbcMapInfoViewportStore(
             DataSource dataSource,
             @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.cache-ttl:30s}") Duration cacheTtl,
-            @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.db-statement-timeout:1500ms}") Duration statementTimeout,
+            @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.db-statement-timeout:5s}") Duration statementTimeout,
             @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.slow-query-threshold:500ms}") Duration slowQueryThreshold,
             @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.stale-if-error:30s}") Duration staleIfError,
             @org.springframework.beans.factory.annotation.Value("${onmaru.map.info.cache-max-entries:256}") int maxEntries,

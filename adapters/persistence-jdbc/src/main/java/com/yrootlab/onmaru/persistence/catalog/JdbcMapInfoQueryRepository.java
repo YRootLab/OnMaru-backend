@@ -20,7 +20,7 @@ public final class JdbcMapInfoQueryRepository implements MapInfoQueryPort, MapIn
     private final Duration statementTimeout;
 
     public JdbcMapInfoQueryRepository(DataSource dataSource) {
-        this(dataSource, Duration.ofMillis(1500));
+        this(dataSource, Duration.ofSeconds(5));
     }
 
     public JdbcMapInfoQueryRepository(DataSource dataSource, Duration statementTimeout) {

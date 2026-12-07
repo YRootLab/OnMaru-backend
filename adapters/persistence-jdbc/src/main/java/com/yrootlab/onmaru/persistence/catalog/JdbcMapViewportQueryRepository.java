@@ -41,7 +41,7 @@ public final class JdbcMapViewportQueryRepository implements MapInfoViewportStor
     private final Duration statementTimeout;
 
     public JdbcMapViewportQueryRepository(DataSource dataSource) {
-        this(dataSource, Duration.ofMillis(1500));
+        this(dataSource, Duration.ofSeconds(5));
     }
 
     public JdbcMapViewportQueryRepository(DataSource dataSource, Duration statementTimeout) {
