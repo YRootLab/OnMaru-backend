@@ -36,7 +36,8 @@
 - `alerts-enabled`, `policy-version`, `min-samples`(기본20)
 - `non-answer-rate` / `answer-rate-drop` / `provider-error-rate`:0..1. 미설정 rule은 평가하지 않음
 - `backend-p95-ms`:0..300000, 충분한 latency 표본 필요
-- `sink-mode=LOCAL`: DB local receipt에만 기록. Slack/email/HTTP 발송 구현 없음
+- `sink-mode=LOCAL`: DB local receipt에만 기록
+- `sink-mode=DISCORD`: `ONMARU_JOURNEY_DIAGNOSTICS_OPS_DISCORD_WEBHOOK_URL`로 sanitized 수치 알림을 Discord webhook에 전송한다. 기본값은 `DISABLED`이며, HTTPS Discord webhook만 허용한다. connect timeout은 기본2초, request timeout은 기본5초다.
 
 답변 proxy 하락은 직전 시간 cohort에도 최소 표본이 있을 때 절대 비율 차이로 비교한다. 제공자 오류는 AI_TIMEOUT/AI_SERVICE_UNAVAILABLE/AI_CIRCUIT_OPEN/PROVIDER_ERROR의 관측 비율이며 모든 실패를 제공자 오류로 추정하지 않는다. 임계와 정확히 같은 값은 초과가 아니다. 시간/일 집계와 알림은 민감 문구/ID/hash 없이 수치만 보관한다.
 
@@ -45,7 +46,7 @@
 outbox의 `(window_start,rule,policy_version)` unique 제약은 **동일 정책·시간의 논리 이벤트**를 한 번 만든다. 정책 version을 바꾸면 같은 시간에 새 이벤트가 생길 수 있다. 이것이 외부 exactly-once 전송 보장은 아니다.
 
 - claim은 `FOR UPDATE SKIP LOCKED`와30초 lease/token, 한 번에1개·한 tick최대20개다. 기존 token으로 새 lease를 ack할 수 없다.
-- alert UUID는 재전달에도 고정인 idempotency key다. receiver가 이를 durable dedup해야 한다. 실제 외부 adapter를 추가하려면 별도 사용자 승인과5초 이내 timeout/수신자 멱등 계약이 필요하다.
+- alert UUID는 재전달에도 고정인 idempotency key다. Discord webhook은 수신자 측 durable dedup을 제공하지 않으므로 ack 직전 프로세스 중단 시 중복 알림이 가능하다. Discord adapter는 질문·회원·ID 없이 rule/window/수치만 보내며 request timeout은 기본5초다.
 - 수신 성공 뒤 ack 전 중단 시 같은 이벤트가 재전달될 수 있다. LOCAL receiver는 PK(alert_id)로 한 번의 효과만 기록한다. 다른 외부 receiver의 중복 효과는 보장하지 않는다.
 - 실패 시30/60/120/240초 backoff, 최대5 attempts 후DEAD다. 만료된 마지막 lease도DEAD로 전환한다. DEAD 재활성화/외부 재전송은 구현하지 않았고 운영 판단이 필요하다.
 - sink가 없거나 disabled이면 claim/전송하지 않는다. DB·sink 장애는 이 관측 작업에서 격리되고 추천 경로를 호출하거나 막지 않는다. 로그는 고정 stage만 기록하며 예외 문구/질문/식별자는 기록하지 않는다.
@@ -53,4 +54,4 @@ outbox의 `(window_start,rule,policy_version)` unique 제약은 **동일 정책�
 
 ## 검증과 출시 전 조건
 
-고정 clock의 KST 자정/UTC hour 경계, 첫턴·취소·legacy·unknown 분모, 표본 p95, 인가·cursor 변조/필터 변경, 삭제/탈퇴/export/90일 제한, outbox 동시성·lease 탈취·ack 전 중단·backoff·최종DEAD·LOCAL dedup을 회귀 검증한다. 운영자가 승인한 실제 채널이 없으므로 스테이징의 실제 외부 발송 시나리오는 아직 실행하지 않는다. 임계/채널 승인 후 별도 staging 검증과 배포 절차가 필요하다.
+고정 clock의 KST 자정/UTC hour 경계, 첫턴·취소·legacy·unknown 분모, 표본 p95, 인가·cursor 변조/필터 변경, 삭제/탈퇴/export/90일 제한, outbox 동시성·lease 탈취·ack 전 중단·backoff·최종DEAD·LOCAL dedup·Discord webhook URL/timeout/2xx 검증을 회귀 검증한다. Discord webhook은 운영 secret 등록과 시험 알림 승인 후 production에서만 명시적으로 활성화한다. 스테이징은 임시 미운영한다.

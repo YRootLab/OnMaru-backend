@@ -7,4 +7,4 @@
 | 화면/요구 | API | 데이터 | 경계 |
 |---|---|---|---|
 | 실패함·평가 후보 내보내기 | `GET /api/v1/admin/journey-diagnostics/failures`, `/{turnId}/evaluation-candidate` | #892 진단/턴 | ADMIN만, safeQuery만, 삭제/탈퇴 재검증, 서명 cursor |
-| 일일 관측과 경고 | `GET /api/v1/admin/journey-diagnostics/daily` + 시간 집계 | V064 aggregate/outbox/local receipt | AQR/거절률 NOT_MEASURED, proxy·coverage 분리, 외부전송 없음 |
+| 일일 관측과 경고 | `GET /api/v1/admin/journey-diagnostics/daily` + 시간 집계 | V064 aggregate/outbox/local receipt/Discord webhook sink | AQR/거절률 NOT_MEASURED, proxy·coverage 분리, Discord는 기본 비활성·수치만 전송 |
