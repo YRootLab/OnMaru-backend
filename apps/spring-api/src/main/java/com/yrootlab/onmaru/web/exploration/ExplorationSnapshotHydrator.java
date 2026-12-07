@@ -199,6 +199,7 @@ final class ExplorationSnapshotHydrator {
                 "category", place.category(),
                 "regionRef", regionRef(regionKey(place)),
                 "summary", place.description(),
+                "highlights", place.highlights(),
                 "address", place.address(),
                 "image", image,
                 "images", images,
