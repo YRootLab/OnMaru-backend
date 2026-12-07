@@ -1066,7 +1066,7 @@ public final class JdbcExplorationStore implements ExplorationStore {
         }
     }
 
-    private static final int TITLE_MAX_CODE_POINTS = 24;
+    private static final int TITLE_MAX_CODE_POINTS = 32;
 
     private static final java.util.regex.Pattern REQUEST_TAIL = java.util.regex.Pattern.compile(
             "\\s*(?:좀\\s*)?(?:추천|소개|알려|찾아|골라|보여|짜|만들어|정리|안내)\\s*(?:해|하여|해서)?\\s*"
@@ -1083,15 +1083,21 @@ public final class JdbcExplorationStore implements ExplorationStore {
     static String displayTitle(String stored, String queryPreview) {
         boolean generic = stored == null || stored.isBlank() || "여정 탐색".equals(stored)
                 || stored.matches("(?i)kr-[0-9a-z-]+ 여행");
-        String source = generic ? queryPreview : stored;
+        // 생성 시점에 이미 잘려 저장된 제목("…")은 원래 질문으로 다시 만든다.
+        boolean truncated = !generic && stored.endsWith("…") && queryPreview != null && !queryPreview.isBlank();
+        String source = generic || truncated ? queryPreview : stored;
         if (source == null || source.isBlank()) return "여정 탐색";
         String text = naturalTitle(source.strip().replaceAll("\\s+", " "));
         if (text.codePointCount(0, text.length()) <= TITLE_MAX_CODE_POINTS) return text;
-        return text.substring(0, text.offsetByCodePoints(0, TITLE_MAX_CODE_POINTS)).strip() + "…";
+        String cut = text.substring(0, text.offsetByCodePoints(0, TITLE_MAX_CODE_POINTS));
+        int space = cut.lastIndexOf(' ');
+        // 단어 중간에서 자르지 않는다.
+        if (space > cut.length() / 2) cut = cut.substring(0, space);
+        return cut.strip() + "…";
     }
 
     private static final java.util.regex.Pattern INNER_REQUEST = java.util.regex.Pattern.compile(
-            "\\s*(?:추천|알려|찾아|골라)\\s*(?:해)?\\s*(?:줘|주세요|주라|줘라)[.!,~]+\\s*");
+            "\\s*(?:추천|알려|찾아|골라)\\s*(?:해)?\\s*(?:줘|주세요|주라|줘라)(?:[.!,~]+|\\s+(?=\\S))\\s*");
 
     static String naturalTitle(String text) {
         String trimmed = INNER_REQUEST.matcher(text).replaceAll(" ").strip();

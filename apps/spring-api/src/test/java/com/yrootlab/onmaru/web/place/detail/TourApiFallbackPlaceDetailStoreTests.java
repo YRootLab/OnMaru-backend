@@ -71,7 +71,7 @@ class TourApiFallbackPlaceDetailStoreTests {
         var stored = PlaceProjection.publicPlace(
                 base.placeId(), base.name(), base.category(), base.region(), base.address(),
                 base.coordinates(), List.of(new com.yrootlab.onmaru.catalog.application.query.detail.ImageProjection(
-                        "https://catalog.test/cover.jpg", "기본 장소")), base.description(), base.highlights(), null);
+                        "https://catalog.test/cover.jpg", "기본 장소")), "충분한 소개 ".repeat(50), base.highlights(), null);
         var store = new TourApiFallbackPlaceDetailStore(
                 id -> Optional.of(stored),
                 id -> { throw new AssertionError("reference lookup must not run"); },
@@ -79,6 +79,28 @@ class TourApiFallbackPlaceDetailStoreTests {
                 (operation, uri) -> { throw new AssertionError("TourAPI must not run"); }, uris);
 
         assertThat(store.findByPlaceId(base.placeId())).contains(stored);
+    }
+
+    @Test
+    void enrichesShortOverviewEvenWhenStoredPhotoExists() {
+        var stored = PlaceProjection.publicPlace(
+                base.placeId(), base.name(), base.category(), base.region(), base.address(),
+                base.coordinates(), List.of(new com.yrootlab.onmaru.catalog.application.query.detail.ImageProjection(
+                        "https://catalog.test/cover.jpg", "기본 장소")), base.description(), base.highlights(), null);
+        var store = new TourApiFallbackPlaceDetailStore(
+                id -> Optional.of(stored),
+                id -> Optional.of(new TourApiPlaceReference(id, "126508", "12")),
+                id -> true,
+                (operation, uri) -> switch (operation) {
+                    case "detailCommon2" -> page(operation, "{\"overview\":\"골목 안쪽의 한옥 숙소 상세 소개\"}");
+                    case "detailIntro2" -> page(operation, "{\"parking\":\"주차 불가\"}");
+                    default -> page(operation, "{}");
+                }, uris);
+
+        var result = store.findByPlaceId(base.placeId()).orElseThrow();
+        assertThat(result.description()).isEqualTo("골목 안쪽의 한옥 숙소 상세 소개");
+        assertThat(result.highlights()).contains("주차 불가");
+        assertThat(result.images()).extracting("url").contains("https://catalog.test/cover.jpg");
     }
 
     @Test
