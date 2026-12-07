@@ -587,6 +587,9 @@ git diff --check # 통과
 - 운영 성심당 p-tourapi-1796079: HANOK_CAFE/한옥카페 응답 재현.
 - 일반 카페 CAFE category 추가. legacy A05020900 일반 카페 처리, 명시적 한옥 제목은 HANOK_CAFE 유지. v4.4 전통찻집/베이커리를 한옥으로 추정하지 않음.
 - publisher 일반 카페 태그 분리. 회귀 테스트 추가, 사용자 요청으로 실행 생략. 기존 저장 revision은 자동 변경되지 않으며 재수집/재발행과 운영 응답 확인 필요. #888은 유지.
+## 2026-12-06 #842 SSE 재구독
+- fix/842-run-events-url: 탐색/단독 run snapshot의 활성 eventsUrl 추가, 종료 상태 null. OpenAPI·SSE fixture·FE handoff 동시 갱신.
+- 사용자 지시로 테스트 실행 생략. 병합/배포와 FE reload/reset 수용 전 이슈 종료하지 않음.
 ## 2026-12-06 #865 후기 지역 복구
 - 사용자 요청: 기능·버그 우선 구현 후 일괄 배포, CI 테스트 실행 생략.
 - 운영 popular-regions 확인: unassignedCount=2001, 모든 지역 reviewCount=0. #865/#877 미해결 확인.

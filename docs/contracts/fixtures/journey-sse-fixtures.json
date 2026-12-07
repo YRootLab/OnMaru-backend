@@ -153,6 +153,16 @@
         "unknown stage uses generic progress copy and does not close the stream",
         "enable 1.3 emission only after compatible FE rollout"
       ]
+    },
+    {
+      "name": "snapshot-resubscribe",
+      "given": "reload, tab return or SSE reset for an existing exploration",
+      "then": [
+        "GET exploration latestRun and GET run expose the same eventsUrl for QUEUED/RUNNING",
+        "FE subscribes using the supplied current-origin relative URL without reconstructing it",
+        "COMPLETED, FAILED and CANCELLED expose eventsUrl=null; no stream is opened",
+        "The URL includes no credentials, CSRF tokens or query parameters"
+      ]
     }
   ],
   "eventExamples": [
