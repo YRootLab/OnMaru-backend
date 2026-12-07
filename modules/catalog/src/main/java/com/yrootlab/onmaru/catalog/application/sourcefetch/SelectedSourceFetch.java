@@ -29,7 +29,7 @@ public final class SelectedSourceFetch {
             new LegacyFilter("12", "A02", "A0201", "A02010100"), // 고택·종택
             new LegacyFilter("12", "A02", "A0201", "A02010300"), // 궁궐·누각
             new LegacyFilter("12", "A02", "A0201", "A02010800"), // 전통마을
-            new LegacyFilter("39", "A05", "A0502", "A05020900"), // 한옥 카페
+            new LegacyFilter("39", "A05", "A0502", "A05020900"), // 카페 (한옥 여부는 별도 근거로 판단)
             new LegacyFilter("32", "B02", "B0201", "B02011600"), // 한옥 숙소
             new LegacyFilter("12", "A02", "A0203", "A02030400"), // 전통 체험
             new LegacyFilter("38", "A04", "A0401", "A04010200")  // 전통 시장
