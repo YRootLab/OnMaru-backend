@@ -46,7 +46,8 @@
         "startedAt": "2026-09-15T12:00:01Z",
         "deadlineAt": "2026-09-15T12:00:20Z",
         "error": null,
-        "sequence": 7
+        "sequence": 7,
+        "eventsUrl": null
       },
       "pendingProposal": null,
       "recentHistory": [

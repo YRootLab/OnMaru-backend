@@ -199,17 +199,19 @@ record ExplorationResponse(
             Instant createdAt,
             Instant startedAt,
             Instant deadlineAt,
-            Object error) {
+            Object error,
+            @Schema(nullable = true, description = "활성 run의 현재 origin 상대 SSE URL. 종료 상태는 null")
+            String eventsUrl) {
 
         static RunResponse from(ExplorationSnapshot snapshot) {
-            return from(snapshot.run(), snapshot.board());
+            return from(snapshot.explorationId(), snapshot.run(), snapshot.board());
         }
 
-        static RunResponse from(ExplorationRun run) {
-            return from(run, null);
+        static RunResponse from(UUID explorationId, ExplorationRun run) {
+            return from(explorationId, run, null);
         }
 
-        private static RunResponse from(ExplorationRun run, PersistedExplorationBoard board) {
+        private static RunResponse from(UUID explorationId, ExplorationRun run, PersistedExplorationBoard board) {
             if (run == null) {
                 return null;
             }
@@ -247,7 +249,10 @@ record ExplorationResponse(
                     run.createdAt(),
                     run.startedAt(),
                     run.deadlineAt(),
-                    error);
+                    error,
+                    run.status() == ExplorationRunStatus.QUEUED || run.status() == ExplorationRunStatus.RUNNING
+                            ? "/api/v1/explorations/" + explorationId + "/runs/" + run.id() + "/events"
+                            : null);
         }
     }
 

@@ -583,6 +583,9 @@ git diff --check # 통과
 - BE focused Journey/Swagger/response tests 및 `:apps:spring-api:jdbcAcceptanceTest` 성공, `bash scripts/verify-contracts` 성공. Staging은 사용하지 않는다. 다음은 PR CI 확인 및 production promotion 결정이며 Issue #886은 release/live HTTP acceptance까지 확인 전 닫지 않는다.
 
 
+## 2026-12-06 #842 SSE 재구독
+- fix/842-run-events-url: 탐색/단독 run snapshot의 활성 eventsUrl 추가, 종료 상태 null. OpenAPI·SSE fixture·FE handoff 동시 갱신.
+- 사용자 지시로 테스트 실행 생략. 병합/배포와 FE reload/reset 수용 전 이슈 종료하지 않음.
 ## 2026-12-06 #865 후기 지역 복구
 - 사용자 요청: 기능·버그 우선 구현 후 일괄 배포, CI 테스트 실행 생략.
 - 운영 popular-regions 확인: unassignedCount=2001, 모든 지역 reviewCount=0. #865/#877 미해결 확인.
