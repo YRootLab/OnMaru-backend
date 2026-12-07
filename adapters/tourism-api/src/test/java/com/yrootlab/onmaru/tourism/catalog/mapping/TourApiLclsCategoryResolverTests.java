@@ -32,6 +32,17 @@ class TourApiLclsCategoryResolverTests {
                 .contains(CanonicalCategory.LOCAL_SCENE);
     }
 
+    @Test
+    void teaAndBakeryClassificationsDoNotImplyHanokArchitecture() {
+        var resolver = TourApiLclsCategoryResolver.fromOfficialCodes(List.of(
+                code("FD", "음식", "FD04", "카페", "FD040100", "전통찻집"),
+                code("FD", "음식", "FD04", "카페", "FD040200", "베이커리"),
+                code("FD", "음식", "FD04", "카페", "FD040300", "한옥카페")));
+        assertThat(resolver.resolve(place("FD040100", "찻집"))).contains(CanonicalCategory.CAFE);
+        assertThat(resolver.resolve(place("FD040200", "성심당"))).contains(CanonicalCategory.CAFE);
+        assertThat(resolver.resolve(place("FD040300", "전통 공간"))).contains(CanonicalCategory.HANOK_CAFE);
+    }
+
     private SourceRecord code(String c1, String n1, String c2, String n2, String c3, String n3) {
         return new SourceRecord("kto-tourapi-korean", "lclsSystmCode2", Map.of(
                 "lclsSystm1Cd", c1, "lclsSystm1Nm", n1,

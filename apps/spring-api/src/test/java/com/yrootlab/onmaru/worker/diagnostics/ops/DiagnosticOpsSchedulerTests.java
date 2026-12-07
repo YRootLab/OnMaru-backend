@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 @ExtendWith(OutputCaptureExtension.class)
 class DiagnosticOpsSchedulerTests {
     private final Instant now=Instant.parse("2026-11-30T16:00:00Z");
-    private DiagnosticOpsProperties config(boolean enabled,DiagnosticOpsProperties.SinkMode mode){return new DiagnosticOpsProperties(true,enabled,"v1",1,.1,null,null,null,mode);}
+    private DiagnosticOpsProperties config(boolean enabled,DiagnosticOpsProperties.SinkMode mode){return new DiagnosticOpsProperties(true,enabled,"v1",1,.1,null,null,null,mode,"",Duration.ofSeconds(2),Duration.ofSeconds(5));}
     @Test void disabledSinkDoesNotClaimAndDeliveryFailureIsIsolatedWithoutPrivateLogs(CapturedOutput output) {
         var store=mock(JdbcDiagnosticOperationsStore.class);var sink=mock(DiagnosticAlertSink.class);
         new DiagnosticOpsScheduler(store,Clock.fixed(now,ZoneOffset.UTC),config(false,DiagnosticOpsProperties.SinkMode.LOCAL),sink).deliver();

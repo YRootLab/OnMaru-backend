@@ -78,7 +78,8 @@ public final class TourApiLclsCategoryResolver {
         String leaf = normalize(level3 == null || level3.isBlank() ? level2 : level3);
         String hierarchy = normalize(level1 + " " + level2 + " " + level3);
 
-        if (containsAny(leaf, "전통찻집", "한옥카페")) return Optional.of(CanonicalCategory.HANOK_CAFE);
+        if (containsAny(leaf, "한옥카페")) return Optional.of(CanonicalCategory.HANOK_CAFE);
+        if (containsAny(leaf, "카페", "찻집", "제과", "베이커리")) return Optional.of(CanonicalCategory.CAFE);
         if (hierarchy.contains("한옥") && containsAny(hierarchy, "숙박", "민박", "스테이"))
             return Optional.of(CanonicalCategory.HANOK_STAY);
         if (containsAny(leaf, "한옥", "고택", "전통가옥")) return Optional.of(CanonicalCategory.HANOK);
