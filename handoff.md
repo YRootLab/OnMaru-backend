@@ -1,3 +1,21 @@
+## 2026-12-15 추가 진행
+
+- #843: /tmp/onmaru-843, feature/843-locale-preparation, commit 7e8e7d0c. locale query/header 수용 filter와 테스트 3개 및 API 문서 추가. Java 21 focused tests 성공. develop 대상 PR 생성. 공급자 다국어 조사·AI 연계는 남아 있으므로 Refs 사용.
+- #865: 공개 운영 API 재확인, unassignedCount=2001과 지역별 0건 지속. Issue에 검증 댓글 남김. 운영 migration 수용 전 종료하지 않음.
+- #997 리포트: 중복 시각화 대신 근거/미확인 비교·제품 자산/제안 비교·위험 목록·순차 검증 DAG로 보강. report-builder 렌더와 verify-contracts 성공. 브라우저 화면 검수는 남음.
+- 전체 Issue 수정은 미완료. DB #803~806과 CI #867의 미구현 범위가 큼. #844/#884는 기존 운영 수용 잔여를 재검증해야 함.
+
+# 2026-12-15 Issue 전체 정비 및 재방문 리포트 요청
+
+- 사용자 승인: 완료 Issue 종료, 열린 Issue 전체 수정, onmaru.site 재방문 전략 report-builder 리포트 작성.
+- 브랜치: docs/997-retention-report. 리포트 Issue #997 생성.
+- 리포트: docs/reports/2026-12-15-retention/report.json 및 report.html. research-benchmark 엔진 검증과 git diff --check 통과. 모바일/다크/브라우저 모션 검수 미실행.
+- 공개 홈 HTTP 200 및 본문 확인. 웹 도구는 접근 실패. 실제 사용자 로그/재방문율은 확인하지 않았음.
+- 기존 열린 Issue 12개: #887 #884 #867 #865 #844 #843 #806 #805 #804 #803 #802 #578. 새 #997 포함 13개.
+- #884: PR #883 병합·verify 성공이나 기존 comment에 live acceptance 미완료 명시. #844: PR #935/#936 병합, 운영/FE 수용 잔여 기록. #865: PR #980 병합이나 운영 데이터 복구 수용 잔여. 근거 없는 종료를 하지 않았음.
+- #578은 측정 조건부 Redis 이슈이며 즉시 도입 금지 결정 유지.
+- 미완료: Issue별 최신 코드/운영/CI 대조, 완료 항목 종료, 미구현 사항 수정 및 검증, PR 생성. 이번 변경은 리포트이며 기능 코드는 아직 수정하지 않았음.
+
 # handoff.md
 
 ## 2026-12-03 Journey runtime OpenAPI 계약 가드 (#886)
