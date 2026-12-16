@@ -1,0 +1,1332 @@
+{
+  "preservedLogicalRelationships": [
+    {
+      "definition": "Ref: ai_active_corpus.revision_id > ai_corpus_revisions.revision_id",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_documents.revision_id > ai_corpus_revisions.revision_id",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_chunks.(revision_id, document_id) > ai_documents.(revision_id, document_id)",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_embeddings.(revision_id, chunk_id) > ai_chunks.(revision_id, chunk_id)",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_corpus_sync_runs.revision_id > ai_corpus_revisions.revision_id",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_source_revocations.last_sequence > ai_revocation_events.sequence",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_place_revocations.last_sequence > ai_revocation_events.sequence",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: audio_odii_stories.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_spot_versions.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_story_versions.story_id > audio_odii_stories.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_story_versions.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_subtitle_lines.story_id > audio_odii_stories.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_place_odii_links.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_story_content_tag_versions.(revision_id, story_id) > audio_story_versions.(revision_id, story_id)",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: catalog_regions.parent_id >? catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_region_source_codes.region_id > catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_region_boundaries.region_id > catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_dataset_revisions.base_revision_id >? catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_active_datasets.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_sources.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.region_id >? catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_content_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_content_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_intro_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_intro_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_info_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_info_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_image_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_image_versions.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_image_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_hanok_detail_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_hanok_detail_versions.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_hanok_detail_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_content_tag_versions.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_place_read_projection.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_place_category_projection.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_scope_count_projection.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_projection_publications.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "run_id uuid [not null, ref: > selected_discovery_runs.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "id uuid [pk, ref: > selected_discovery_runs.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "base_revision_id uuid [ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: community_review_likes.review_id > community_visit_reviews.id",
+      "source": "modules/community.dbml"
+    },
+    {
+      "definition": "Ref: community_review_reports.review_id > community_visit_reviews.id",
+      "source": "modules/community.dbml"
+    },
+    {
+      "definition": "Ref: community_review_moderation_actions.review_id > community_visit_reviews.id",
+      "source": "modules/community.dbml"
+    },
+    {
+      "definition": "Ref: discovery_runs.exploration_id > discovery_explorations.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_run_commands.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: journey_query_grants.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: journey_run_ai_bindings.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_proposals.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_proposals.exploration_id > discovery_explorations.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_turns.exploration_id > discovery_explorations.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: identity_external_accounts.member_id > identity_members.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_sessions.member_id > identity_members.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_oauth_states.guest_id >? identity_guests.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_exploration_grants.member_id > identity_members.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_admin_access_token_revocations.admin_id > identity_admin_accounts.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: insights_target_place_links.target_id > insights_tourism_targets.id",
+      "source": "modules/insights.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_runs.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_reviews.validation_run_id > k_content_validation_runs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_reviews.relation_id >? k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_audit.validation_run_id > k_content_validation_runs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_audit.review_id >? k_content_validation_reviews.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_runs.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_evidence.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_receipts.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_events.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_aliases.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_metadata_sources.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_units.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_party_aliases.party_id > k_content_creative_parties.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_credits.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_credits.party_id > k_content_creative_parties.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_credits.source_id > k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_place_relations.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_evidence.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_appearance_contexts.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_appearance_contexts.unit_id >? k_content_units.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_appearance_contexts.evidence_id > k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_aliases.tag_id > k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_tags.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_tags.tag_id > k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_tags.source_id > k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_tags.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_tags.tag_id > k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_tags.evidence_id > k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.k_content_id >? k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.relation_id >? k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.source_id >? k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.evidence_id >? k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.resolved_tag_id >? k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_summary_points.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_summary_points.source_id > k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_summary_points.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_summary_points.evidence_id > k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_checkpoints.run_id > operations_sync_runs.id",
+      "source": "modules/operations.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_quarantine.run_id > operations_sync_runs.id",
+      "source": "modules/operations.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_failures.run_id > operations_sync_runs.id",
+      "source": "modules/operations.dbml"
+    },
+    {
+      "definition": "Ref: catalog_regions.parent_id >? catalog_regions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: audio_place_odii_links.place_id > catalog_place_identity.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: audio_revision_stages.revision_id > catalog_dataset_revisions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_member_id >? identity_members.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_guest_id >? identity_guests.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.region_id >? catalog_regions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.member_id > identity_members.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.source_exploration_id >? discovery_explorations.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.member_id > identity_members.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.place_id > catalog_place_identity.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.revision_id > catalog_dataset_revisions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.region_id > catalog_regions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_runs.revision_id >? catalog_dataset_revisions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: identity_oauth_states.exploration_id >? discovery_explorations.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: identity_exploration_grants.exploration_id > discovery_explorations.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_member_id >? identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_guest_id >? identity_guests.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.region_id >? catalog_regions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.source_exploration_id >? discovery_explorations.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_review_likes.member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_review_reports.reporter_member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: audio_place_odii_links.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: audio_revision_stages.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.region_id > catalog_regions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_tourism_targets.region_id > catalog_regions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_target_place_links.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_concentration_observations.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_concentration_observations.target_id > insights_tourism_targets.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_runs.revision_id >? catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_watermarks.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_public_ids.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: catalog_external_places.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: catalog_external_places.public_place_id > catalog_place_public_ids.public_id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: k_content_place_relations.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_jobs.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: selected_discovery_public_items.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    }
+  ],
+  "tables": [
+    {
+      "actualTable": "onmaru.ai_corpus_revisions",
+      "logicalTable": "ai_corpus_revisions",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_active_corpus",
+      "logicalTable": "ai_active_corpus",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_documents",
+      "logicalTable": "ai_documents",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_chunks",
+      "logicalTable": "ai_chunks",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_embeddings",
+      "logicalTable": "ai_embeddings",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_revocation_events",
+      "logicalTable": "ai_revocation_events",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_source_revocations",
+      "logicalTable": "ai_source_revocations",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_place_revocations",
+      "logicalTable": "ai_place_revocations",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_corpus_sync_runs",
+      "logicalTable": "ai_corpus_sync_runs",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_odii_spots",
+      "logicalTable": "audio_odii_spots",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_odii_stories",
+      "logicalTable": "audio_odii_stories",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_spot_versions",
+      "logicalTable": "audio_spot_versions",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_story_versions",
+      "logicalTable": "audio_story_versions",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_revision_stages",
+      "logicalTable": "audio_revision_stages",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_subtitle_lines",
+      "logicalTable": "audio_subtitle_lines",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_place_odii_links",
+      "logicalTable": "audio_place_odii_links",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_story_content_tag_versions",
+      "logicalTable": "audio_story_content_tag_versions",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_story_play_events",
+      "logicalTable": "audio_story_play_events",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_regions",
+      "logicalTable": "catalog_regions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_region_source_codes",
+      "logicalTable": "catalog_region_source_codes",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_region_boundaries",
+      "logicalTable": "catalog_region_boundaries",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_dataset_revisions",
+      "logicalTable": "catalog_dataset_revisions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_active_datasets",
+      "logicalTable": "catalog_active_datasets",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_identity",
+      "logicalTable": "catalog_place_identity",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_public_ids",
+      "logicalTable": "catalog_place_public_ids",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_external_places",
+      "logicalTable": "catalog_external_places",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_sources",
+      "logicalTable": "catalog_place_sources",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_versions",
+      "logicalTable": "catalog_place_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.map_place_read_projection",
+      "logicalTable": "map_place_read_projection",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.map_place_category_projection",
+      "logicalTable": "map_place_category_projection",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.map_scope_count_projection",
+      "logicalTable": "map_scope_count_projection",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.map_projection_publications",
+      "logicalTable": "map_projection_publications",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_kto_korean_content_versions",
+      "logicalTable": "catalog_kto_korean_content_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_kto_korean_intro_versions",
+      "logicalTable": "catalog_kto_korean_intro_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_kto_korean_info_versions",
+      "logicalTable": "catalog_kto_korean_info_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_image_versions",
+      "logicalTable": "catalog_place_image_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_hanok_detail_versions",
+      "logicalTable": "catalog_hanok_detail_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_content_tag_versions",
+      "logicalTable": "catalog_place_content_tag_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.content_tag_overrides",
+      "logicalTable": "content_tag_overrides",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_runs",
+      "logicalTable": "selected_discovery_runs",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_checkpoints",
+      "logicalTable": "selected_discovery_checkpoints",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_revisions",
+      "logicalTable": "selected_discovery_revisions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_candidates",
+      "logicalTable": "selected_discovery_candidates",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_quarantines",
+      "logicalTable": "selected_discovery_quarantines",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_approvals",
+      "logicalTable": "selected_discovery_approvals",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_approval_audit",
+      "logicalTable": "selected_discovery_approval_audit",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_public_items",
+      "logicalTable": "selected_discovery_public_items",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.selected_discovery_active",
+      "logicalTable": "selected_discovery_active",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualTable": "onmaru.community_visit_reviews",
+      "logicalTable": "community_visit_reviews",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualTable": "onmaru.community_review_likes",
+      "logicalTable": "community_review_likes",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualTable": "onmaru.community_review_reports",
+      "logicalTable": "community_review_reports",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualTable": "onmaru.community_review_moderation_actions",
+      "logicalTable": "community_review_moderation_actions",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualTable": "onmaru.discovery_explorations",
+      "logicalTable": "discovery_explorations",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.discovery_runs",
+      "logicalTable": "discovery_runs",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_run_ai_bindings",
+      "logicalTable": "journey_run_ai_bindings",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_query_grants",
+      "logicalTable": "journey_query_grants",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.discovery_run_commands",
+      "logicalTable": "discovery_run_commands",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.discovery_proposals",
+      "logicalTable": "discovery_proposals",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.discovery_turns",
+      "logicalTable": "discovery_turns",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_members",
+      "logicalTable": "identity_members",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_external_accounts",
+      "logicalTable": "identity_external_accounts",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_sessions",
+      "logicalTable": "identity_sessions",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_guests",
+      "logicalTable": "identity_guests",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_oauth_states",
+      "logicalTable": "identity_oauth_states",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_exploration_grants",
+      "logicalTable": "identity_exploration_grants",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_admin_accounts",
+      "logicalTable": "identity_admin_accounts",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_admin_access_token_revocations",
+      "logicalTable": "identity_admin_access_token_revocations",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualTable": "onmaru.insights_visitor_observations",
+      "logicalTable": "insights_visitor_observations",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualTable": "onmaru.insights_tourism_targets",
+      "logicalTable": "insights_tourism_targets",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualTable": "onmaru.insights_target_place_links",
+      "logicalTable": "insights_target_place_links",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualTable": "onmaru.insights_concentration_observations",
+      "logicalTable": "insights_concentration_observations",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_saved_journeys",
+      "logicalTable": "journey_saved_journeys",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_saved_resources",
+      "logicalTable": "journey_saved_resources",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_saved_places",
+      "logicalTable": "journey_saved_places",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_saved_odii_stories",
+      "logicalTable": "journey_saved_odii_stories",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_contents",
+      "logicalTable": "k_contents",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_aliases",
+      "logicalTable": "k_content_aliases",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_metadata_sources",
+      "logicalTable": "k_content_metadata_sources",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_units",
+      "logicalTable": "k_content_units",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_creative_parties",
+      "logicalTable": "k_content_creative_parties",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_party_aliases",
+      "logicalTable": "k_content_party_aliases",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_credits",
+      "logicalTable": "k_content_credits",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_place_relations",
+      "logicalTable": "k_content_place_relations",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_relation_evidence",
+      "logicalTable": "k_content_relation_evidence",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_appearance_contexts",
+      "logicalTable": "k_content_appearance_contexts",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_tags",
+      "logicalTable": "k_content_tags",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_tag_aliases",
+      "logicalTable": "k_content_tag_aliases",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_work_tags",
+      "logicalTable": "k_content_work_tags",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_relation_tags",
+      "logicalTable": "k_content_relation_tags",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_tag_candidates",
+      "logicalTable": "k_content_tag_candidates",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_work_summary_points",
+      "logicalTable": "k_content_work_summary_points",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_relation_summary_points",
+      "logicalTable": "k_content_relation_summary_points",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_research_jobs",
+      "logicalTable": "k_content_research_jobs",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_research_runs",
+      "logicalTable": "k_content_research_runs",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_research_evidence",
+      "logicalTable": "k_content_research_evidence",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_research_receipts",
+      "logicalTable": "k_content_research_receipts",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_research_events",
+      "logicalTable": "k_content_research_events",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_validation_runs",
+      "logicalTable": "k_content_validation_runs",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_validation_reviews",
+      "logicalTable": "k_content_validation_reviews",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.k_content_validation_audit",
+      "logicalTable": "k_content_validation_audit",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_idempotency",
+      "logicalTable": "operations_idempotency",
+      "present": false,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_admission",
+      "logicalTable": "operations_admission",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_admission_audit",
+      "logicalTable": "operations_admission_audit",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_schedules",
+      "logicalTable": "operations_sync_schedules",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_runs",
+      "logicalTable": "operations_sync_runs",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_failures",
+      "logicalTable": "operations_sync_failures",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_checkpoints",
+      "logicalTable": "operations_sync_checkpoints",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_leases",
+      "logicalTable": "operations_sync_leases",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_watermarks",
+      "logicalTable": "operations_sync_watermarks",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_quarantine",
+      "logicalTable": "operations_sync_quarantine",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_members",
+      "logicalTable": "identity_members",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.identity_guests",
+      "logicalTable": "identity_guests",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_regions",
+      "logicalTable": "catalog_regions",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_dataset_revisions",
+      "logicalTable": "catalog_dataset_revisions",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.catalog_place_identity",
+      "logicalTable": "catalog_place_identity",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_odii_stories",
+      "logicalTable": "audio_odii_stories",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_place_odii_links",
+      "logicalTable": "audio_place_odii_links",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.audio_revision_stages",
+      "logicalTable": "audio_revision_stages",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.insights_visitor_observations",
+      "logicalTable": "insights_visitor_observations",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.discovery_explorations",
+      "logicalTable": "discovery_explorations",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_saved_journeys",
+      "logicalTable": "journey_saved_journeys",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.journey_saved_resources",
+      "logicalTable": "journey_saved_resources",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.community_visit_reviews",
+      "logicalTable": "community_visit_reviews",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.operations_sync_runs",
+      "logicalTable": "operations_sync_runs",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualTable": "onmaru.ai_documents",
+      "logicalTable": "ai_documents",
+      "present": false,
+      "source": "overview.dbml"
+    }
+  ]
+}

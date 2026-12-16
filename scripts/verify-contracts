@@ -78,10 +78,6 @@ python3 scripts/test/validate-r2-contract.py
 python3 scripts/test/validate-r2-e2e-gate.py
 python3 scripts/test/validate-journey-e2e-gate.py
 
-tmp_dir="$(mktemp -d)"
-trap 'rm -rf "$tmp_dir"' EXIT
-
-"$script_dir/dbml2sql" docs/database/schema.dbml --postgres >"$tmp_dir/onmaru-dbml-verify.sql"
-AZIMUTT_OUTPUT_DIR="$tmp_dir" node scripts/azimutt-export.mjs
-
-compare_generated_artifacts "$tmp_dir"
+# Historical DBML/Azimutt reproduction is available via --artifacts-only.
+# Live schema drift is checked in the Docker-enabled database CI job.
+python3 scripts/database/verify_generated.py

@@ -96,7 +96,7 @@ test('CI displays bilingual check names and preserves required check identity', 
   assert.match(workflow, /- name: Test Evidence · JUnit 실행 증거 생성/);
   assert.match(workflow, /- name: Required Verdict · 필수 검사 결과 판정/);
   assert.match(workflow, /^    needs: plan$/m);
-  assert.match(workflow, /^    needs: \[plan, hygiene, java, contract, ai\]$/m);
+  assert.match(workflow, /^    needs: \[plan, hygiene, java, contract, ai, database\]$/m);
   assert.match(workflow, /node scripts\/ci\/select-ci-checks\.mjs/);
   assert.match(workflow, /node scripts\/ci\/verify-required-checks\.mjs/);
   assert.match(workflow, /compile-affected-plan\.mjs/);

@@ -1,3 +1,9 @@
+## 2026-12-16 #804~#806 통합 PR
+
+- 사용자 지시: 관련 DB 작업을 한 PR로 묶고 검증·병합 후 관련 Issue 종료.
+- feature/804-database-docs에서 disposable PostgreSQL introspection 생성기, clean/previous upgrade/validate 및 drift gate, legacy 보존 문서 전환을 구현 중.
+- #802 상위 acceptance도 함께 대조. Redis는 별도 협의 전 보류.
+
 ## 2026-12-16 #803 구현·검증
 
 - 브랜치 feature/803-flyway-registry. V074로 중복 reservation 테이블 제거, JSON registry 제거, 과거 SQL 불변 유지.
