@@ -14,7 +14,7 @@ from pipeline_toolkit.contracts.module_evidence import (
     validate_module_evidence,
 )
 
-TOOLKIT_REF = "7ecbb89aae771604d9c1c532cf123f239e279110"
+TOOLKIT_REF = "a1f6fdcc9c2d5c4f7a44edf2f0b5162ea084b23a"
 IDENTITY_FIELDS = (
     "runner_image", "java_version", "python_version", "cache_state",
     "database_fixture", "cpu_memory_profile", "dependency_mode", "config_catalog_hash",

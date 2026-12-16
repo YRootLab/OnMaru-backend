@@ -1,3 +1,7 @@
+# 현재 작업: Toolkit 계약 전환
+
+- Issue #867, Toolkit #150. Branch `fix/867-toolkit-contract-ref`. Toolkit ref를 검증된 a1f6fdc로 통일한다. 기존 로컬 변경은 별도 worktree로 보존. 선택 테스트 승격 변경 없음. Gradle drift 성공, 관련 Node 35 passed(기본 및 실제 소스), 정확한 고정 Toolkit의 연동 17 passed. 운영 기준은 docs/ci/toolkit-contract-upgrade.md.
+
 ## 2026-12-16 #803 구현·검증
 
 - 브랜치 feature/803-flyway-registry. V074로 중복 reservation 테이블 제거, JSON registry 제거, 과거 SQL 불변 유지.
