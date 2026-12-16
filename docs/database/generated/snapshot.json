@@ -16052,7 +16052,7 @@
     "schema_name" : "onmaru",
     "table_name" : "stamp_check_ins"
   }, {
-    "definition" : "CHECK (check_in_bucket = date_bin('00:15:00'::interval, checked_in_at, '2000-01-01 09:00:00+09'::timestamp with time zone))",
+    "definition" : "CHECK (check_in_bucket = date_bin('00:15:00'::interval, checked_in_at, '2000-01-01 00:00:00+00'::timestamp with time zone))",
     "kind" : "c",
     "name" : "stamp_check_ins_bucket_ck",
     "referenced_table" : "",

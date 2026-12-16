@@ -3121,7 +3121,7 @@ END)`
 | accuracy_meters | integer (int4) | NO |  |
 
 - `stamp_check_ins_accuracy_ck` (c): `CHECK (accuracy_meters > 0 AND accuracy_meters <= 100)`
-- `stamp_check_ins_bucket_ck` (c): `CHECK (check_in_bucket = date_bin('00:15:00'::interval, checked_in_at, '2000-01-01 09:00:00+09'::timestamp with time zone))`
+- `stamp_check_ins_bucket_ck` (c): `CHECK (check_in_bucket = date_bin('00:15:00'::interval, checked_in_at, '2000-01-01 00:00:00+00'::timestamp with time zone))`
 - `stamp_check_ins_distance_ck` (c): `CHECK (distance_meters >= 0 AND distance_meters <= 300)`
 - `stamp_check_ins_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
 - `stamp_check_ins_member_id_uq` (u): `UNIQUE (member_id, id)`

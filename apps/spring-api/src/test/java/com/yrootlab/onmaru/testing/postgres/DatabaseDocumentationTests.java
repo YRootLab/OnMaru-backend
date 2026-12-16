@@ -19,6 +19,12 @@ class DatabaseDocumentationTests {
         flyway.validate();
         var snapshot = new TreeMap<String,Object>();
         try (var c = DriverManager.getConnection(url, "onmaru_test", "onmaru_test")) {
+            // pg_get_constraintdef renders timestamptz literals in session time zone.
+            // Canonicalize the catalog session, not the schema or migration bytes.
+            try (var settings=c.createStatement()) {
+                settings.execute("SET TIME ZONE 'UTC'");
+                settings.execute("SET DateStyle TO 'ISO, YMD'");
+            }
             var queries = new LinkedHashMap<String,String>();
             queries.put("columns", "SELECT table_schema, table_name, column_name, ordinal_position, data_type, udt_name, is_nullable, column_default FROM information_schema.columns WHERE table_schema IN ('onmaru','onmaru_registry') ORDER BY table_schema,table_name,ordinal_position");
             queries.put("tables", "SELECT table_schema,table_name,table_type FROM information_schema.tables WHERE table_schema IN ('onmaru','onmaru_registry') ORDER BY table_schema,table_name");
