@@ -1,5 +1,6 @@
 """Compare generated trees including missing/extra files; never writes artifacts."""
 import sys
+import difflib
 from pathlib import Path
 
 def compare(expected, actual):
@@ -8,7 +9,13 @@ def compare(expected, actual):
     left, right = contents(Path(expected)), contents(Path(actual))
     changed = sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k))
     if changed:
-        raise ValueError('Database docs drift: ' + ', '.join(changed) + '\nRun: scripts/generate-database-docs')
+        details=[]
+        for name in changed:
+            if name.endswith('.json'):
+                before=left.get(name,b'').decode().splitlines()
+                after=right.get(name,b'').decode().splitlines()
+                details.extend(list(difflib.unified_diff(before,after,fromfile='committed/'+name,tofile='generated/'+name))[:100])
+        raise ValueError('Database docs drift: ' + ', '.join(changed) + '\n' + '\n'.join(details) + '\nRun: scripts/generate-database-docs')
 
 if __name__ == '__main__':
     try:
