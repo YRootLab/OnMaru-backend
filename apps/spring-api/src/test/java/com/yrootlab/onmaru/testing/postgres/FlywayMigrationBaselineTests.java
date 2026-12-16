@@ -54,12 +54,8 @@ class FlywayMigrationBaselineTests {
                     FROM information_schema.schemata
                     WHERE schema_name IN ('onmaru', 'onmaru_registry')
                     """)).isEqualTo(2);
-            assertThat(countRows(statement, """
-                    SELECT COUNT(*)
-                    FROM onmaru_registry.migration_version_reservations
-                    WHERE reserved_for = 'D01'
-                      AND version = '001'
-                    """)).isEqualTo(1);
+            assertThat(countRows(statement, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'onmaru_registry' AND table_name = 'migration_version_reservations'"))
+                    .isZero();
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM pg_roles
@@ -83,7 +79,7 @@ class FlywayMigrationBaselineTests {
         try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, "SELECT COUNT(*) FROM legacy_baseline_marker")).isEqualTo(1);
-            assertThat(countRows(statement, "SELECT COUNT(*) FROM onmaru_registry.migration_version_reservations"))
+            assertThat(countRows(statement, "SELECT COUNT(*) FROM flyway_schema_history WHERE success"))
                     .isPositive();
         }
     }

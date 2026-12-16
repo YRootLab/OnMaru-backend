@@ -14,9 +14,9 @@ OnMaru ERD의 source of truth는 DBML이고, GitHub에서 사람이 볼 시각 �
 | Azimutt import 파일 | `docs/database/azimutt/onmaru-schema.azimutt-strict.sql` |
 | GitHub 공유 이미지 | `docs/database/azimutt/exports/*.png` |
 | 운영 migration | `apps/spring-api/src/main/resources/db/migration/baseline`의 Flyway SQL |
-| migration registry | `db/migration/registry/migrations.json` |
+| migration 실행 이력 | `flyway_schema_history` 및 [migration 정책](migration-policy.md) |
 
-실행 DDL과 경쟁 상태의 구현 기준은 [migration and concurrency proof plan](migration-and-concurrency.md)에 둔다. D01 baseline은 schema namespace, version registry, role grant를 만들고, 후속 업무 테이블 migration은 registry의 예약 규칙을 따라 새 Flyway version으로 추가한다.
+실행 DDL과 경쟁 상태의 구현 기준은 [migration and concurrency proof plan](migration-and-concurrency.md)에 둔다. D01 baseline은 schema namespace, version registry, role grant를 만들고, 후속 migration은 [Flyway 정책](migration-policy.md)에 따라 새 version으로 추가한다.
 
 ChartDB, drawDB, ERDCloud, dbdiagram.io, D2, Graphviz 산출물은 기본 경로에서 제외했다. Azimutt가 무료로 잘 동작하고, 모듈별 view를 PNG로 export해서 GitHub에 올리는 흐름이 현재 프로젝트에 가장 단순하다.
 
@@ -48,7 +48,7 @@ docs/database/
     └── ai.dbml
 ```
 
-실행 migration registry는 repository root의 `db/migration/registry/migrations.json`에서 관리한다. Spring Boot는 `spring.flyway.locations=classpath:db/migration/baseline`으로 baseline migration을 읽는다.
+V074부터 별도 JSON/reservation registry를 제거하고 Flyway 실행 이력으로 관리한다. Spring Boot는 `spring.flyway.locations=classpath:db/migration/baseline`으로 baseline migration을 읽는다.
 
 ## 빠른 실행
 

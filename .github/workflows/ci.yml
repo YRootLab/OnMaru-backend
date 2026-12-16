@@ -55,9 +55,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Repository Checks · 문서·구조·자동화 검사
         run: |
           git diff --check
+          if [ "${{ github.event_name }}" = pull_request ]; then node scripts/verify-migration-policy.mjs "${{ github.event.pull_request.base.sha }}"; fi
           test -d docs
           test -f docs/database/schema.md
           test -L docs/backend_schema_design_guide.md

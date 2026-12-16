@@ -1,3 +1,15 @@
+## 2026-12-16 #803 구현·검증
+
+- 브랜치 feature/803-flyway-registry. V074로 중복 reservation 테이블 제거, JSON registry 제거, 과거 SQL 불변 유지.
+- CI PR base 기준 기존 migration 수정/삭제 및 번호 중복 검사 추가. Flyway 작성·lock·복구 정책 문서와 schema 갱신.
+- Java 21 baseline/upgrade/map constraints focused tests 성공. Node 전체 266 pass/1 skip 후 추가 정책 단위 4개 통과. CI contract 38개 통과. verify-contracts 성공.
+- Redis 도입은 사용자와 별도 논의하며 보류. 현재 열린 PR 없음 확인 후 #803 작업. 배포나 운영 DB 변경 없음.
+
+## 2026-12-16 Issue 수행 재개
+
+- 사용자 승인: CI 통과 PR 병합 및 Issue 수행·완료 종료. Redis 도입은 사용자와 별도 논의 후 결정하며 현재 추가하지 않는다.
+- 열린 PR 없음 확인. #803부터 registry 제거와 불변성 검사 구현.
+
 ## 2026-12-15 추가 진행
 
 - #843: /tmp/onmaru-843, feature/843-locale-preparation, commit 7e8e7d0c. locale query/header 수용 filter와 테스트 3개 및 API 문서 추가. Java 21 focused tests 성공. develop 대상 PR 생성. 공급자 다국어 조사·AI 연계는 남아 있으므로 Refs 사용.
