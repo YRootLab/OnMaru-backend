@@ -1,0 +1,338 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="3620" role="img" aria-label="k_content ERD">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#536878"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30" font-size="22">k_content: actual tables and FK relations</text>
+<path d="M1300,320 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M260,640 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (evidence_id, relation_id) REFERENCES onmaru.k_content_relation_evidence(id, relation_id)</title></path>
+<path d="M260,640 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (relation_id, k_content_id) REFERENCES onmaru.k_content_place_relations(id, k_content_id)</title></path>
+<path d="M260,640 L260,2630" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (unit_id, k_content_id) REFERENCES onmaru.k_content_units(id, k_content_id)</title></path>
+<path d="M780,640 L1300,710" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (batch_id) REFERENCES onmaru.k_content_label_batches(id)</title></path>
+<path d="M260,960 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M260,960 L1300,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (party_id) REFERENCES onmaru.k_content_creative_parties(id)</title></path>
+<path d="M260,960 L260,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_id, k_content_id) REFERENCES onmaru.k_content_metadata_sources(id, k_content_id)</title></path>
+<path d="M780,960 L1300,710" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (batch_id) REFERENCES onmaru.k_content_label_batches(id)</title></path>
+<path d="M260,1280 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M780,1280 L1300,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (party_id) REFERENCES onmaru.k_content_creative_parties(id)</title></path>
+<path d="M1300,1280 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M1300,1280 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M780,1600 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (relation_id) REFERENCES onmaru.k_content_place_relations(id)</title></path>
+<path d="M1300,1600 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (evidence_id, relation_id) REFERENCES onmaru.k_content_relation_evidence(id, relation_id)</title></path>
+<path d="M260,1920 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (evidence_id, relation_id) REFERENCES onmaru.k_content_relation_evidence(id, relation_id)</title></path>
+<path d="M260,1920 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (relation_id) REFERENCES onmaru.k_content_place_relations(id)</title></path>
+<path d="M260,1920 L1300,2310" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (tag_id, scope) REFERENCES onmaru.k_content_tags(id, scope)</title></path>
+<path d="M780,1920 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (job_id) REFERENCES onmaru.k_content_research_jobs(id)</title></path>
+<path d="M1300,1920 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (job_id) REFERENCES onmaru.k_content_research_jobs(id)</title></path>
+<path d="M260,2240 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M780,2240 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (job_id) REFERENCES onmaru.k_content_research_jobs(id)</title></path>
+<path d="M1300,2240 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (job_id) REFERENCES onmaru.k_content_research_jobs(id)</title></path>
+<path d="M260,2560 L1300,2310" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (tag_id) REFERENCES onmaru.k_content_tags(id)</title></path>
+<path d="M260,2560 L1300,2310" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (tag_id, scope, group_code) REFERENCES onmaru.k_content_tags(id, scope, group_code)</title></path>
+<path d="M780,2560 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (evidence_id, relation_id) REFERENCES onmaru.k_content_relation_evidence(id, relation_id)</title></path>
+<path d="M780,2560 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M780,2560 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (relation_id) REFERENCES onmaru.k_content_place_relations(id)</title></path>
+<path d="M780,2560 L1300,2310" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (resolved_tag_id) REFERENCES onmaru.k_content_tags(id)</title></path>
+<path d="M780,2560 L260,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_id, k_content_id) REFERENCES onmaru.k_content_metadata_sources(id, k_content_id)</title></path>
+<path d="M260,2880 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M780,2880 L1300,2630" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (review_id) REFERENCES onmaru.k_content_validation_reviews(id)</title></path>
+<path d="M780,2880 L260,2950" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (validation_run_id) REFERENCES onmaru.k_content_validation_runs(id)</title></path>
+<path d="M1300,2880 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (relation_id) REFERENCES onmaru.k_content_place_relations(id)</title></path>
+<path d="M1300,2880 L260,2950" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (validation_run_id) REFERENCES onmaru.k_content_validation_runs(id)</title></path>
+<path d="M260,3200 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (job_id) REFERENCES onmaru.k_content_research_jobs(id)</title></path>
+<path d="M780,3200 L260,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_id, k_content_id) REFERENCES onmaru.k_content_metadata_sources(id, k_content_id)</title></path>
+<path d="M1300,3200 L260,3270" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (k_content_id) REFERENCES onmaru.k_contents(id)</title></path>
+<path d="M1300,3200 L260,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_id, k_content_id) REFERENCES onmaru.k_content_metadata_sources(id, k_content_id)</title></path>
+<path d="M1300,3200 L1300,2310" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (tag_id, scope) REFERENCES onmaru.k_content_tags(id, scope)</title></path>
+<rect x="20" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="92" font-size="14">onmaru.catalog_place_identity</text>
+<text x="30" y="115" font-size="13">id : uuid</text>
+<text x="30" y="135" font-size="13">created_at : timestamptz</text>
+<rect x="540" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="92" font-size="14">onmaru.k_content_active_candidate_labels</text>
+<text x="550" y="115" font-size="13">batch_id : uuid</text>
+<text x="550" y="135" font-size="13">content_id : varchar</text>
+<text x="550" y="155" font-size="13">source_hash : bpchar</text>
+<text x="550" y="175" font-size="13">decision : varchar</text>
+<text x="550" y="195" font-size="13">reason_code : varchar</text>
+<text x="550" y="215" font-size="13">role : varchar</text>
+<text x="550" y="235" font-size="13">research_status : varchar</text>
+<text x="550" y="255" font-size="13">label : jsonb</text>
+<rect x="1060" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="92" font-size="14">onmaru.k_content_aliases</text>
+<text x="1070" y="115" font-size="13">id : uuid</text>
+<text x="1070" y="135" font-size="13">k_content_id : uuid</text>
+<text x="1070" y="155" font-size="13">alias_text : varchar</text>
+<text x="1070" y="175" font-size="13">normalized_alias : varchar</text>
+<text x="1070" y="195" font-size="13">created_at : timestamptz</text>
+<rect x="20" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="412" font-size="14">onmaru.k_content_appearance_contexts</text>
+<text x="30" y="435" font-size="13">id : uuid</text>
+<text x="30" y="455" font-size="13">relation_id : uuid</text>
+<text x="30" y="475" font-size="13">k_content_id : uuid</text>
+<text x="30" y="495" font-size="13">unit_id : uuid</text>
+<text x="30" y="515" font-size="13">evidence_id : uuid</text>
+<text x="30" y="535" font-size="13">scene_description : text</text>
+<text x="30" y="555" font-size="13">document_location : text</text>
+<rect x="540" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="412" font-size="14">onmaru.k_content_candidate_labels</text>
+<text x="550" y="435" font-size="13">batch_id : uuid</text>
+<text x="550" y="455" font-size="13">content_id : varchar</text>
+<text x="550" y="475" font-size="13">source_hash : bpchar</text>
+<text x="550" y="495" font-size="13">decision : varchar</text>
+<text x="550" y="515" font-size="13">reason_code : varchar</text>
+<text x="550" y="535" font-size="13">role : varchar</text>
+<text x="550" y="555" font-size="13">research_status : varchar</text>
+<text x="550" y="575" font-size="13">label : jsonb</text>
+<rect x="1060" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="412" font-size="14">onmaru.k_content_creative_parties</text>
+<text x="1070" y="435" font-size="13">id : uuid</text>
+<text x="1070" y="455" font-size="13">name : varchar</text>
+<text x="1070" y="475" font-size="13">normalized_name : varchar</text>
+<text x="1070" y="495" font-size="13">party_type : varchar</text>
+<text x="1070" y="515" font-size="13">status : varchar</text>
+<text x="1070" y="535" font-size="13">created_at : timestamptz</text>
+<rect x="20" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="732" font-size="14">onmaru.k_content_credits</text>
+<text x="30" y="755" font-size="13">id : uuid</text>
+<text x="30" y="775" font-size="13">k_content_id : uuid</text>
+<text x="30" y="795" font-size="13">party_id : uuid</text>
+<text x="30" y="815" font-size="13">source_id : uuid</text>
+<text x="30" y="835" font-size="13">role : varchar</text>
+<rect x="540" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="732" font-size="14">onmaru.k_content_label_active</text>
+<text x="550" y="755" font-size="13">singleton : bool</text>
+<text x="550" y="775" font-size="13">batch_id : uuid</text>
+<text x="550" y="795" font-size="13">activated_at : timestamptz</text>
+<rect x="1060" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="732" font-size="14">onmaru.k_content_label_batches</text>
+<text x="1070" y="755" font-size="13">id : uuid</text>
+<text x="1070" y="775" font-size="13">captured_at : timestamptz</text>
+<text x="1070" y="795" font-size="13">policy_version : varchar</text>
+<text x="1070" y="815" font-size="13">expected_count : int4</text>
+<text x="1070" y="835" font-size="13">label_set_sha256 : bpchar</text>
+<text x="1070" y="855" font-size="13">official_source_sha256 : bpchar</text>
+<text x="1070" y="875" font-size="13">evidence_audit_sha256 : bpchar</text>
+<text x="1070" y="895" font-size="13">place_summary_sha256 : bpchar</text>
+<text x="1070" y="915" font-size="13">status : varchar</text>
+<text x="1070" y="945" font-size="13">+ 3 columns — see schema.md</text>
+<rect x="20" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1052" font-size="14">onmaru.k_content_metadata_sources</text>
+<text x="30" y="1075" font-size="13">id : uuid</text>
+<text x="30" y="1095" font-size="13">k_content_id : uuid</text>
+<text x="30" y="1115" font-size="13">canonical_url : text</text>
+<text x="30" y="1135" font-size="13">source_type : varchar</text>
+<text x="30" y="1155" font-size="13">title : text</text>
+<text x="30" y="1175" font-size="13">publisher : varchar</text>
+<text x="30" y="1195" font-size="13">excerpt : text</text>
+<text x="30" y="1215" font-size="13">document_location : text</text>
+<text x="30" y="1235" font-size="13">published_at : timestamptz</text>
+<text x="30" y="1265" font-size="13">+ 9 columns — see schema.md</text>
+<rect x="540" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1052" font-size="14">onmaru.k_content_party_aliases</text>
+<text x="550" y="1075" font-size="13">id : uuid</text>
+<text x="550" y="1095" font-size="13">party_id : uuid</text>
+<text x="550" y="1115" font-size="13">alias_text : varchar</text>
+<text x="550" y="1135" font-size="13">normalized_alias : varchar</text>
+<rect x="1060" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1052" font-size="14">onmaru.k_content_place_relations</text>
+<text x="1070" y="1075" font-size="13">id : uuid</text>
+<text x="1070" y="1095" font-size="13">place_id : uuid</text>
+<text x="1070" y="1115" font-size="13">k_content_id : uuid</text>
+<text x="1070" y="1135" font-size="13">relation_type : varchar</text>
+<text x="1070" y="1155" font-size="13">status : varchar</text>
+<text x="1070" y="1175" font-size="13">confidence : numeric</text>
+<text x="1070" y="1195" font-size="13">verified_by : varchar</text>
+<text x="1070" y="1215" font-size="13">verified_at : timestamptz</text>
+<text x="1070" y="1235" font-size="13">rule_version : varchar</text>
+<text x="1070" y="1265" font-size="13">+ 4 columns — see schema.md</text>
+<rect x="20" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1372" font-size="14">onmaru.k_content_public_relations</text>
+<text x="30" y="1395" font-size="13">id : uuid</text>
+<text x="30" y="1415" font-size="13">place_id : uuid</text>
+<text x="30" y="1435" font-size="13">k_content_id : uuid</text>
+<text x="30" y="1455" font-size="13">relation_type : varchar</text>
+<text x="30" y="1475" font-size="13">verified_at : timestamptz</text>
+<rect x="540" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1372" font-size="14">onmaru.k_content_relation_evidence</text>
+<text x="550" y="1395" font-size="13">id : uuid</text>
+<text x="550" y="1415" font-size="13">relation_id : uuid</text>
+<text x="550" y="1435" font-size="13">canonical_url : text</text>
+<text x="550" y="1455" font-size="13">source_type : varchar</text>
+<text x="550" y="1475" font-size="13">title : text</text>
+<text x="550" y="1495" font-size="13">publisher : varchar</text>
+<text x="550" y="1515" font-size="13">filming_excerpt : text</text>
+<text x="550" y="1535" font-size="13">document_location : text</text>
+<text x="550" y="1555" font-size="13">published_at : timestamptz</text>
+<text x="550" y="1585" font-size="13">+ 9 columns — see schema.md</text>
+<rect x="1060" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1372" font-size="14">onmaru.k_content_relation_summary_points</text>
+<text x="1070" y="1395" font-size="13">id : uuid</text>
+<text x="1070" y="1415" font-size="13">relation_id : uuid</text>
+<text x="1070" y="1435" font-size="13">position : int2</text>
+<text x="1070" y="1455" font-size="13">summary_text : varchar</text>
+<text x="1070" y="1475" font-size="13">evidence_id : uuid</text>
+<text x="1070" y="1495" font-size="13">status : varchar</text>
+<text x="1070" y="1515" font-size="13">generated_at : timestamptz</text>
+<text x="1070" y="1535" font-size="13">prompt_version : varchar</text>
+<text x="1070" y="1555" font-size="13">source_fingerprint : varchar</text>
+<text x="1070" y="1585" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="20" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1692" font-size="14">onmaru.k_content_relation_tags</text>
+<text x="30" y="1715" font-size="13">relation_id : uuid</text>
+<text x="30" y="1735" font-size="13">tag_id : uuid</text>
+<text x="30" y="1755" font-size="13">scope : varchar</text>
+<text x="30" y="1775" font-size="13">evidence_id : uuid</text>
+<text x="30" y="1795" font-size="13">status : varchar</text>
+<rect x="540" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1692" font-size="14">onmaru.k_content_research_events</text>
+<text x="550" y="1715" font-size="13">id : uuid</text>
+<text x="550" y="1735" font-size="13">job_id : uuid</text>
+<text x="550" y="1755" font-size="13">event_type : varchar</text>
+<text x="550" y="1775" font-size="13">actor : varchar</text>
+<text x="550" y="1795" font-size="13">detail_code : varchar</text>
+<text x="550" y="1815" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1692" font-size="14">onmaru.k_content_research_evidence</text>
+<text x="1070" y="1715" font-size="13">id : uuid</text>
+<text x="1070" y="1735" font-size="13">job_id : uuid</text>
+<text x="1070" y="1755" font-size="13">canonical_url : text</text>
+<text x="1070" y="1775" font-size="13">title : text</text>
+<text x="1070" y="1795" font-size="13">publisher : varchar</text>
+<text x="1070" y="1815" font-size="13">excerpt : varchar</text>
+<text x="1070" y="1835" font-size="13">observed_at : timestamptz</text>
+<text x="1070" y="1855" font-size="13">source_verified_at : timestamptz</text>
+<text x="1070" y="1875" font-size="13">source_verified_by : varchar</text>
+<rect x="20" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="2012" font-size="14">onmaru.k_content_research_jobs</text>
+<text x="30" y="2035" font-size="13">id : uuid</text>
+<text x="30" y="2055" font-size="13">place_id : uuid</text>
+<text x="30" y="2075" font-size="13">reason : varchar</text>
+<text x="30" y="2095" font-size="13">source_fingerprint : varchar</text>
+<text x="30" y="2115" font-size="13">input_json : jsonb</text>
+<text x="30" y="2135" font-size="13">status : varchar</text>
+<text x="30" y="2155" font-size="13">attempts : int4</text>
+<text x="30" y="2175" font-size="13">requeue_epoch : int4</text>
+<text x="30" y="2195" font-size="13">max_attempts : int4</text>
+<text x="30" y="2225" font-size="13">+ 15 columns — see schema.md</text>
+<rect x="540" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="2012" font-size="14">onmaru.k_content_research_receipts</text>
+<text x="550" y="2035" font-size="13">id : uuid</text>
+<text x="550" y="2055" font-size="13">job_id : uuid</text>
+<text x="550" y="2075" font-size="13">idempotency_key : varchar</text>
+<text x="550" y="2095" font-size="13">request_hash : bpchar</text>
+<text x="550" y="2115" font-size="13">outcome : varchar</text>
+<text x="550" y="2135" font-size="13">worker_id : varchar</text>
+<text x="550" y="2155" font-size="13">lease_token_hash : bpchar</text>
+<text x="550" y="2175" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="2012" font-size="14">onmaru.k_content_research_runs</text>
+<text x="1070" y="2035" font-size="13">id : uuid</text>
+<text x="1070" y="2055" font-size="13">job_id : uuid</text>
+<text x="1070" y="2075" font-size="13">requeue_epoch : int4</text>
+<text x="1070" y="2095" font-size="13">attempt : int4</text>
+<text x="1070" y="2115" font-size="13">worker_id : varchar</text>
+<text x="1070" y="2135" font-size="13">started_at : timestamptz</text>
+<text x="1070" y="2155" font-size="13">finished_at : timestamptz</text>
+<text x="1070" y="2175" font-size="13">outcome : varchar</text>
+<text x="1070" y="2195" font-size="13">failure_code : varchar</text>
+<rect x="20" y="2310" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="2332" font-size="14">onmaru.k_content_tag_aliases</text>
+<text x="30" y="2355" font-size="13">id : uuid</text>
+<text x="30" y="2375" font-size="13">tag_id : uuid</text>
+<text x="30" y="2395" font-size="13">scope : varchar</text>
+<text x="30" y="2415" font-size="13">group_code : varchar</text>
+<text x="30" y="2435" font-size="13">alias_text : varchar</text>
+<text x="30" y="2455" font-size="13">normalized_alias : varchar</text>
+<rect x="540" y="2310" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="2332" font-size="14">onmaru.k_content_tag_candidates</text>
+<text x="550" y="2355" font-size="13">id : uuid</text>
+<text x="550" y="2375" font-size="13">scope : varchar</text>
+<text x="550" y="2395" font-size="13">k_content_id : uuid</text>
+<text x="550" y="2415" font-size="13">relation_id : uuid</text>
+<text x="550" y="2435" font-size="13">source_id : uuid</text>
+<text x="550" y="2455" font-size="13">evidence_id : uuid</text>
+<text x="550" y="2475" font-size="13">raw_label : varchar</text>
+<text x="550" y="2495" font-size="13">normalized_label : varchar</text>
+<text x="550" y="2515" font-size="13">group_hint : varchar</text>
+<text x="550" y="2545" font-size="13">+ 7 columns — see schema.md</text>
+<rect x="1060" y="2310" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="2332" font-size="14">onmaru.k_content_tags</text>
+<text x="1070" y="2355" font-size="13">id : uuid</text>
+<text x="1070" y="2375" font-size="13">code : varchar</text>
+<text x="1070" y="2395" font-size="13">scope : varchar</text>
+<text x="1070" y="2415" font-size="13">group_code : varchar</text>
+<text x="1070" y="2435" font-size="13">label_ko : varchar</text>
+<text x="1070" y="2455" font-size="13">label_en : varchar</text>
+<text x="1070" y="2475" font-size="13">active : bool</text>
+<text x="1070" y="2495" font-size="13">policy_version : varchar</text>
+<rect x="20" y="2630" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="2652" font-size="14">onmaru.k_content_units</text>
+<text x="30" y="2675" font-size="13">id : uuid</text>
+<text x="30" y="2695" font-size="13">k_content_id : uuid</text>
+<text x="30" y="2715" font-size="13">unit_type : varchar</text>
+<text x="30" y="2735" font-size="13">unit_key : varchar</text>
+<text x="30" y="2755" font-size="13">title : varchar</text>
+<rect x="540" y="2630" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="2652" font-size="14">onmaru.k_content_validation_audit</text>
+<text x="550" y="2675" font-size="13">id : uuid</text>
+<text x="550" y="2695" font-size="13">validation_run_id : uuid</text>
+<text x="550" y="2715" font-size="13">review_id : uuid</text>
+<text x="550" y="2735" font-size="13">action : varchar</text>
+<text x="550" y="2755" font-size="13">actor : varchar</text>
+<text x="550" y="2775" font-size="13">detail_code : varchar</text>
+<text x="550" y="2795" font-size="13">recorded_at : timestamptz</text>
+<rect x="1060" y="2630" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="2652" font-size="14">onmaru.k_content_validation_reviews</text>
+<text x="1070" y="2675" font-size="13">id : uuid</text>
+<text x="1070" y="2695" font-size="13">validation_run_id : uuid</text>
+<text x="1070" y="2715" font-size="13">candidate_index : int4</text>
+<text x="1070" y="2735" font-size="13">relation_id : uuid</text>
+<text x="1070" y="2755" font-size="13">reason_code : varchar</text>
+<text x="1070" y="2775" font-size="13">candidate_json : jsonb</text>
+<text x="1070" y="2795" font-size="13">state : varchar</text>
+<text x="1070" y="2815" font-size="13">reviewed_by : varchar</text>
+<text x="1070" y="2835" font-size="13">reviewed_at : timestamptz</text>
+<text x="1070" y="2865" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="20" y="2950" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="2972" font-size="14">onmaru.k_content_validation_runs</text>
+<text x="30" y="2995" font-size="13">id : uuid</text>
+<text x="30" y="3015" font-size="13">job_id : uuid</text>
+<text x="30" y="3035" font-size="13">requeue_epoch : int4</text>
+<text x="30" y="3055" font-size="13">input_fingerprint : bpchar</text>
+<text x="30" y="3075" font-size="13">source_fingerprint : varchar</text>
+<text x="30" y="3095" font-size="13">schema_version : varchar</text>
+<text x="30" y="3115" font-size="13">prompt_version : varchar</text>
+<text x="30" y="3135" font-size="13">model_version : varchar</text>
+<text x="30" y="3155" font-size="13">rule_version : varchar</text>
+<text x="30" y="3185" font-size="13">+ 3 columns — see schema.md</text>
+<rect x="540" y="2950" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="2972" font-size="14">onmaru.k_content_work_summary_points</text>
+<text x="550" y="2995" font-size="13">id : uuid</text>
+<text x="550" y="3015" font-size="13">k_content_id : uuid</text>
+<text x="550" y="3035" font-size="13">position : int2</text>
+<text x="550" y="3055" font-size="13">summary_text : varchar</text>
+<text x="550" y="3075" font-size="13">source_id : uuid</text>
+<text x="550" y="3095" font-size="13">status : varchar</text>
+<text x="550" y="3115" font-size="13">generated_at : timestamptz</text>
+<text x="550" y="3135" font-size="13">prompt_version : varchar</text>
+<text x="550" y="3155" font-size="13">source_fingerprint : varchar</text>
+<text x="550" y="3185" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="1060" y="2950" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="2972" font-size="14">onmaru.k_content_work_tags</text>
+<text x="1070" y="2995" font-size="13">k_content_id : uuid</text>
+<text x="1070" y="3015" font-size="13">tag_id : uuid</text>
+<text x="1070" y="3035" font-size="13">scope : varchar</text>
+<text x="1070" y="3055" font-size="13">source_id : uuid</text>
+<text x="1070" y="3075" font-size="13">status : varchar</text>
+<rect x="20" y="3270" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="3292" font-size="14">onmaru.k_contents</text>
+<text x="30" y="3315" font-size="13">id : uuid</text>
+<text x="30" y="3335" font-size="13">title : varchar</text>
+<text x="30" y="3355" font-size="13">normalized_title : varchar</text>
+<text x="30" y="3375" font-size="13">work_type : varchar</text>
+<text x="30" y="3395" font-size="13">release_year : int2</text>
+<text x="30" y="3415" font-size="13">season_key : varchar</text>
+<text x="30" y="3435" font-size="13">status : varchar</text>
+<text x="30" y="3455" font-size="13">verified_by : varchar</text>
+<text x="30" y="3475" font-size="13">verified_at : timestamptz</text>
+<text x="30" y="3505" font-size="13">+ 4 columns — see schema.md</text>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="1060" role="img" aria-label="stamp ERD">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#536878"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30" font-size="22">stamp: actual tables and FK relations</text>
+<path d="M1300,320 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id, trigger_check_in_id) REFERENCES onmaru.stamp_check_ins(member_id, id) ON DELETE CASCADE</title></path>
+<path d="M1300,320 L780,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE</title></path>
+<path d="M1300,320 L780,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (stamp_code) REFERENCES onmaru.stamp_definitions(code)</title></path>
+<path d="M260,640 L780,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE</title></path>
+<path d="M260,640 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M1300,640 L780,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE</title></path>
+<path d="M260,960 L780,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (stamp_code) REFERENCES onmaru.stamp_definitions(code)</title></path>
+<rect x="20" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="92" font-size="14">onmaru.catalog_place_identity</text>
+<text x="30" y="115" font-size="13">id : uuid</text>
+<text x="30" y="135" font-size="13">created_at : timestamptz</text>
+<rect x="540" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="92" font-size="14">onmaru.identity_members</text>
+<text x="550" y="115" font-size="13">id : uuid</text>
+<text x="550" y="135" font-size="13">status : identity_member_status</text>
+<text x="550" y="155" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="92" font-size="14">onmaru.stamp_awards</text>
+<text x="1070" y="115" font-size="13">id : uuid</text>
+<text x="1070" y="135" font-size="13">member_id : uuid</text>
+<text x="1070" y="155" font-size="13">stamp_code : varchar</text>
+<text x="1070" y="175" font-size="13">trigger_check_in_id : uuid</text>
+<text x="1070" y="195" font-size="13">awarded_at : timestamptz</text>
+<rect x="20" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="412" font-size="14">onmaru.stamp_check_ins</text>
+<text x="30" y="435" font-size="13">id : uuid</text>
+<text x="30" y="455" font-size="13">member_id : uuid</text>
+<text x="30" y="475" font-size="13">place_id : uuid</text>
+<text x="30" y="495" font-size="13">public_place_id : varchar</text>
+<text x="30" y="515" font-size="13">region_code : varchar</text>
+<text x="30" y="535" font-size="13">checked_in_at : timestamptz</text>
+<text x="30" y="555" font-size="13">check_in_bucket : timestamptz</text>
+<text x="30" y="575" font-size="13">distance_meters : int4</text>
+<text x="30" y="595" font-size="13">accuracy_meters : int4</text>
+<rect x="540" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="412" font-size="14">onmaru.stamp_definitions</text>
+<text x="550" y="435" font-size="13">code : varchar</text>
+<text x="550" y="455" font-size="13">name : varchar</text>
+<text x="550" y="475" font-size="13">description : text</text>
+<text x="550" y="495" font-size="13">condition_label : varchar</text>
+<text x="550" y="515" font-size="13">seal_text : varchar</text>
+<text x="550" y="535" font-size="13">icon_name : varchar</text>
+<text x="550" y="555" font-size="13">color : varchar</text>
+<text x="550" y="575" font-size="13">rarity : stamp_rarity</text>
+<text x="550" y="595" font-size="13">condition_type : stamp_condition_type</text>
+<text x="550" y="625" font-size="13">+ 4 columns — see schema.md</text>
+<rect x="1060" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="412" font-size="14">onmaru.stamp_ranking_profiles</text>
+<text x="1070" y="435" font-size="13">member_id : uuid</text>
+<text x="1070" y="455" font-size="13">ranking_public_id : uuid</text>
+<text x="1070" y="475" font-size="13">public_nickname : varchar</text>
+<text x="1070" y="495" font-size="13">nickname_normalized : varchar</text>
+<text x="1070" y="515" font-size="13">nickname_type : varchar</text>
+<text x="1070" y="535" font-size="13">participating : bool</text>
+<text x="1070" y="555" font-size="13">consented_at : timestamptz</text>
+<text x="1070" y="575" font-size="13">withdrawn_at : timestamptz</text>
+<text x="1070" y="595" font-size="13">created_at : timestamptz</text>
+<text x="1070" y="625" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="20" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="732" font-size="14">onmaru.stamp_region_rules</text>
+<text x="30" y="755" font-size="13">stamp_code : varchar</text>
+<text x="30" y="775" font-size="13">region_code : varchar</text>
+</svg>
