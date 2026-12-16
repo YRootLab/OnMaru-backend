@@ -53,6 +53,18 @@ class DatabaseMigrationContractTests {
     }
 
     @Test
+    void upgradesV073AndRemovesOnlyDuplicateRegistry() throws Exception {
+        resetAndMigrateTo("73");
+        migrate();
+        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+             var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT to_regclass('onmaru_registry.migration_version_reservations') IS NULL")) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getBoolean(1)).isTrue();
+        }
+    }
+
+    @Test
     void onboardingMigrationGrandfathersEveryExistingProfileAndDefaultsNewProfilesToIncomplete() throws Exception {
         resetAndMigrateTo("71");
         var untouched = UUID.randomUUID();
@@ -180,7 +192,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("073");
+                    """)).isEqualTo("074");
             assertThat(countRows(statement, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='onmaru' AND table_name='discovery_explorations' AND column_name IN ('need_state','shown_place_ids')")).isEqualTo(2);
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -244,7 +256,7 @@ class DatabaseMigrationContractTests {
                     WHERE success
                     ORDER BY installed_rank DESC
                     LIMIT 1
-                    """)).isEqualTo("073");
+                    """)).isEqualTo("074");
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
                     FROM onmaru.community_visit_reviews

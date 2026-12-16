@@ -314,3 +314,7 @@ V064의 `discovery_turns_created_id_idx(created_at DESC,id DESC)`는 전역 접�
 ### V073 시드 후기 지역 복구 (#865, #877)
 
 `community_visit_reviews.region_code`는 `catalog_regions.code`를 사용한다. V073은 `54500700-` 시드 ID에 한해 유일한 활성 KTO_DATALAB SIGUNGU 매핑이 있는 숫자 코드를 내부 코드로 복구한다. 일반 회원 후기와 매핑 불명 데이터는 보존한다. 새 시드 생성은 임의 종로구 기본값 없이 지역 매핑을 사용한다.
+
+## V074 migration metadata 정리 (#803)
+
+`onmaru_registry.migration_version_reservations`를 제거한다. Flyway history가 실행 이력의 단일 기준이며 업무 테이블 변경은 없다. 과거 SQL의 reservation INSERT는 checksum 보존을 위해 유지한다.

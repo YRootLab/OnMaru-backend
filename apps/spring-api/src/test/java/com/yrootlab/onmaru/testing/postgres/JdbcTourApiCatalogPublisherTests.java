@@ -188,8 +188,13 @@ class JdbcTourApiCatalogPublisherTests {
                     "/db/migration/baseline/V037__553_backfill_active_map_projection.sql");
             assertThat(resource).isNotNull();
             var migration = new String(resource.readAllBytes(), StandardCharsets.UTF_8);
-            statement.execute(migration);
-            statement.execute(migration);
+            // Replay the historical backfill body only: V074 removed its obsolete
+            // reservation metadata sink. Keep the shipped migration bytes unchanged.
+            var metadataStart = migration.indexOf("INSERT INTO onmaru_registry.migration_version_reservations");
+            assertThat(metadataStart).isPositive();
+            var backfill = migration.substring(0, metadataStart);
+            statement.execute(backfill);
+            statement.execute(backfill);
         }
 
         assertThat(queryCount("onmaru.map_place_read_projection")).isEqualTo(1);

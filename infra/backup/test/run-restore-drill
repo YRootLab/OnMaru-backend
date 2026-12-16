@@ -80,13 +80,25 @@ docker exec "$target_container" \
 docker exec "$target_container" \
   createdb -U postgres --template=template0 "$database"
 
+# This fixture applies SQL directly; its synthetic history exercises backup/restore
+# metadata only. Flyway checksum/upgrade acceptance runs in the Gradle lane.
+docker exec -i "$source_container" \
+  psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" >/dev/null <<'SQL'
+CREATE TABLE public.flyway_schema_history (version varchar(50), success boolean NOT NULL);
+SQL
+
 for migration in "$root"/apps/spring-api/src/main/resources/db/migration/baseline/V*.sql; do
   docker exec -i "$source_container" \
     psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" < "$migration" >/dev/null
+  version=$(basename "$migration" | sed -E 's/^V([0-9]+)__.*/\1/')
+  docker exec "$source_container" \
+    psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" \
+    -c "INSERT INTO public.flyway_schema_history VALUES ('$version', true)" >/dev/null
 done
 
 docker exec -i "$source_container" \
   psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" >/dev/null <<SQL
+GRANT SELECT ON public.flyway_schema_history TO onmaru_backup;
 CREATE ROLE onmaru_backup_login LOGIN PASSWORD '$backup_password';
 GRANT onmaru_backup TO onmaru_backup_login;
 

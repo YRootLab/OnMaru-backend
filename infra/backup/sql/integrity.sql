@@ -45,8 +45,9 @@ WITH metrics AS (
       WHERE snapshot_hash !~ '^[0-9a-f]{64}$'
     ) AS invalid_saved_snapshot_hashes,
     (
-      SELECT coalesce(max(version), '000')
-      FROM onmaru_registry.migration_version_reservations
+      SELECT coalesce(lpad(max(version::integer)::text, 3, '0'), '000')
+      FROM public.flyway_schema_history
+      WHERE success AND version ~ '^[0-9]+$'
     ) AS migration_version,
     (SELECT count(*) FROM restore_deletion_ledger) AS deletion_ledger_entries
 ), deletion_exposure AS (
