@@ -61,7 +61,18 @@ for p in sorted(legacy_root.rglob('*.dbml')):
     for name in re.findall(r'^Table\s+([^\s{]+)', content, re.M):
         name=name.strip('"')
         canonical=name if '.' in name else 'onmaru.'+name
-        parity.append({'source':str(p.relative_to(legacy_root)), 'logicalTable':name,'actualTable':canonical,'present':canonical in actual})
+        block = re.search(r'^Table\s+' + re.escape(name) + r'[^\n]*\{(.*?)^}', content, re.M | re.S)
+        logical_columns = {}
+        if block:
+            for line in block.group(1).splitlines():
+                if line.strip().startswith(('Indexes', 'Note:')): break
+                match = re.match(r'^  ([a-z_][a-z0-9_]*)\s+([a-zA-Z_][a-zA-Z_0-9]*(?:\([^)]*\))?)', line)
+                if match: logical_columns[match[1]] = match[2]
+        actual_columns = {c['column_name']:c['udt_name'] for c in s['columns'] if c['table_schema']+'.'+c['table_name']==canonical}
+        parity.append({'source':str(p.relative_to(legacy_root)), 'logicalTable':name,'actualTable':canonical,'present':canonical in actual,
+                       'logicalColumnTypes':logical_columns, 'actualColumnTypes':actual_columns,
+                       'logicalOnlyColumns':sorted(logical_columns.keys()-actual_columns.keys()),
+                       'actualOnlyColumns':sorted(actual_columns.keys()-logical_columns.keys())})
     for line in content.splitlines():
         if re.match(r'\s*Ref\b',line) or '[ref:' in line or re.search(r'\bref\s*:',line):
             relationships.append({'source':str(p.relative_to(legacy_root)),'definition':line.strip()})

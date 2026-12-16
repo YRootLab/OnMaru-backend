@@ -23,3 +23,5 @@ SQL FK가 없는 application-level 참조와 polymorphic resource ID는 자동 F
 ## 이전 설계와 실행 DB의 차이
 
 초기 parity 검사에서 DBML 테이블 선언 125건 중 114건이 이름 기준으로 존재한다(중복 선언 포함). 불일치 선언은 AI 문서·chunk·embedding·corpus·revocation·sync 논리 테이블들과 `operations_idempotency`다. AI 논리 설계는 AI-engine 저장 계약을 위한 보존 자료이며 이 BE의 Flyway 테이블로 추가하지 않는다. `operations_idempotency`는 이전 범용 설계이고 현재 실행 스키마는 journey queue/credit 등의 각 업무 저장소에 idempotency key와 unique 제약을 둔다. 이름 일치는 컬럼·제약 동일성의 보장이 아니므로 실제 컬럼·제약은 snapshot과 generated/schema.md를 기준으로 확인한다. 원문 144개 관계 선언은 legacy-parity.json에 그대로 보존한다.
+
+`legacy-parity.json`에는 각 논리 테이블의 DBML 컬럼·표기 타입과 실제 PostgreSQL 컬럼·타입, 양쪽에만 존재하는 컬럼 목록도 함께 기록한다. DBML의 `varchar`와 PostgreSQL의 `varchar` 같은 표기 대응은 원문을 유지하며 타입·인덱스·nullable 제약을 자동으로 동일하다고 간주하지 않는다. 현재 제약의 정확한 정의는 snapshot의 constraints/indexes로 검토한다.
