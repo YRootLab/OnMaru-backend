@@ -1,0 +1,4204 @@
+{
+  "preservedLogicalRelationships": [
+    {
+      "definition": "Ref: ai_active_corpus.revision_id > ai_corpus_revisions.revision_id",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_documents.revision_id > ai_corpus_revisions.revision_id",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_chunks.(revision_id, document_id) > ai_documents.(revision_id, document_id)",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_embeddings.(revision_id, chunk_id) > ai_chunks.(revision_id, chunk_id)",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_corpus_sync_runs.revision_id > ai_corpus_revisions.revision_id",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_source_revocations.last_sequence > ai_revocation_events.sequence",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: ai_place_revocations.last_sequence > ai_revocation_events.sequence",
+      "source": "modules/ai.dbml"
+    },
+    {
+      "definition": "Ref: audio_odii_stories.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_spot_versions.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_story_versions.story_id > audio_odii_stories.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_story_versions.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_subtitle_lines.story_id > audio_odii_stories.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_place_odii_links.spot_id > audio_odii_spots.id",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: audio_story_content_tag_versions.(revision_id, story_id) > audio_story_versions.(revision_id, story_id)",
+      "source": "modules/audio.dbml"
+    },
+    {
+      "definition": "Ref: catalog_regions.parent_id >? catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_region_source_codes.region_id > catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_region_boundaries.region_id > catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_dataset_revisions.base_revision_id >? catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_active_datasets.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_sources.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_versions.region_id >? catalog_regions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_content_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_content_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_intro_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_intro_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_info_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_kto_korean_info_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_image_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_image_versions.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_image_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_hanok_detail_versions.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_hanok_detail_versions.place_id > catalog_place_identity.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_hanok_detail_versions.source_ref_id > catalog_place_sources.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_content_tag_versions.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_place_read_projection.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_place_category_projection.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_scope_count_projection.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: map_projection_publications.revision_id > catalog_dataset_revisions.id",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "run_id uuid [not null, ref: > selected_discovery_runs.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "id uuid [pk, ref: > selected_discovery_runs.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "base_revision_id uuid [ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "revision_id uuid [not null, ref: > selected_discovery_revisions.id]",
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "definition": "Ref: community_review_likes.review_id > community_visit_reviews.id",
+      "source": "modules/community.dbml"
+    },
+    {
+      "definition": "Ref: community_review_reports.review_id > community_visit_reviews.id",
+      "source": "modules/community.dbml"
+    },
+    {
+      "definition": "Ref: community_review_moderation_actions.review_id > community_visit_reviews.id",
+      "source": "modules/community.dbml"
+    },
+    {
+      "definition": "Ref: discovery_runs.exploration_id > discovery_explorations.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_run_commands.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: journey_query_grants.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: journey_run_ai_bindings.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_proposals.run_id > discovery_runs.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_proposals.exploration_id > discovery_explorations.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: discovery_turns.exploration_id > discovery_explorations.id",
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "definition": "Ref: identity_external_accounts.member_id > identity_members.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_sessions.member_id > identity_members.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_oauth_states.guest_id >? identity_guests.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_exploration_grants.member_id > identity_members.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: identity_admin_access_token_revocations.admin_id > identity_admin_accounts.id",
+      "source": "modules/identity.dbml"
+    },
+    {
+      "definition": "Ref: insights_target_place_links.target_id > insights_tourism_targets.id",
+      "source": "modules/insights.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_runs.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_reviews.validation_run_id > k_content_validation_runs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_reviews.relation_id >? k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_audit.validation_run_id > k_content_validation_runs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_validation_audit.review_id >? k_content_validation_reviews.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_runs.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_evidence.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_receipts.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_events.job_id > k_content_research_jobs.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_aliases.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_metadata_sources.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_units.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_party_aliases.party_id > k_content_creative_parties.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_credits.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_credits.party_id > k_content_creative_parties.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_credits.source_id > k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_place_relations.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_evidence.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_appearance_contexts.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_appearance_contexts.unit_id >? k_content_units.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_appearance_contexts.evidence_id > k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_aliases.tag_id > k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_tags.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_tags.tag_id > k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_tags.source_id > k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_tags.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_tags.tag_id > k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_tags.evidence_id > k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.k_content_id >? k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.relation_id >? k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.source_id >? k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.evidence_id >? k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_tag_candidates.resolved_tag_id >? k_content_tags.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_summary_points.k_content_id > k_contents.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_work_summary_points.source_id > k_content_metadata_sources.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_summary_points.relation_id > k_content_place_relations.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: k_content_relation_summary_points.evidence_id > k_content_relation_evidence.id",
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_checkpoints.run_id > operations_sync_runs.id",
+      "source": "modules/operations.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_quarantine.run_id > operations_sync_runs.id",
+      "source": "modules/operations.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_failures.run_id > operations_sync_runs.id",
+      "source": "modules/operations.dbml"
+    },
+    {
+      "definition": "Ref: catalog_regions.parent_id >? catalog_regions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: audio_place_odii_links.place_id > catalog_place_identity.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: audio_revision_stages.revision_id > catalog_dataset_revisions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_member_id >? identity_members.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_guest_id >? identity_guests.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.region_id >? catalog_regions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.member_id > identity_members.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.source_exploration_id >? discovery_explorations.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.member_id > identity_members.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.place_id > catalog_place_identity.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.revision_id > catalog_dataset_revisions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.region_id > catalog_regions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_runs.revision_id >? catalog_dataset_revisions.id",
+      "source": "overview.dbml"
+    },
+    {
+      "definition": "Ref: identity_oauth_states.exploration_id >? discovery_explorations.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: identity_exploration_grants.exploration_id > discovery_explorations.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_member_id >? identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.owner_guest_id >? identity_guests.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: discovery_explorations.region_id >? catalog_regions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: journey_saved_journeys.source_exploration_id >? discovery_explorations.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_visit_reviews.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_review_likes.member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: community_review_reports.reporter_member_id > identity_members.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: audio_place_odii_links.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: audio_revision_stages.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_visitor_observations.region_id > catalog_regions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_tourism_targets.region_id > catalog_regions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_target_place_links.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_concentration_observations.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: insights_concentration_observations.target_id > insights_tourism_targets.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_runs.revision_id >? catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: operations_sync_watermarks.revision_id > catalog_dataset_revisions.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: catalog_place_public_ids.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: catalog_external_places.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: catalog_external_places.public_place_id > catalog_place_public_ids.public_id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: k_content_place_relations.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: k_content_research_jobs.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    },
+    {
+      "definition": "Ref: selected_discovery_public_items.place_id > catalog_place_identity.id",
+      "source": "schema.dbml"
+    }
+  ],
+  "tables": [
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_corpus_revisions",
+      "logicalColumnTypes": {
+        "activated_at": "timestamptz",
+        "chunk_count": "int",
+        "chunker_version": "varchar",
+        "created_at": "timestamptz",
+        "dictionary_version": "varchar",
+        "document_count": "int",
+        "embedding_profile_id": "varchar",
+        "manifest_hash": "varchar",
+        "revision_id": "varchar",
+        "source_revision": "varchar",
+        "state": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "activated_at",
+        "chunk_count",
+        "chunker_version",
+        "created_at",
+        "dictionary_version",
+        "document_count",
+        "embedding_profile_id",
+        "manifest_hash",
+        "revision_id",
+        "source_revision",
+        "state"
+      ],
+      "logicalTable": "ai_corpus_revisions",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_active_corpus",
+      "logicalColumnTypes": {
+        "activated_at": "timestamptz",
+        "revision_id": "varchar",
+        "revocation_sequence": "bigint",
+        "singleton_id": "int"
+      },
+      "logicalOnlyColumns": [
+        "activated_at",
+        "revision_id",
+        "revocation_sequence",
+        "singleton_id"
+      ],
+      "logicalTable": "ai_active_corpus",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_documents",
+      "logicalColumnTypes": {
+        "category_code": "varchar",
+        "collected_at": "timestamptz",
+        "content_hash": "varchar",
+        "document_id": "uuid",
+        "eligibility_status": "varchar",
+        "license_code": "varchar",
+        "normalized_text": "text",
+        "place_id": "uuid",
+        "published_at": "timestamptz",
+        "region_code": "varchar",
+        "revision_id": "varchar",
+        "source_id": "varchar",
+        "source_revision": "varchar",
+        "source_type": "varchar",
+        "title": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "category_code",
+        "collected_at",
+        "content_hash",
+        "document_id",
+        "eligibility_status",
+        "license_code",
+        "normalized_text",
+        "place_id",
+        "published_at",
+        "region_code",
+        "revision_id",
+        "source_id",
+        "source_revision",
+        "source_type",
+        "title"
+      ],
+      "logicalTable": "ai_documents",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_chunks",
+      "logicalColumnTypes": {
+        "chunk_id": "uuid",
+        "chunk_text": "text",
+        "content_hash": "varchar",
+        "document_id": "uuid",
+        "end_offset": "int",
+        "ordinal": "int",
+        "revision_id": "varchar",
+        "search_text": "text",
+        "start_offset": "int"
+      },
+      "logicalOnlyColumns": [
+        "chunk_id",
+        "chunk_text",
+        "content_hash",
+        "document_id",
+        "end_offset",
+        "ordinal",
+        "revision_id",
+        "search_text",
+        "start_offset"
+      ],
+      "logicalTable": "ai_chunks",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_embeddings",
+      "logicalColumnTypes": {
+        "chunk_id": "uuid",
+        "embedding": "vector(384)",
+        "embedding_profile_id": "varchar",
+        "normalized": "boolean",
+        "revision_id": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "chunk_id",
+        "embedding",
+        "embedding_profile_id",
+        "normalized",
+        "revision_id"
+      ],
+      "logicalTable": "ai_embeddings",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_revocation_events",
+      "logicalColumnTypes": {
+        "place_id": "uuid",
+        "reason_code": "varchar",
+        "revoked_at": "timestamptz",
+        "scope": "varchar",
+        "sequence": "bigint",
+        "source_id": "varchar",
+        "source_revision": "varchar",
+        "source_type": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "place_id",
+        "reason_code",
+        "revoked_at",
+        "scope",
+        "sequence",
+        "source_id",
+        "source_revision",
+        "source_type"
+      ],
+      "logicalTable": "ai_revocation_events",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_source_revocations",
+      "logicalColumnTypes": {
+        "last_sequence": "bigint",
+        "revoked_at": "timestamptz",
+        "source_id": "varchar",
+        "source_revision": "varchar",
+        "source_type": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "last_sequence",
+        "revoked_at",
+        "source_id",
+        "source_revision",
+        "source_type"
+      ],
+      "logicalTable": "ai_source_revocations",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_place_revocations",
+      "logicalColumnTypes": {
+        "last_sequence": "bigint",
+        "place_id": "uuid",
+        "revoked_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [
+        "last_sequence",
+        "place_id",
+        "revoked_at"
+      ],
+      "logicalTable": "ai_place_revocations",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_corpus_sync_runs",
+      "logicalColumnTypes": {
+        "chunk_count": "int",
+        "document_count": "int",
+        "embedding_count": "int",
+        "error_code": "varchar",
+        "failure_stage": "varchar",
+        "finished_at": "timestamptz",
+        "manifest_hash": "varchar",
+        "revision_id": "varchar",
+        "run_id": "uuid",
+        "started_at": "timestamptz",
+        "state": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "chunk_count",
+        "document_count",
+        "embedding_count",
+        "error_code",
+        "failure_stage",
+        "finished_at",
+        "manifest_hash",
+        "revision_id",
+        "run_id",
+        "started_at",
+        "state"
+      ],
+      "logicalTable": "ai_corpus_sync_runs",
+      "present": false,
+      "source": "modules/ai.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "lang_code": "varchar",
+        "provider": "varchar",
+        "public_id": "uuid",
+        "tid": "varchar",
+        "tlid": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_odii_spots",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "lang_code": "varchar",
+        "provider": "varchar",
+        "public_id": "uuid",
+        "tid": "varchar",
+        "tlid": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_odii_spots",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "lang_code": "varchar",
+        "provider": "varchar",
+        "public_id": "uuid",
+        "spot_id": "uuid",
+        "stid": "varchar",
+        "stlid": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_odii_stories",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "lang_code": "varchar",
+        "provider": "varchar",
+        "public_id": "uuid",
+        "spot_id": "uuid",
+        "stid": "varchar",
+        "stlid": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_odii_stories",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "address": "text",
+        "hash": "varchar",
+        "location": "geography",
+        "missing_observations": "int4",
+        "observed": "bool",
+        "revision_id": "uuid",
+        "source_modified_at": "timestamptz",
+        "spot_id": "uuid",
+        "status": "audio_status",
+        "title": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_spot_versions",
+      "logicalColumnTypes": {
+        "address": "text",
+        "hash": "varchar",
+        "location": "geography",
+        "missing_observations": "int",
+        "observed": "boolean",
+        "revision_id": "uuid",
+        "source_modified_at": "timestamptz",
+        "spot_id": "uuid",
+        "status": "audio_status",
+        "title": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_spot_versions",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "audio_url": "text",
+        "duration_seconds": "int4",
+        "hash": "varchar",
+        "image_url": "text",
+        "missing_observations": "int4",
+        "observed": "bool",
+        "revision_id": "uuid",
+        "script": "text",
+        "source_modified_at": "timestamptz",
+        "spot_id": "uuid",
+        "status": "audio_status",
+        "story_id": "uuid",
+        "title": "varchar",
+        "transcript_provenance": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_story_versions",
+      "logicalColumnTypes": {
+        "audio_url": "text",
+        "duration_seconds": "int",
+        "hash": "varchar",
+        "image_url": "text",
+        "missing_observations": "int",
+        "observed": "boolean",
+        "revision_id": "uuid",
+        "script": "text",
+        "source_modified_at": "timestamptz",
+        "spot_id": "uuid",
+        "status": "audio_status",
+        "story_id": "uuid",
+        "title": "varchar",
+        "transcript_provenance": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_story_versions",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "empty_full_sync_reviewed": "bool",
+        "failure_code": "varchar",
+        "ready": "bool",
+        "revision_id": "uuid",
+        "row_count": "int8",
+        "tombstone_count": "int8"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_revision_stages",
+      "logicalColumnTypes": {
+        "empty_full_sync_reviewed": "boolean",
+        "failure_code": "varchar",
+        "ready": "boolean",
+        "revision_id": "uuid",
+        "row_count": "bigint",
+        "tombstone_count": "bigint"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_revision_stages",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "position": "int4",
+        "revision_id": "uuid",
+        "start_seconds": "numeric",
+        "story_id": "uuid",
+        "text": "text",
+        "timing_mode": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_subtitle_lines",
+      "logicalColumnTypes": {
+        "position": "int",
+        "revision_id": "uuid",
+        "start_seconds": "numeric",
+        "story_id": "uuid",
+        "text": "text",
+        "timing_mode": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_subtitle_lines",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "confidence": "numeric",
+        "match_method": "varchar",
+        "place_id": "uuid",
+        "review_status": "varchar",
+        "spot_id": "uuid",
+        "verified_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_place_odii_links",
+      "logicalColumnTypes": {
+        "confidence": "numeric",
+        "match_method": "varchar",
+        "place_id": "uuid",
+        "review_status": "varchar",
+        "spot_id": "uuid",
+        "verified_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_place_odii_links",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "algorithm_version": "varchar",
+        "generated_at": "timestamptz",
+        "label": "varchar",
+        "position": "int4",
+        "revision_id": "uuid",
+        "score": "numeric",
+        "source": "content_tag_source",
+        "source_hash": "varchar",
+        "story_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_story_content_tag_versions",
+      "logicalColumnTypes": {
+        "algorithm_version": "varchar",
+        "generated_at": "timestamptz",
+        "label": "varchar",
+        "position": "int",
+        "revision_id": "uuid",
+        "score": "numeric",
+        "source": "content_tag_source",
+        "source_hash": "varchar",
+        "story_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_story_content_tag_versions",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "occurred_at": "timestamptz",
+        "story_id": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.audio_story_play_events",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "occurred_at": "timestamptz",
+        "story_id": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_story_play_events",
+      "present": true,
+      "source": "modules/audio.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active": "bool",
+        "code": "varchar",
+        "id": "uuid",
+        "level": "catalog_region_level",
+        "name": "varchar",
+        "parent_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_regions",
+      "logicalColumnTypes": {
+        "active": "boolean",
+        "code": "varchar",
+        "id": "uuid",
+        "level": "catalog_region_level",
+        "name": "varchar",
+        "parent_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_regions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "dataset": "varchar",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "source_code": "varchar",
+        "valid_from": "date",
+        "valid_to": "date"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_region_source_codes",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "source_code": "varchar",
+        "valid_from": "date",
+        "valid_to": "date"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_region_source_codes",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "boundary_revision": "varchar",
+        "geometry": "geometry",
+        "observed_at": "timestamptz",
+        "region_id": "uuid",
+        "rights_note": "text",
+        "source_name": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_region_boundaries",
+      "logicalColumnTypes": {
+        "boundary_revision": "varchar",
+        "geometry": "geometry",
+        "observed_at": "timestamptz",
+        "region_id": "uuid",
+        "rights_note": "text",
+        "source_name": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_region_boundaries",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "base_revision_id": "uuid",
+        "dataset": "varchar",
+        "fetched_at": "timestamptz",
+        "id": "uuid",
+        "published_at": "timestamptz",
+        "source_observed_at": "timestamptz",
+        "status": "catalog_dataset_status"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_dataset_revisions",
+      "logicalColumnTypes": {
+        "base_revision_id": "uuid",
+        "dataset": "varchar",
+        "fetched_at": "timestamptz",
+        "id": "uuid",
+        "published_at": "timestamptz",
+        "source_observed_at": "timestamptz",
+        "status": "catalog_dataset_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_dataset_revisions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "activated_at": "timestamptz",
+        "dataset": "varchar",
+        "revision_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_active_datasets",
+      "logicalColumnTypes": {
+        "activated_at": "timestamptz",
+        "dataset": "varchar",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_active_datasets",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_place_identity",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_identity",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "place_id": "uuid",
+        "public_id": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_place_public_ids",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "place_id": "uuid",
+        "public_id": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_public_ids",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "external_id": "varchar",
+        "location": "geography",
+        "name": "varchar",
+        "place_id": "uuid",
+        "provenance": "varchar",
+        "provider": "varchar",
+        "public_place_id": "varchar",
+        "region_code": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_external_places",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "external_id": "varchar(128)",
+        "location": "geography",
+        "name": "varchar(100)",
+        "place_id": "uuid",
+        "provenance": "varchar",
+        "provider": "varchar",
+        "public_place_id": "varchar",
+        "region_code": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_external_places",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "dataset": "varchar",
+        "external_id": "varchar",
+        "fetched_at": "timestamptz",
+        "id": "uuid",
+        "language": "varchar",
+        "payload_hash": "varchar",
+        "place_id": "uuid",
+        "provider": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_place_sources",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "external_id": "varchar",
+        "fetched_at": "timestamptz",
+        "id": "uuid",
+        "language": "varchar",
+        "payload_hash": "varchar",
+        "place_id": "uuid",
+        "provider": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_sources",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "address": "text",
+        "category": "varchar",
+        "location": "geography",
+        "name": "varchar",
+        "normalized_hash": "varchar",
+        "overview": "text",
+        "place_id": "uuid",
+        "region_id": "uuid",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "status": "catalog_place_status",
+        "visit_review_eligible": "bool"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_place_versions",
+      "logicalColumnTypes": {
+        "address": "text",
+        "category": "varchar",
+        "location": "geography",
+        "name": "varchar",
+        "normalized_hash": "varchar",
+        "overview": "text",
+        "place_id": "uuid",
+        "region_id": "uuid",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "status": "catalog_place_status",
+        "visit_review_eligible": "boolean"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "display_category": "varchar",
+        "eupmyeondong_code": "varchar",
+        "location_geom": "geometry",
+        "name": "varchar",
+        "normalized_name": "varchar",
+        "place_id": "uuid",
+        "public_id": "varchar",
+        "revision_id": "uuid",
+        "sido_code": "varchar",
+        "sigungu_code": "varchar",
+        "sort_key": "varchar",
+        "status": "catalog_place_status",
+        "summary": "text",
+        "thumbnail_url": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_place_read_projection",
+      "logicalColumnTypes": {
+        "display_category": "varchar",
+        "eupmyeondong_code": "varchar",
+        "location_geom": "geometry",
+        "name": "varchar",
+        "normalized_name": "varchar",
+        "place_id": "uuid",
+        "public_id": "varchar",
+        "revision_id": "uuid",
+        "sido_code": "varchar",
+        "sigungu_code": "varchar",
+        "sort_key": "varchar",
+        "status": "catalog_place_status",
+        "summary": "text",
+        "thumbnail_url": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_place_read_projection",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "canonical_category": "varchar",
+        "place_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_place_category_projection",
+      "logicalColumnTypes": {
+        "canonical_category": "varchar",
+        "place_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_place_category_projection",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "canonical_category": "varchar",
+        "place_count": "int4",
+        "region_code": "varchar",
+        "revision_id": "uuid",
+        "scope_type": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_scope_count_projection",
+      "logicalColumnTypes": {
+        "canonical_category": "varchar",
+        "place_count": "int",
+        "region_code": "varchar",
+        "revision_id": "uuid",
+        "scope_type": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_scope_count_projection",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "checksum": "varchar",
+        "mapping_version": "varchar",
+        "projection_name": "varchar",
+        "published_at": "timestamptz",
+        "revision_id": "uuid",
+        "row_count": "int4",
+        "status": "catalog_dataset_status"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_projection_publications",
+      "logicalColumnTypes": {
+        "checksum": "varchar",
+        "mapping_version": "varchar",
+        "projection_name": "varchar",
+        "published_at": "timestamptz",
+        "revision_id": "uuid",
+        "row_count": "int",
+        "status": "catalog_dataset_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_projection_publications",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "addr1": "text",
+        "addr2": "text",
+        "areacode": "varchar",
+        "cat1": "varchar",
+        "cat2": "varchar",
+        "cat3": "varchar",
+        "contentid": "varchar",
+        "contenttypeid": "varchar",
+        "cpyrht_div_cd": "varchar",
+        "createdtime": "varchar",
+        "firstimage": "text",
+        "firstimage2": "text",
+        "lcls_systm1": "varchar",
+        "lcls_systm2": "varchar",
+        "lcls_systm3": "varchar",
+        "ldong_regn_cd": "varchar",
+        "ldong_signgu_cd": "varchar",
+        "mapx": "numeric",
+        "mapy": "numeric",
+        "mlevel": "varchar",
+        "modifiedtime": "varchar",
+        "raw_hash": "varchar",
+        "revision_id": "uuid",
+        "showflag": "varchar",
+        "sigungucode": "varchar",
+        "source_ref_id": "uuid",
+        "tel": "varchar",
+        "title": "varchar",
+        "zipcode": "varchar"
+      },
+      "actualOnlyColumns": [
+        "ldong_regn_cd",
+        "ldong_signgu_cd"
+      ],
+      "actualTable": "onmaru.catalog_kto_korean_content_versions",
+      "logicalColumnTypes": {
+        "addr1": "text",
+        "addr2": "text",
+        "areacode": "varchar",
+        "cat1": "varchar",
+        "cat2": "varchar",
+        "cat3": "varchar",
+        "contentid": "varchar",
+        "contenttypeid": "varchar",
+        "cpyrht_div_cd": "varchar",
+        "createdtime": "varchar",
+        "firstimage": "text",
+        "firstimage2": "text",
+        "lcls_systm1": "varchar",
+        "lcls_systm2": "varchar",
+        "lcls_systm3": "varchar",
+        "mapx": "numeric",
+        "mapy": "numeric",
+        "mlevel": "varchar",
+        "modifiedtime": "varchar",
+        "raw_hash": "varchar",
+        "revision_id": "uuid",
+        "showflag": "varchar",
+        "sigungucode": "varchar",
+        "source_ref_id": "uuid",
+        "tel": "varchar",
+        "title": "varchar",
+        "zipcode": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_kto_korean_content_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "accomcount": "text",
+        "chkbabycarriage": "text",
+        "chkcreditcard": "text",
+        "chkpet": "text",
+        "expagerange": "text",
+        "expguide": "text",
+        "heritage1": "varchar",
+        "heritage2": "varchar",
+        "heritage3": "varchar",
+        "infocenter": "text",
+        "opendate": "text",
+        "parking": "text",
+        "raw_hash": "varchar",
+        "restdate": "text",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "useseason": "text",
+        "usetime": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_kto_korean_intro_versions",
+      "logicalColumnTypes": {
+        "accomcount": "text",
+        "chkbabycarriage": "text",
+        "chkcreditcard": "text",
+        "chkpet": "text",
+        "expagerange": "text",
+        "expguide": "text",
+        "heritage1": "varchar",
+        "heritage2": "varchar",
+        "heritage3": "varchar",
+        "infocenter": "text",
+        "opendate": "text",
+        "parking": "text",
+        "raw_hash": "varchar",
+        "restdate": "text",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "useseason": "text",
+        "usetime": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_kto_korean_intro_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "fldgubun": "varchar",
+        "infoname": "varchar",
+        "infotext": "text",
+        "raw_hash": "varchar",
+        "revision_id": "uuid",
+        "serialnum": "varchar",
+        "source_ref_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_kto_korean_info_versions",
+      "logicalColumnTypes": {
+        "fldgubun": "varchar",
+        "infoname": "varchar",
+        "infotext": "text",
+        "raw_hash": "varchar",
+        "revision_id": "uuid",
+        "serialnum": "varchar",
+        "source_ref_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_kto_korean_info_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "image_name": "varchar",
+        "origin_img_url": "text",
+        "place_id": "uuid",
+        "position": "int4",
+        "revision_id": "uuid",
+        "rights_note": "text",
+        "small_image_url": "text",
+        "source_ref_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_place_image_versions",
+      "logicalColumnTypes": {
+        "image_name": "varchar",
+        "origin_img_url": "text",
+        "place_id": "uuid",
+        "position": "int",
+        "revision_id": "uuid",
+        "rights_note": "text",
+        "small_image_url": "text",
+        "source_ref_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_image_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "homepage": "text",
+        "hours": "text",
+        "parking": "text",
+        "place_id": "uuid",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "type": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_hanok_detail_versions",
+      "logicalColumnTypes": {
+        "homepage": "text",
+        "hours": "text",
+        "parking": "text",
+        "place_id": "uuid",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "type": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_hanok_detail_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "algorithm_version": "varchar",
+        "generated_at": "timestamptz",
+        "label": "varchar",
+        "place_id": "uuid",
+        "position": "int4",
+        "revision_id": "uuid",
+        "score": "numeric",
+        "source": "content_tag_source",
+        "source_hash": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.catalog_place_content_tag_versions",
+      "logicalColumnTypes": {
+        "algorithm_version": "varchar",
+        "generated_at": "timestamptz",
+        "label": "varchar",
+        "place_id": "uuid",
+        "position": "int",
+        "revision_id": "uuid",
+        "score": "numeric",
+        "source": "content_tag_source",
+        "source_hash": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_content_tag_versions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "action": "content_tag_override_action",
+        "created_at": "timestamptz",
+        "created_by": "uuid",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "label": "varchar",
+        "reason": "text",
+        "target_id": "uuid",
+        "target_type": "content_tag_override_target"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.content_tag_overrides",
+      "logicalColumnTypes": {
+        "action": "content_tag_override_action",
+        "created_at": "timestamptz",
+        "created_by": "uuid",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "label": "varchar",
+        "reason": "text",
+        "target_id": "uuid",
+        "target_type": "content_tag_override_target"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "content_tag_overrides",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "detail_requests": "int4",
+        "due_at": "timestamptz",
+        "failure_code": "varchar",
+        "finished_at": "timestamptz",
+        "id": "uuid",
+        "started_at": "timestamptz",
+        "status": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_runs",
+      "logicalColumnTypes": {
+        "detail_requests": "int",
+        "due_at": "timestamp",
+        "failure_code": "varchar",
+        "finished_at": "timestamp",
+        "id": "uuid",
+        "started_at": "timestamp",
+        "status": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_runs",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "candidate_count": "int4",
+        "expected": "int4",
+        "filter_value": "varchar",
+        "operation": "varchar",
+        "page_number": "int4",
+        "quarantine_count": "int4",
+        "received": "int4",
+        "run_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_checkpoints",
+      "logicalColumnTypes": {
+        "candidate_count": "int",
+        "expected": "int",
+        "filter_value": "varchar",
+        "operation": "varchar",
+        "page_number": "int",
+        "quarantine_count": "int",
+        "received": "int",
+        "run_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_checkpoints",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "added_count": "int4",
+        "approved_count": "int4",
+        "base_revision_id": "uuid",
+        "changed_count": "int4",
+        "counts_by_region": "jsonb",
+        "counts_by_role": "jsonb",
+        "created_at": "timestamptz",
+        "detail_requests": "int4",
+        "hash_schema_version": "varchar",
+        "id": "uuid",
+        "missing_count": "int4",
+        "policy_version": "varchar",
+        "published_at": "timestamptz",
+        "quarantine_count": "int4",
+        "status": "varchar",
+        "unchanged_count": "int4"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_revisions",
+      "logicalColumnTypes": {
+        "added_count": "int",
+        "approved_count": "int",
+        "base_revision_id": "uuid",
+        "changed_count": "int",
+        "counts_by_region": "jsonb",
+        "counts_by_role": "jsonb",
+        "created_at": "timestamp",
+        "detail_requests": "int",
+        "hash_schema_version": "varchar",
+        "id": "uuid",
+        "missing_count": "int",
+        "policy_version": "varchar",
+        "published_at": "timestamp",
+        "quarantine_count": "int",
+        "status": "varchar",
+        "unchanged_count": "int"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_revisions",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "content_id": "varchar",
+        "decision": "varchar",
+        "detail_hash": "bpchar",
+        "diff_status": "varchar",
+        "hash_schema_version": "varchar",
+        "list_hash": "bpchar",
+        "modifiedtime": "varchar",
+        "policy_version": "varchar",
+        "raw": "jsonb",
+        "reason_code": "varchar",
+        "revision_id": "uuid",
+        "role": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_candidates",
+      "logicalColumnTypes": {
+        "content_id": "varchar",
+        "decision": "varchar",
+        "detail_hash": "char(64)",
+        "diff_status": "varchar",
+        "hash_schema_version": "varchar",
+        "list_hash": "char(64)",
+        "modifiedtime": "varchar",
+        "policy_version": "varchar",
+        "raw": "jsonb",
+        "reason_code": "varchar",
+        "revision_id": "uuid",
+        "role": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_candidates",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "content_id": "varchar",
+        "decision": "varchar",
+        "id": "uuid",
+        "policy_reason": "varchar",
+        "raw": "jsonb",
+        "reason_code": "varchar",
+        "revision_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_quarantines",
+      "logicalColumnTypes": {
+        "content_id": "varchar",
+        "decision": "varchar",
+        "id": "uuid",
+        "policy_reason": "varchar",
+        "raw": "jsonb",
+        "reason_code": "varchar",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_quarantines",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "approved_at": "timestamptz",
+        "approved_by": "varchar",
+        "content_id": "varchar",
+        "detail_hash": "bpchar",
+        "detail_reviewed": "bool",
+        "evidence_ref": "text",
+        "list_hash": "bpchar",
+        "rights_reviewed": "bool",
+        "role": "varchar",
+        "source_fingerprint": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_approvals",
+      "logicalColumnTypes": {
+        "approved_at": "timestamp",
+        "approved_by": "varchar",
+        "content_id": "varchar",
+        "detail_hash": "char(64)",
+        "detail_reviewed": "boolean",
+        "evidence_ref": "text",
+        "list_hash": "char(64)",
+        "rights_reviewed": "boolean",
+        "role": "varchar",
+        "source_fingerprint": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_approvals",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "action": "varchar",
+        "actor": "varchar",
+        "content_id": "varchar",
+        "detail_hash": "bpchar",
+        "evidence_ref": "text",
+        "id": "uuid",
+        "list_hash": "bpchar",
+        "recorded_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_approval_audit",
+      "logicalColumnTypes": {
+        "action": "varchar",
+        "actor": "varchar",
+        "content_id": "varchar",
+        "detail_hash": "char(64)",
+        "evidence_ref": "text",
+        "id": "uuid",
+        "list_hash": "char(64)",
+        "recorded_at": "timestamp"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_approval_audit",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "content_id": "varchar",
+        "place_id": "uuid",
+        "raw": "jsonb",
+        "region_code": "varchar",
+        "revision_id": "uuid",
+        "role": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_public_items",
+      "logicalColumnTypes": {
+        "content_id": "varchar",
+        "place_id": "uuid",
+        "raw": "jsonb",
+        "region_code": "varchar",
+        "revision_id": "uuid",
+        "role": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_public_items",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "activated_at": "timestamptz",
+        "revision_id": "uuid",
+        "singleton": "bool"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.selected_discovery_active",
+      "logicalColumnTypes": {
+        "activated_at": "timestamp",
+        "revision_id": "uuid",
+        "singleton": "boolean"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "selected_discovery_active",
+      "present": true,
+      "source": "modules/catalog.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "deleted_at": "timestamptz",
+        "id": "uuid",
+        "latitude": "numeric",
+        "longitude": "numeric",
+        "member_id": "uuid",
+        "mood": "varchar",
+        "place_id": "uuid",
+        "place_name": "varchar",
+        "public_place_id": "varchar",
+        "region_code": "varchar",
+        "score": "int2",
+        "status": "community_review_status",
+        "tags": "jsonb",
+        "text": "text"
+      },
+      "actualOnlyColumns": [
+        "latitude",
+        "longitude",
+        "mood",
+        "place_name",
+        "public_place_id",
+        "region_code",
+        "score",
+        "tags"
+      ],
+      "actualTable": "onmaru.community_visit_reviews",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "deleted_at": "timestamptz",
+        "id": "uuid",
+        "member_id": "uuid",
+        "place_id": "uuid",
+        "status": "community_review_status",
+        "text": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "community_visit_reviews",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "member_id": "uuid",
+        "review_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.community_review_likes",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "member_id": "uuid",
+        "review_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "community_review_likes",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "detail": "text",
+        "id": "uuid",
+        "reason": "varchar",
+        "reporter_member_id": "uuid",
+        "resolved_at": "timestamptz",
+        "review_id": "uuid",
+        "status": "community_report_status"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.community_review_reports",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "detail": "text",
+        "id": "uuid",
+        "reason": "varchar",
+        "reporter_member_id": "uuid",
+        "resolved_at": "timestamptz",
+        "review_id": "uuid",
+        "status": "community_report_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "community_review_reports",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "actor_ref": "varchar",
+        "actor_type": "varchar",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "next_status": "community_review_status",
+        "previous_status": "community_review_status",
+        "reason": "varchar",
+        "review_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.community_review_moderation_actions",
+      "logicalColumnTypes": {
+        "actor_ref": "varchar",
+        "actor_type": "varchar",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "next_status": "community_review_status",
+        "previous_status": "community_review_status",
+        "reason": "varchar",
+        "review_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "community_review_moderation_actions",
+      "present": true,
+      "source": "modules/community.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "board": "jsonb",
+        "created_at": "timestamptz",
+        "deleted_at": "timestamptz",
+        "excluded_refs": "jsonb",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "last_user_query_preview": "varchar",
+        "need_state": "jsonb",
+        "owner_guest_id": "uuid",
+        "owner_member_id": "uuid",
+        "pinned_refs": "jsonb",
+        "region_id": "uuid",
+        "shown_place_ids": "jsonb",
+        "state_version": "int4",
+        "title": "varchar",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [
+        "last_user_query_preview",
+        "need_state",
+        "shown_place_ids",
+        "title"
+      ],
+      "actualTable": "onmaru.discovery_explorations",
+      "logicalColumnTypes": {
+        "board": "jsonb",
+        "created_at": "timestamptz",
+        "deleted_at": "timestamptz",
+        "excluded_refs": "jsonb",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "owner_guest_id": "uuid",
+        "owner_member_id": "uuid",
+        "pinned_refs": "jsonb",
+        "region_id": "uuid",
+        "state_version": "int",
+        "updated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "discovery_explorations",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "actor_key": "varchar",
+        "base_version": "int4",
+        "clarification": "jsonb",
+        "created_at": "timestamptz",
+        "deadline_at": "timestamptz",
+        "degraded_reason": "varchar",
+        "engine": "varchar",
+        "error_code": "varchar",
+        "exploration_id": "uuid",
+        "generation": "int4",
+        "id": "uuid",
+        "lease_expires_at": "timestamptz",
+        "loop_round": "int4",
+        "outcome": "varchar",
+        "retry_after_ms": "int8",
+        "stage": "varchar",
+        "started_at": "timestamptz",
+        "status": "discovery_run_status"
+      },
+      "actualOnlyColumns": [
+        "loop_round"
+      ],
+      "actualTable": "onmaru.discovery_runs",
+      "logicalColumnTypes": {
+        "actor_key": "varchar",
+        "base_version": "int",
+        "clarification": "jsonb",
+        "created_at": "timestamptz",
+        "deadline_at": "timestamptz",
+        "degraded_reason": "varchar",
+        "engine": "varchar",
+        "error_code": "varchar",
+        "exploration_id": "uuid",
+        "generation": "int",
+        "id": "uuid",
+        "lease_expires_at": "timestamptz",
+        "outcome": "varchar",
+        "retry_after_ms": "bigint",
+        "stage": "varchar",
+        "started_at": "timestamptz",
+        "status": "discovery_run_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "discovery_runs",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "bound_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "last_ordinal": "int4",
+        "last_stage": "varchar",
+        "plan_hash": "varchar",
+        "run_id": "uuid",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.journey_run_ai_bindings",
+      "logicalColumnTypes": {
+        "bound_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "last_ordinal": "int",
+        "last_stage": "varchar(32)",
+        "plan_hash": "varchar(80)",
+        "run_id": "uuid",
+        "updated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_run_ai_bindings",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "canonical_fields": "jsonb",
+        "consumed_at": "timestamptz",
+        "created_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "filters": "jsonb",
+        "max_places": "int4",
+        "plan_hash": "varchar",
+        "run_id": "uuid",
+        "token_hash": "bpchar",
+        "versions": "jsonb"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.journey_query_grants",
+      "logicalColumnTypes": {
+        "canonical_fields": "jsonb",
+        "consumed_at": "timestamptz",
+        "created_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "filters": "jsonb",
+        "max_places": "int",
+        "plan_hash": "varchar(80)",
+        "run_id": "uuid",
+        "token_hash": "char(64)",
+        "versions": "jsonb"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_query_grants",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "actor_key": "varchar",
+        "command_key": "uuid",
+        "created_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "operation": "varchar",
+        "request_hash": "varchar",
+        "result_generation": "int4",
+        "result_outcome": "varchar",
+        "result_stage": "varchar",
+        "result_status": "discovery_run_status",
+        "run_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.discovery_run_commands",
+      "logicalColumnTypes": {
+        "actor_key": "varchar",
+        "command_key": "uuid",
+        "created_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "operation": "varchar",
+        "request_hash": "varchar",
+        "result_generation": "int",
+        "result_outcome": "varchar",
+        "result_stage": "varchar",
+        "result_status": "discovery_run_status",
+        "run_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "discovery_run_commands",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "base_version": "int4",
+        "evidence": "jsonb",
+        "expires_at": "timestamptz",
+        "exploration_id": "uuid",
+        "id": "uuid",
+        "ordered_refs": "jsonb",
+        "reasons": "jsonb",
+        "run_id": "uuid",
+        "status": "discovery_proposal_status"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.discovery_proposals",
+      "logicalColumnTypes": {
+        "base_version": "int",
+        "evidence": "jsonb",
+        "expires_at": "timestamptz",
+        "exploration_id": "uuid",
+        "id": "uuid",
+        "ordered_refs": "jsonb",
+        "reasons": "jsonb",
+        "run_id": "uuid",
+        "status": "discovery_proposal_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "discovery_proposals",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "base_version": "int4",
+        "clarification": "jsonb",
+        "clarification_id": "varchar",
+        "client_turn_id": "uuid",
+        "created_at": "timestamptz",
+        "decision": "varchar",
+        "exploration_id": "uuid",
+        "id": "uuid",
+        "loop_round": "int4",
+        "need_state": "jsonb",
+        "ordered_refs": "jsonb",
+        "place_reasons": "jsonb",
+        "query": "text",
+        "region_code": "varchar",
+        "result_reason": "varchar",
+        "run_id": "uuid",
+        "turn_response": "jsonb"
+      },
+      "actualOnlyColumns": [
+        "base_version",
+        "clarification",
+        "clarification_id",
+        "decision",
+        "loop_round",
+        "need_state",
+        "ordered_refs",
+        "place_reasons",
+        "region_code",
+        "result_reason",
+        "run_id",
+        "turn_response"
+      ],
+      "actualTable": "onmaru.discovery_turns",
+      "logicalColumnTypes": {
+        "client_turn_id": "uuid",
+        "created_at": "timestamptz",
+        "exploration_id": "uuid",
+        "id": "uuid",
+        "query": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "discovery_turns",
+      "present": true,
+      "source": "modules/discovery.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "status": "identity_member_status"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_members",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "status": "identity_member_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_members",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "issuer": "varchar",
+        "member_id": "uuid",
+        "provider": "varchar",
+        "subject": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_external_accounts",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "issuer": "varchar",
+        "member_id": "uuid",
+        "provider": "varchar",
+        "subject": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_external_accounts",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "absolute_expires_at": "timestamptz",
+        "created_at": "timestamptz",
+        "last_seen_at": "timestamptz",
+        "member_id": "uuid",
+        "revoked_at": "timestamptz",
+        "token_hash": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_sessions",
+      "logicalColumnTypes": {
+        "absolute_expires_at": "timestamptz",
+        "created_at": "timestamptz",
+        "last_seen_at": "timestamptz",
+        "member_id": "uuid",
+        "revoked_at": "timestamptz",
+        "token_hash": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_sessions",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "revoked_at": "timestamptz",
+        "token_hash": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_guests",
+      "logicalColumnTypes": {
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "revoked_at": "timestamptz",
+        "token_hash": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_guests",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "browser_nonce_hash": "varchar",
+        "consumed_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "exploration_id": "uuid",
+        "guest_id": "uuid",
+        "pkce_verifier_hash": "varchar",
+        "provider": "varchar",
+        "return_path": "varchar",
+        "state_hash": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_oauth_states",
+      "logicalColumnTypes": {
+        "browser_nonce_hash": "varchar",
+        "consumed_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "exploration_id": "uuid",
+        "guest_id": "uuid",
+        "pkce_verifier_hash": "varchar",
+        "provider": "varchar",
+        "return_path": "varchar",
+        "state_hash": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_oauth_states",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "expires_at": "timestamptz",
+        "exploration_id": "uuid",
+        "member_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_exploration_grants",
+      "logicalColumnTypes": {
+        "expires_at": "timestamptz",
+        "exploration_id": "uuid",
+        "member_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_exploration_grants",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "email": "varchar",
+        "id": "uuid",
+        "last_login_at": "timestamptz",
+        "nickname": "varchar",
+        "password_hash": "varchar",
+        "role": "identity_admin_role",
+        "status": "identity_admin_account_status",
+        "tokens_valid_after": "timestamptz",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_admin_accounts",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "email": "varchar",
+        "id": "uuid",
+        "last_login_at": "timestamptz",
+        "nickname": "varchar",
+        "password_hash": "varchar",
+        "role": "varchar",
+        "status": "varchar",
+        "tokens_valid_after": "timestamptz",
+        "updated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_admin_accounts",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "admin_id": "uuid",
+        "expires_at": "timestamptz",
+        "jti_hash": "varchar",
+        "revoked_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.identity_admin_access_token_revocations",
+      "logicalColumnTypes": {
+        "admin_id": "uuid",
+        "expires_at": "timestamptz",
+        "jti_hash": "varchar",
+        "revoked_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_admin_access_token_revocations",
+      "present": true,
+      "source": "modules/identity.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "basis_date": "date",
+        "coverage_status": "varchar",
+        "fetched_at": "timestamptz",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "revision_id": "uuid",
+        "source_observed_at": "timestamptz",
+        "spatial_level": "varchar",
+        "visitor_count": "int8",
+        "visitor_type": "varchar"
+      },
+      "actualOnlyColumns": [
+        "coverage_status"
+      ],
+      "actualTable": "onmaru.insights_visitor_observations",
+      "logicalColumnTypes": {
+        "basis_date": "date",
+        "fetched_at": "timestamptz",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "revision_id": "uuid",
+        "source_observed_at": "timestamptz",
+        "spatial_level": "varchar",
+        "visitor_count": "bigint",
+        "visitor_type": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "insights_visitor_observations",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "source_name": "varchar",
+        "source_target_key": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.insights_tourism_targets",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "source_name": "varchar",
+        "source_target_key": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "insights_tourism_targets",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "match_method": "varchar",
+        "place_id": "uuid",
+        "target_id": "uuid",
+        "verified_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.insights_target_place_links",
+      "logicalColumnTypes": {
+        "match_method": "varchar",
+        "place_id": "uuid",
+        "target_id": "uuid",
+        "verified_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "insights_target_place_links",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "basis_date": "date",
+        "fetched_at": "timestamptz",
+        "metric_type": "varchar",
+        "revision_id": "uuid",
+        "source_observed_at": "timestamptz",
+        "target_id": "uuid",
+        "unit": "varchar",
+        "value": "numeric"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.insights_concentration_observations",
+      "logicalColumnTypes": {
+        "basis_date": "date",
+        "fetched_at": "timestamptz",
+        "metric_type": "varchar",
+        "revision_id": "uuid",
+        "source_observed_at": "timestamptz",
+        "target_id": "uuid",
+        "unit": "varchar",
+        "value": "numeric"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "insights_concentration_observations",
+      "present": true,
+      "source": "modules/insights.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "saved_at": "timestamptz",
+        "snapshot": "jsonb",
+        "snapshot_hash": "varchar",
+        "source_exploration_id": "uuid",
+        "source_version": "int4",
+        "title": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.journey_saved_journeys",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "saved_at": "timestamptz",
+        "snapshot": "jsonb",
+        "snapshot_hash": "varchar",
+        "source_exploration_id": "uuid",
+        "source_version": "int",
+        "title": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_saved_journeys",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "resource_id": "uuid",
+        "resource_type": "journey_saved_resource_type",
+        "saved_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.journey_saved_resources",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "resource_id": "uuid",
+        "resource_type": "journey_saved_resource_type",
+        "saved_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_saved_resources",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "place_id": "varchar",
+        "saved_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.journey_saved_places",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "place_id": "varchar",
+        "saved_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_saved_places",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "saved_at": "timestamptz",
+        "story_id": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.journey_saved_odii_stories",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "saved_at": "timestamptz",
+        "story_id": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_saved_odii_stories",
+      "present": true,
+      "source": "modules/journey.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "model_version": "varchar",
+        "normalized_title": "varchar",
+        "release_year": "int2",
+        "rule_version": "varchar",
+        "season_key": "varchar",
+        "status": "varchar",
+        "title": "varchar",
+        "updated_at": "timestamptz",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar",
+        "work_type": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_contents",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "model_version": "varchar",
+        "normalized_title": "varchar",
+        "release_year": "smallint",
+        "rule_version": "varchar",
+        "season_key": "varchar",
+        "status": "varchar",
+        "title": "varchar",
+        "updated_at": "timestamptz",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar",
+        "work_type": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_contents",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "alias_text": "varchar",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "normalized_alias": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_aliases",
+      "logicalColumnTypes": {
+        "alias_text": "varchar",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "normalized_alias": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_aliases",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "canonical_url": "text",
+        "collection_run_id": "uuid",
+        "created_at": "timestamptz",
+        "document_location": "text",
+        "excerpt": "text",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "model_version": "varchar",
+        "observed_at": "timestamptz",
+        "published_at": "timestamptz",
+        "publisher": "varchar",
+        "rule_version": "varchar",
+        "search_provider": "varchar",
+        "source_type": "varchar",
+        "status": "varchar",
+        "title": "text",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar"
+      },
+      "actualOnlyColumns": [
+        "collection_run_id",
+        "created_at",
+        "search_provider"
+      ],
+      "actualTable": "onmaru.k_content_metadata_sources",
+      "logicalColumnTypes": {
+        "canonical_url": "text",
+        "document_location": "text",
+        "excerpt": "text",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "model_version": "varchar",
+        "observed_at": "timestamptz",
+        "published_at": "timestamptz",
+        "publisher": "varchar",
+        "rule_version": "varchar",
+        "source_type": "varchar",
+        "status": "varchar",
+        "title": "text",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_metadata_sources",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "title": "varchar",
+        "unit_key": "varchar",
+        "unit_type": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_units",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "title": "varchar",
+        "unit_key": "varchar",
+        "unit_type": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_units",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "name": "varchar",
+        "normalized_name": "varchar",
+        "party_type": "varchar",
+        "status": "varchar"
+      },
+      "actualOnlyColumns": [
+        "created_at"
+      ],
+      "actualTable": "onmaru.k_content_creative_parties",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "name": "varchar",
+        "normalized_name": "varchar",
+        "party_type": "varchar",
+        "status": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_creative_parties",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "alias_text": "varchar",
+        "id": "uuid",
+        "normalized_alias": "varchar",
+        "party_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_party_aliases",
+      "logicalColumnTypes": {
+        "alias_text": "varchar",
+        "id": "uuid",
+        "normalized_alias": "varchar",
+        "party_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_party_aliases",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "party_id": "uuid",
+        "role": "varchar",
+        "source_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_credits",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "party_id": "uuid",
+        "role": "varchar",
+        "source_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_credits",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "confidence": "numeric",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "model_version": "varchar",
+        "place_id": "uuid",
+        "relation_type": "varchar",
+        "review_reason": "varchar",
+        "rule_version": "varchar",
+        "status": "varchar",
+        "updated_at": "timestamptz",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar"
+      },
+      "actualOnlyColumns": [
+        "created_at",
+        "updated_at"
+      ],
+      "actualTable": "onmaru.k_content_place_relations",
+      "logicalColumnTypes": {
+        "confidence": "decimal",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "model_version": "varchar",
+        "place_id": "uuid",
+        "relation_type": "varchar",
+        "review_reason": "varchar",
+        "rule_version": "varchar",
+        "status": "varchar",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_place_relations",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "canonical_url": "text",
+        "collection_run_id": "uuid",
+        "created_at": "timestamptz",
+        "document_location": "text",
+        "filming_excerpt": "text",
+        "id": "uuid",
+        "model_version": "varchar",
+        "observed_at": "timestamptz",
+        "published_at": "timestamptz",
+        "publisher": "varchar",
+        "relation_id": "uuid",
+        "rule_version": "varchar",
+        "search_provider": "varchar",
+        "source_type": "varchar",
+        "status": "varchar",
+        "title": "text",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar"
+      },
+      "actualOnlyColumns": [
+        "collection_run_id",
+        "created_at",
+        "search_provider"
+      ],
+      "actualTable": "onmaru.k_content_relation_evidence",
+      "logicalColumnTypes": {
+        "canonical_url": "text",
+        "document_location": "text",
+        "filming_excerpt": "text",
+        "id": "uuid",
+        "model_version": "varchar",
+        "observed_at": "timestamptz",
+        "published_at": "timestamptz",
+        "publisher": "varchar",
+        "relation_id": "uuid",
+        "rule_version": "varchar",
+        "source_type": "varchar",
+        "status": "varchar",
+        "title": "text",
+        "verified_at": "timestamptz",
+        "verified_by": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_relation_evidence",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "document_location": "text",
+        "evidence_id": "uuid",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "relation_id": "uuid",
+        "scene_description": "text",
+        "unit_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_appearance_contexts",
+      "logicalColumnTypes": {
+        "document_location": "text",
+        "evidence_id": "uuid",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "relation_id": "uuid",
+        "scene_description": "text",
+        "unit_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_appearance_contexts",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active": "bool",
+        "code": "varchar",
+        "group_code": "varchar",
+        "id": "uuid",
+        "label_en": "varchar",
+        "label_ko": "varchar",
+        "policy_version": "varchar",
+        "scope": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_tags",
+      "logicalColumnTypes": {
+        "active": "boolean",
+        "code": "varchar",
+        "group_code": "varchar",
+        "id": "uuid",
+        "label_en": "varchar",
+        "label_ko": "varchar",
+        "policy_version": "varchar",
+        "scope": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_tags",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "alias_text": "varchar",
+        "group_code": "varchar",
+        "id": "uuid",
+        "normalized_alias": "varchar",
+        "scope": "varchar",
+        "tag_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_tag_aliases",
+      "logicalColumnTypes": {
+        "alias_text": "varchar",
+        "group_code": "varchar",
+        "id": "uuid",
+        "normalized_alias": "varchar",
+        "scope": "varchar",
+        "tag_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_tag_aliases",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "k_content_id": "uuid",
+        "scope": "varchar",
+        "source_id": "uuid",
+        "status": "varchar",
+        "tag_id": "uuid"
+      },
+      "actualOnlyColumns": [
+        "scope"
+      ],
+      "actualTable": "onmaru.k_content_work_tags",
+      "logicalColumnTypes": {
+        "k_content_id": "uuid",
+        "source_id": "uuid",
+        "status": "varchar",
+        "tag_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_work_tags",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "evidence_id": "uuid",
+        "relation_id": "uuid",
+        "scope": "varchar",
+        "status": "varchar",
+        "tag_id": "uuid"
+      },
+      "actualOnlyColumns": [
+        "scope"
+      ],
+      "actualTable": "onmaru.k_content_relation_tags",
+      "logicalColumnTypes": {
+        "evidence_id": "uuid",
+        "relation_id": "uuid",
+        "status": "varchar",
+        "tag_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_relation_tags",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "evidence_id": "uuid",
+        "extraction_run_id": "uuid",
+        "group_hint": "varchar",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "model_version": "varchar",
+        "normalized_label": "varchar",
+        "raw_label": "varchar",
+        "relation_id": "uuid",
+        "resolved_tag_id": "uuid",
+        "reviewed_at": "timestamptz",
+        "reviewed_by": "varchar",
+        "scope": "varchar",
+        "source_id": "uuid",
+        "status": "varchar",
+        "supporting_quote": "text"
+      },
+      "actualOnlyColumns": [
+        "reviewed_at",
+        "reviewed_by"
+      ],
+      "actualTable": "onmaru.k_content_tag_candidates",
+      "logicalColumnTypes": {
+        "evidence_id": "uuid",
+        "extraction_run_id": "uuid",
+        "group_hint": "varchar",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "model_version": "varchar",
+        "normalized_label": "varchar",
+        "raw_label": "varchar",
+        "relation_id": "uuid",
+        "resolved_tag_id": "uuid",
+        "scope": "varchar",
+        "source_id": "uuid",
+        "status": "varchar",
+        "supporting_quote": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_tag_candidates",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "edited_by": "varchar",
+        "generated_at": "timestamptz",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "position": "int2",
+        "prompt_version": "varchar",
+        "source_fingerprint": "varchar",
+        "source_id": "uuid",
+        "status": "varchar",
+        "summary_text": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_work_summary_points",
+      "logicalColumnTypes": {
+        "edited_by": "varchar",
+        "generated_at": "timestamptz",
+        "id": "uuid",
+        "k_content_id": "uuid",
+        "position": "smallint",
+        "prompt_version": "varchar",
+        "source_fingerprint": "varchar",
+        "source_id": "uuid",
+        "status": "varchar",
+        "summary_text": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_work_summary_points",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "edited_by": "varchar",
+        "evidence_id": "uuid",
+        "generated_at": "timestamptz",
+        "id": "uuid",
+        "position": "int2",
+        "prompt_version": "varchar",
+        "relation_id": "uuid",
+        "source_fingerprint": "varchar",
+        "status": "varchar",
+        "summary_text": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_relation_summary_points",
+      "logicalColumnTypes": {
+        "edited_by": "varchar",
+        "evidence_id": "uuid",
+        "generated_at": "timestamptz",
+        "id": "uuid",
+        "position": "smallint",
+        "prompt_version": "varchar",
+        "relation_id": "uuid",
+        "source_fingerprint": "varchar",
+        "status": "varchar",
+        "summary_text": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_relation_summary_points",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "attempts": "int4",
+        "available_at": "timestamptz",
+        "completed_at": "timestamptz",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "input_json": "jsonb",
+        "last_failure_code": "varchar",
+        "last_idempotency_key": "varchar",
+        "last_request_hash": "bpchar",
+        "lease_expires_at": "timestamptz",
+        "lease_owner": "varchar",
+        "lease_token_hash": "bpchar",
+        "max_attempts": "int4",
+        "model_version": "varchar",
+        "place_id": "uuid",
+        "prompt_version": "varchar",
+        "reason": "varchar",
+        "requeue_epoch": "int4",
+        "result_json": "jsonb",
+        "result_status": "varchar",
+        "schema_version": "varchar",
+        "source_fingerprint": "varchar",
+        "status": "varchar",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [
+        "last_idempotency_key",
+        "last_request_hash"
+      ],
+      "actualTable": "onmaru.k_content_research_jobs",
+      "logicalColumnTypes": {
+        "attempts": "integer",
+        "available_at": "timestamptz",
+        "completed_at": "timestamptz",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "input_json": "jsonb",
+        "last_failure_code": "varchar",
+        "lease_expires_at": "timestamptz",
+        "lease_owner": "varchar",
+        "lease_token_hash": "varchar",
+        "max_attempts": "integer",
+        "model_version": "varchar",
+        "place_id": "uuid",
+        "prompt_version": "varchar",
+        "reason": "varchar",
+        "requeue_epoch": "integer",
+        "result_json": "jsonb",
+        "result_status": "varchar",
+        "schema_version": "varchar",
+        "source_fingerprint": "varchar",
+        "status": "varchar",
+        "updated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_research_jobs",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "attempt": "int4",
+        "failure_code": "varchar",
+        "finished_at": "timestamptz",
+        "id": "uuid",
+        "job_id": "uuid",
+        "outcome": "varchar",
+        "requeue_epoch": "int4",
+        "started_at": "timestamptz",
+        "worker_id": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_research_runs",
+      "logicalColumnTypes": {
+        "attempt": "integer",
+        "failure_code": "varchar",
+        "finished_at": "timestamptz",
+        "id": "uuid",
+        "job_id": "uuid",
+        "outcome": "varchar",
+        "requeue_epoch": "integer",
+        "started_at": "timestamptz",
+        "worker_id": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_research_runs",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "canonical_url": "text",
+        "excerpt": "varchar",
+        "id": "uuid",
+        "job_id": "uuid",
+        "observed_at": "timestamptz",
+        "publisher": "varchar",
+        "source_verified_at": "timestamptz",
+        "source_verified_by": "varchar",
+        "title": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_research_evidence",
+      "logicalColumnTypes": {
+        "canonical_url": "text",
+        "excerpt": "varchar",
+        "id": "uuid",
+        "job_id": "uuid",
+        "observed_at": "timestamptz",
+        "publisher": "varchar",
+        "source_verified_at": "timestamptz",
+        "source_verified_by": "varchar",
+        "title": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_research_evidence",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "idempotency_key": "varchar",
+        "job_id": "uuid",
+        "lease_token_hash": "bpchar",
+        "outcome": "varchar",
+        "request_hash": "bpchar",
+        "worker_id": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_research_receipts",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "idempotency_key": "varchar",
+        "job_id": "uuid",
+        "lease_token_hash": "varchar",
+        "outcome": "varchar",
+        "request_hash": "varchar",
+        "worker_id": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_research_receipts",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "actor": "varchar",
+        "created_at": "timestamptz",
+        "detail_code": "varchar",
+        "event_type": "varchar",
+        "id": "uuid",
+        "job_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_research_events",
+      "logicalColumnTypes": {
+        "actor": "varchar",
+        "created_at": "timestamptz",
+        "detail_code": "varchar",
+        "event_type": "varchar",
+        "id": "uuid",
+        "job_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_research_events",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "candidate_count": "int4",
+        "id": "uuid",
+        "input_fingerprint": "bpchar",
+        "job_id": "uuid",
+        "model_version": "varchar",
+        "prompt_version": "varchar",
+        "requeue_epoch": "int4",
+        "rule_version": "varchar",
+        "schema_version": "varchar",
+        "source_fingerprint": "varchar",
+        "status": "varchar",
+        "validated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_validation_runs",
+      "logicalColumnTypes": {
+        "candidate_count": "integer",
+        "id": "uuid",
+        "input_fingerprint": "varchar",
+        "job_id": "uuid",
+        "model_version": "varchar",
+        "prompt_version": "varchar",
+        "requeue_epoch": "integer",
+        "rule_version": "varchar",
+        "schema_version": "varchar",
+        "source_fingerprint": "varchar",
+        "status": "varchar",
+        "validated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_validation_runs",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "candidate_index": "int4",
+        "candidate_json": "jsonb",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "reason_code": "varchar",
+        "relation_id": "uuid",
+        "reviewed_at": "timestamptz",
+        "reviewed_by": "varchar",
+        "state": "varchar",
+        "validation_run_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_validation_reviews",
+      "logicalColumnTypes": {
+        "candidate_index": "integer",
+        "candidate_json": "jsonb",
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "reason_code": "varchar",
+        "relation_id": "uuid",
+        "reviewed_at": "timestamptz",
+        "reviewed_by": "varchar",
+        "state": "varchar",
+        "validation_run_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_validation_reviews",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "action": "varchar",
+        "actor": "varchar",
+        "detail_code": "varchar",
+        "id": "uuid",
+        "recorded_at": "timestamptz",
+        "review_id": "uuid",
+        "validation_run_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.k_content_validation_audit",
+      "logicalColumnTypes": {
+        "action": "varchar",
+        "actor": "varchar",
+        "detail_code": "varchar",
+        "id": "uuid",
+        "recorded_at": "timestamptz",
+        "review_id": "uuid",
+        "validation_run_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "k_content_validation_audit",
+      "present": true,
+      "source": "modules/kcontents.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_idempotency",
+      "logicalColumnTypes": {
+        "actor_key": "varchar",
+        "expires_at": "timestamptz",
+        "key": "uuid",
+        "operation": "varchar",
+        "request_hash": "varchar",
+        "response_body": "jsonb",
+        "response_status": "int"
+      },
+      "logicalOnlyColumns": [
+        "actor_key",
+        "expires_at",
+        "key",
+        "operation",
+        "request_hash",
+        "response_body",
+        "response_status"
+      ],
+      "logicalTable": "operations_idempotency",
+      "present": false,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active_count": "int4",
+        "consumed": "int4",
+        "scope_key": "varchar",
+        "window_start": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_admission",
+      "logicalColumnTypes": {
+        "active_count": "int",
+        "consumed": "int",
+        "scope_key": "varchar",
+        "window_start": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_admission",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active_after": "int4",
+        "consumed_after": "int4",
+        "decision": "varchar",
+        "id": "uuid",
+        "limit_value": "int4",
+        "occurred_at": "timestamptz",
+        "operation": "varchar",
+        "reason": "varchar",
+        "retry_after_ms": "int8",
+        "scope_key": "varchar",
+        "subject_type": "varchar",
+        "window_start": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_admission_audit",
+      "logicalColumnTypes": {
+        "active_after": "int",
+        "consumed_after": "int",
+        "decision": "varchar",
+        "id": "uuid",
+        "limit_value": "int",
+        "occurred_at": "timestamptz",
+        "operation": "varchar",
+        "reason": "varchar",
+        "retry_after_ms": "bigint",
+        "scope_key": "varchar",
+        "subject_type": "varchar",
+        "window_start": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_admission_audit",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "dataset": "varchar",
+        "enabled": "bool",
+        "local_time": "varchar",
+        "next_due_at": "timestamptz",
+        "timezone": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_sync_schedules",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "enabled": "boolean",
+        "local_time": "varchar",
+        "next_due_at": "timestamptz",
+        "timezone": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_schedules",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "attempt": "int4",
+        "counts": "jsonb",
+        "current_stage": "varchar",
+        "dataset": "varchar",
+        "error_code": "varchar",
+        "failure_phase": "varchar",
+        "finished_at": "timestamptz",
+        "id": "uuid",
+        "lease_generation": "int4",
+        "lifecycle_status": "varchar",
+        "next_attempt_at": "timestamptz",
+        "progress_completed": "int8",
+        "progress_total": "int8",
+        "requested_at": "timestamptz",
+        "revision_id": "uuid",
+        "scheduled_for": "timestamptz",
+        "scope": "varchar",
+        "started_at": "timestamptz",
+        "status": "operations_sync_run_status",
+        "trigger_source": "varchar"
+      },
+      "actualOnlyColumns": [
+        "attempt",
+        "counts",
+        "current_stage",
+        "dataset",
+        "error_code",
+        "failure_phase",
+        "finished_at",
+        "id",
+        "lease_generation",
+        "lifecycle_status",
+        "next_attempt_at",
+        "progress_completed",
+        "progress_total",
+        "requested_at",
+        "revision_id",
+        "scheduled_for",
+        "scope",
+        "started_at",
+        "status",
+        "trigger_source"
+      ],
+      "actualTable": "onmaru.operations_sync_runs",
+      "logicalColumnTypes": {},
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_runs",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "content_id": "varchar",
+        "endpoint": "varchar",
+        "error_code": "varchar",
+        "id": "uuid",
+        "message": "varchar",
+        "occurred_at": "timestamptz",
+        "retryable": "bool",
+        "run_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_sync_failures",
+      "logicalColumnTypes": {
+        "content_id": "varchar",
+        "endpoint": "varchar",
+        "error_code": "varchar",
+        "id": "uuid",
+        "message": "varchar",
+        "occurred_at": "timestamptz",
+        "retryable": "boolean",
+        "run_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_failures",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "expected_total": "int4",
+        "last_external_id": "varchar",
+        "last_source_modified": "varchar",
+        "next_page": "int4",
+        "partition_key": "varchar",
+        "run_id": "uuid",
+        "seen_count": "int4",
+        "source_cursor": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_sync_checkpoints",
+      "logicalColumnTypes": {
+        "expected_total": "int",
+        "last_external_id": "varchar",
+        "last_source_modified": "varchar",
+        "next_page": "int",
+        "partition_key": "varchar",
+        "run_id": "uuid",
+        "seen_count": "int",
+        "source_cursor": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_checkpoints",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "dataset": "varchar",
+        "generation": "int4",
+        "lease_until": "timestamptz",
+        "owner_token": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_sync_leases",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "generation": "int",
+        "lease_until": "timestamptz",
+        "owner_token": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_leases",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "dataset": "varchar",
+        "external_id": "varchar",
+        "last_full_success_at": "timestamptz",
+        "last_success_at": "timestamptz",
+        "revision_id": "uuid",
+        "source_modified_at": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_sync_watermarks",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "external_id": "varchar",
+        "last_full_success_at": "timestamptz",
+        "last_success_at": "timestamptz",
+        "revision_id": "uuid",
+        "source_modified_at": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_watermarks",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "error_code": "varchar",
+        "expires_at": "timestamptz",
+        "payload_hash": "varchar",
+        "record_key": "varchar",
+        "redacted_payload": "jsonb",
+        "run_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.operations_sync_quarantine",
+      "logicalColumnTypes": {
+        "error_code": "varchar",
+        "expires_at": "timestamptz",
+        "payload_hash": "varchar",
+        "record_key": "varchar",
+        "redacted_payload": "jsonb",
+        "run_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_quarantine",
+      "present": true,
+      "source": "modules/operations.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "status": "identity_member_status"
+      },
+      "actualOnlyColumns": [
+        "created_at"
+      ],
+      "actualTable": "onmaru.identity_members",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "status": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_members",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "revoked_at": "timestamptz",
+        "token_hash": "varchar"
+      },
+      "actualOnlyColumns": [
+        "expires_at",
+        "revoked_at",
+        "token_hash"
+      ],
+      "actualTable": "onmaru.identity_guests",
+      "logicalColumnTypes": {
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_guests",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active": "bool",
+        "code": "varchar",
+        "id": "uuid",
+        "level": "catalog_region_level",
+        "name": "varchar",
+        "parent_id": "uuid"
+      },
+      "actualOnlyColumns": [
+        "active",
+        "level",
+        "name"
+      ],
+      "actualTable": "onmaru.catalog_regions",
+      "logicalColumnTypes": {
+        "code": "varchar",
+        "id": "uuid",
+        "parent_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_regions",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "base_revision_id": "uuid",
+        "dataset": "varchar",
+        "fetched_at": "timestamptz",
+        "id": "uuid",
+        "published_at": "timestamptz",
+        "source_observed_at": "timestamptz",
+        "status": "catalog_dataset_status"
+      },
+      "actualOnlyColumns": [
+        "base_revision_id",
+        "fetched_at",
+        "published_at",
+        "source_observed_at"
+      ],
+      "actualTable": "onmaru.catalog_dataset_revisions",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "id": "uuid",
+        "status": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_dataset_revisions",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid"
+      },
+      "actualOnlyColumns": [
+        "created_at"
+      ],
+      "actualTable": "onmaru.catalog_place_identity",
+      "logicalColumnTypes": {
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_identity",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "lang_code": "varchar",
+        "provider": "varchar",
+        "public_id": "uuid",
+        "spot_id": "uuid",
+        "stid": "varchar",
+        "stlid": "varchar"
+      },
+      "actualOnlyColumns": [
+        "created_at",
+        "lang_code",
+        "provider",
+        "public_id",
+        "stid",
+        "stlid"
+      ],
+      "actualTable": "onmaru.audio_odii_stories",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "spot_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_odii_stories",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "confidence": "numeric",
+        "match_method": "varchar",
+        "place_id": "uuid",
+        "review_status": "varchar",
+        "spot_id": "uuid",
+        "verified_at": "timestamptz"
+      },
+      "actualOnlyColumns": [
+        "confidence",
+        "match_method",
+        "verified_at"
+      ],
+      "actualTable": "onmaru.audio_place_odii_links",
+      "logicalColumnTypes": {
+        "place_id": "uuid",
+        "review_status": "varchar",
+        "spot_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_place_odii_links",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "empty_full_sync_reviewed": "bool",
+        "failure_code": "varchar",
+        "ready": "bool",
+        "revision_id": "uuid",
+        "row_count": "int8",
+        "tombstone_count": "int8"
+      },
+      "actualOnlyColumns": [
+        "empty_full_sync_reviewed",
+        "failure_code",
+        "row_count",
+        "tombstone_count"
+      ],
+      "actualTable": "onmaru.audio_revision_stages",
+      "logicalColumnTypes": {
+        "ready": "boolean",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "audio_revision_stages",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "basis_date": "date",
+        "coverage_status": "varchar",
+        "fetched_at": "timestamptz",
+        "provider": "varchar",
+        "region_id": "uuid",
+        "revision_id": "uuid",
+        "source_observed_at": "timestamptz",
+        "spatial_level": "varchar",
+        "visitor_count": "int8",
+        "visitor_type": "varchar"
+      },
+      "actualOnlyColumns": [
+        "coverage_status",
+        "fetched_at",
+        "provider",
+        "source_observed_at",
+        "spatial_level",
+        "visitor_count",
+        "visitor_type"
+      ],
+      "actualTable": "onmaru.insights_visitor_observations",
+      "logicalColumnTypes": {
+        "basis_date": "date",
+        "region_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "insights_visitor_observations",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "board": "jsonb",
+        "created_at": "timestamptz",
+        "deleted_at": "timestamptz",
+        "excluded_refs": "jsonb",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "last_user_query_preview": "varchar",
+        "need_state": "jsonb",
+        "owner_guest_id": "uuid",
+        "owner_member_id": "uuid",
+        "pinned_refs": "jsonb",
+        "region_id": "uuid",
+        "shown_place_ids": "jsonb",
+        "state_version": "int4",
+        "title": "varchar",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [
+        "board",
+        "created_at",
+        "deleted_at",
+        "excluded_refs",
+        "expires_at",
+        "last_user_query_preview",
+        "need_state",
+        "pinned_refs",
+        "shown_place_ids",
+        "state_version",
+        "title",
+        "updated_at"
+      ],
+      "actualTable": "onmaru.discovery_explorations",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "owner_guest_id": "uuid",
+        "owner_member_id": "uuid",
+        "region_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "discovery_explorations",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "saved_at": "timestamptz",
+        "snapshot": "jsonb",
+        "snapshot_hash": "varchar",
+        "source_exploration_id": "uuid",
+        "source_version": "int4",
+        "title": "varchar"
+      },
+      "actualOnlyColumns": [
+        "saved_at",
+        "snapshot",
+        "snapshot_hash",
+        "source_version",
+        "title"
+      ],
+      "actualTable": "onmaru.journey_saved_journeys",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "source_exploration_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_saved_journeys",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "resource_id": "uuid",
+        "resource_type": "journey_saved_resource_type",
+        "saved_at": "timestamptz"
+      },
+      "actualOnlyColumns": [
+        "saved_at"
+      ],
+      "actualTable": "onmaru.journey_saved_resources",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "resource_id": "uuid",
+        "resource_type": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "journey_saved_resources",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "deleted_at": "timestamptz",
+        "id": "uuid",
+        "latitude": "numeric",
+        "longitude": "numeric",
+        "member_id": "uuid",
+        "mood": "varchar",
+        "place_id": "uuid",
+        "place_name": "varchar",
+        "public_place_id": "varchar",
+        "region_code": "varchar",
+        "score": "int2",
+        "status": "community_review_status",
+        "tags": "jsonb",
+        "text": "text"
+      },
+      "actualOnlyColumns": [
+        "created_at",
+        "deleted_at",
+        "latitude",
+        "longitude",
+        "mood",
+        "place_name",
+        "public_place_id",
+        "region_code",
+        "score",
+        "status",
+        "tags",
+        "text"
+      ],
+      "actualTable": "onmaru.community_visit_reviews",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "member_id": "uuid",
+        "place_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "community_visit_reviews",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "attempt": "int4",
+        "counts": "jsonb",
+        "current_stage": "varchar",
+        "dataset": "varchar",
+        "error_code": "varchar",
+        "failure_phase": "varchar",
+        "finished_at": "timestamptz",
+        "id": "uuid",
+        "lease_generation": "int4",
+        "lifecycle_status": "varchar",
+        "next_attempt_at": "timestamptz",
+        "progress_completed": "int8",
+        "progress_total": "int8",
+        "requested_at": "timestamptz",
+        "revision_id": "uuid",
+        "scheduled_for": "timestamptz",
+        "scope": "varchar",
+        "started_at": "timestamptz",
+        "status": "operations_sync_run_status",
+        "trigger_source": "varchar"
+      },
+      "actualOnlyColumns": [
+        "attempt",
+        "counts",
+        "current_stage",
+        "error_code",
+        "failure_phase",
+        "finished_at",
+        "lease_generation",
+        "lifecycle_status",
+        "next_attempt_at",
+        "progress_completed",
+        "progress_total",
+        "requested_at",
+        "scheduled_for",
+        "scope",
+        "started_at",
+        "status",
+        "trigger_source"
+      ],
+      "actualTable": "onmaru.operations_sync_runs",
+      "logicalColumnTypes": {
+        "dataset": "varchar",
+        "id": "uuid",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "operations_sync_runs",
+      "present": true,
+      "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {},
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.ai_documents",
+      "logicalColumnTypes": {
+        "document_id": "uuid",
+        "source_ref": "varchar"
+      },
+      "logicalOnlyColumns": [
+        "document_id",
+        "source_ref"
+      ],
+      "logicalTable": "ai_documents",
+      "present": false,
+      "source": "overview.dbml"
+    }
+  ]
+}

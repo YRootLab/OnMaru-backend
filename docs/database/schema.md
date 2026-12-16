@@ -1,3 +1,5 @@
+> 현재 실행 스키마는 [Flyway 생성 문서](generated/schema.md)가 기준입니다. 이 문서는 이전 설계·이력 자료를 보존합니다.
+
 // # Database Schema
 //
 // 이 문서는 온마루(OnMaru) 프로젝트의 데이터베이스 스키마 구조를 정의합니다.

@@ -16,7 +16,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 public final class SharedPostgresFixture {
 
-    private static final DockerImageName IMAGE = DockerImageName.parse("postgis/postgis:17-3.5-alpine");
+    private static final DockerImageName IMAGE = DockerImageName.parse("postgis/postgis:17-3.5-alpine@sha256:894f570c0cf0664ed5576a8fd5d5bfb8fb1b19d592885b686c3a88c8bd90c41f");
     private static final int PORT = 5432;
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";

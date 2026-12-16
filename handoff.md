@@ -1,3 +1,18 @@
+## 2026-12-16 DB 문서 통합 검증 완료
+
+- 관련 Issue #802/#804/#805/#806은 feature/804-database-docs의 단일 PR로 처리한다.
+- 일회용 PostgreSQL catalog 생성, 직전 버전 업그레이드, Flyway validate, 잘못된 V999 실패/rollback 검증 성공.
+- 2회 생성 결과 byte-for-byte 동일. 운영 URL이나 credential 입력을 받지 않는다.
+- Node 전체 270 pass/1 skip, 추가 DB workflow 4 tests, Python contract 13 및 drift 1 tests, verify-contracts 성공. SVG XML parse 통과.
+- 기존 DBML 관계 144건 보존. 테이블 선언 125건 중 114건은 이름 기준 일치. 나머지는 AI 논리 설계와 이전 범용 idempotency이며 원문을 보존한다.
+- 다음: 단일 PR의 CI 확인, 병합 및 관련 Issue acceptance 대조 후 종료. Redis는 별도 협의 전 보류.
+
+## 2026-12-16 #804~#806 통합 PR
+
+- 사용자 지시: 관련 DB 작업을 한 PR로 묶고 검증·병합 후 관련 Issue 종료.
+- feature/804-database-docs에서 disposable PostgreSQL introspection 생성기, clean/previous upgrade/validate 및 drift gate, legacy 보존 문서 전환을 구현 중.
+- #802 상위 acceptance도 함께 대조. Redis는 별도 협의 전 보류.
+
 ## 2026-12-16 #803 구현·검증
 
 - 브랜치 feature/803-flyway-registry. V074로 중복 reservation 테이블 제거, JSON registry 제거, 과거 SQL 불변 유지.
