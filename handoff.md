@@ -1,3 +1,6 @@
+# 현재 작업: Toolkit 계약 전환
+
+- Issue #867, Toolkit #150. Branch `fix/867-toolkit-contract-ref`. Toolkit ref를 검증된 a1f6fdc로 통일한다. 기존 로컬 변경은 별도 worktree로 보존. 선택 테스트 승격 변경 없음. Gradle drift 성공, 관련 Node 35 passed(기본 및 실제 소스), 정확한 고정 Toolkit의 연동 17 passed. 운영 기준은 docs/ci/toolkit-contract-upgrade.md.
 ## 2026-12-16 DB 문서 통합 검증 완료
 
 - 관련 Issue #802/#804/#805/#806은 feature/804-database-docs의 단일 PR로 처리한다.
