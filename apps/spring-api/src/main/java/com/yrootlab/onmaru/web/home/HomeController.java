@@ -52,6 +52,7 @@ public final class HomeController {
     private final HanokListQueryService hanokListQueryService;
     private final OdiiStoryQueryService odiiStoryQueryService;
     private final VisitReviewRegionReadService regionReadService;
+    private final HomeFestivalQueryService festivalQueryService;
     private final MemberLifecycleService memberLifecycleService;
     private final Clock clock;
 
@@ -59,11 +60,13 @@ public final class HomeController {
             HanokListQueryService hanokListQueryService,
             OdiiStoryQueryService odiiStoryQueryService,
             VisitReviewRegionReadService regionReadService,
+            HomeFestivalQueryService festivalQueryService,
             MemberLifecycleService memberLifecycleService,
             Clock clock) {
         this.hanokListQueryService = hanokListQueryService;
         this.odiiStoryQueryService = odiiStoryQueryService;
         this.regionReadService = regionReadService;
+        this.festivalQueryService = festivalQueryService;
         this.memberLifecycleService = memberLifecycleService;
         this.clock = clock;
     }
@@ -244,6 +247,21 @@ public final class HomeController {
             return invalidRequest(request, exception.field());
         } catch (VisitReviewRegionUnavailableException exception) {
             return unavailable(request, "Region data is temporarily unavailable.");
+        }
+    }
+
+    @Operation(summary = "홈 축제·기획전 조회", description = "진행 중이거나 예정된 축제 목록을 조회합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "축제 목록 조회 성공"),
+            @ApiResponse(responseCode = "503", description = "축제 데이터 일시적 이용 불가",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @GetMapping("/api/v1/home/festivals")
+    ResponseEntity<?> festivals(HttpServletRequest request) {
+        try {
+            return ok(new HomeFestivalsResponse("1.2", festivalQueryService.list()));
+        } catch (HomeFestivalUnavailableException exception) {
+            return unavailable(request, "Festival data is temporarily unavailable.");
         }
     }
 

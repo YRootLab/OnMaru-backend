@@ -103,6 +103,14 @@ Odii 활성 스토리를 조회한다. 데이터셋이 일시적으로 unavailab
 
 기존 `POPULAR_REGIONS` 배열은 삭제하고 응답의 지역 집계 목록을 그대로 사용한다.
 
+## 축제·기획전
+
+### `GET /api/v1/home/festivals`
+
+TourAPI `searchFestival2`에서 최근 90일 내 시작했으며 종료일이 오늘 이후인 진행 중·예정 축제를 읽어 홈 카드에 필요한 필드로 반환한다. 운영 서버는 같은 날짜 기준 응답을 1시간 동안 bounded in-memory cache로 재사용한다. 응답은 `{ schemaVersion, items }`이며 각 항목은 `id`, `name`, `category`(`FESTIVAL`), 위도·경도, 주소, 썸네일 URL, 시작일·종료일을 가진다. TourAPI 장애 또는 응답 계약 오류에는 `503 SERVICE_UNAVAILABLE`을 반환한다.
+
+프론트엔드는 이 API를 우선 사용하고 기존 TourAPI 직접 호출은 호환 전환 기간에만 폴백으로 유지한다.
+
 ## 검색창
 
 ### `POST /api/journey-curator/explore`

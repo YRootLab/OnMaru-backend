@@ -115,6 +115,18 @@ class TourApiUriBuilderContractTests {
     }
 
     @Test
+    void buildsFestivalSearchUriForRequestedStartDate() {
+        URI uri = builder.searchFestival("20261221", 1, 30);
+        assertThat(uri.toString())
+                .startsWith("https://apis.data.go.kr/B551011/KorService2/searchFestival2?")
+                .contains("eventStartDate=20261221")
+                .contains("pageNo=1")
+                .contains("numOfRows=30")
+                .contains("MobileOS=ETC")
+                .contains("MobileApp=OnMaru");
+    }
+
+    @Test
     void rejectsNullOptionalParamsBeforeCallingProvider() {
         assertThatThrownBy(() -> builder.areaBasedList(1, 10, null))
                 .isInstanceOf(NullPointerException.class)
