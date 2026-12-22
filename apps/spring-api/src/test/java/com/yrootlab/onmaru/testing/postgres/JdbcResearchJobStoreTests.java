@@ -41,7 +41,7 @@ class JdbcResearchJobStoreTests {
     private JdbcTemplate jdbc;
     private UUID place;
 
-    @BeforeAll static void start(){POSTGRES.start();}
+    @BeforeAll static void start(){com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", POSTGRES::start);}
     @AfterAll static void stop(){POSTGRES.stop();}
     @BeforeEach void reset() throws Exception {
         String url="jdbc:postgresql://"+POSTGRES.getHost()+":"+POSTGRES.getMappedPort(5432)+"/onmaru_test";

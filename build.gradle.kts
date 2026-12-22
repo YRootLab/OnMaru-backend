@@ -3,6 +3,7 @@ import org.gradle.api.plugins.JavaPluginExtension
 
 plugins {
     base
+    id("onmaru.ci-layer-collector")
 }
 
 allprojects {
