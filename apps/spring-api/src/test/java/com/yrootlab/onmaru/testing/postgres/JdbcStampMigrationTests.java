@@ -30,7 +30,7 @@ class JdbcStampMigrationTests {
 
     @BeforeAll
     static void startPostgres() {
-        POSTGRES.start();
+        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", POSTGRES::start);
     }
 
     @AfterAll
