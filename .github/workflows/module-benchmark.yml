@@ -1,10 +1,23 @@
 name: Module Benchmark
 
 on:
-  # Benchmarks are explicit experiments, separate from required CI.
-  # Run weekly and on demand instead of after every relevant develop push.
-  schedule:
-    - cron: '0 0 * * 1'
+  # Only CI execution-plan/toolchain changes trigger a benchmark automatically.
+  # Application/test changes still run required CI without benchmark overhead.
+  push:
+    branches:
+      - develop
+    paths:
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/module-benchmark.yml'
+      - '.github/benchmark-modules.yml'
+      - 'scripts/ci/**'
+      - 'scripts/benchmark/ci-performance-evidence.mjs'
+      - 'scripts/benchmark/ci-layer-evidence.mjs'
+      - 'scripts/test/ci-layer-evidence.test.mjs'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'build-logic/**'
+      - 'gradle/**'
   workflow_dispatch:
 
 permissions:

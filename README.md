@@ -68,7 +68,7 @@ UV_OFFLINE=1 uv run pytest
 
 ## CI 관측과 Pipeline Benchmark
 
-이 구성은 서로 다른 두 작업을 분리한다. 일반 CI는 실행 증거 artifact만 보존한다. **CI Observability**의 수집·OTLP export는 Module Benchmark 완료 후에만 자동 실행되며, 일반 CI run은 사용자가 workflow_dispatch로 지정해 요청할 때만 처리한다. **Module Benchmark**는 매 develop push에 자동 실행하지 않고 매주 월요일 09:00 KST와 수동 dispatch에서만 실행한다. Pipeline Benchmark는 설정 변경 전후를 baseline 3회와 candidate 3회로 통제해 비교하는 별도 수동 실험이다. 관측·benchmark 결과는 CI 검증 개선이나 필수 CI 통과를 대신하지 않으며, export 실패도 원래 CI 판정을 바꾸지 않는다.
+이 구성은 서로 다른 두 작업을 분리한다. 일반 CI는 실행 증거 artifact만 보존한다. **CI Observability**의 수집·OTLP export는 CI execution-plan/toolchain 변경으로 시작한 Module Benchmark 뒤에 자동 실행되며, 일반 CI run은 사용자가 workflow_dispatch로 지정해 요청할 때만 처리한다. **Module Benchmark**는 CI workflow, selector/compiler, benchmark catalog, Gradle build logic/toolchain이 develop에서 바뀔 때만 자동 실행하고 수동 dispatch도 지원한다. 애플리케이션·테스트 코드만 바뀐 경우 benchmark는 돌지 않는다. Pipeline Benchmark는 설정 변경 전후를 baseline 3회와 candidate 3회로 통제해 비교하는 별도 수동 실험이다. 관측·benchmark 결과는 CI 검증 개선이나 필수 CI 통과를 대신하지 않으며, export 실패도 원래 CI 판정을 바꾸지 않는다.
 
 ```mermaid
 flowchart LR
