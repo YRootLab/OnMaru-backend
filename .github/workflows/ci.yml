@@ -143,6 +143,18 @@ jobs:
           path: ${{ runner.temp }}/ci-performance-evidence.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Layer Evidence · 계층별 실행 증거 생성
+        if: ${{ always() }}
+        run: |
+          node scripts/benchmark/ci-layer-evidence.mjs \
+            --output "$RUNNER_TEMP/ci-layer-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: ci-layer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-layer-evidence.json
+          if-no-files-found: error
+          retention-days: 14
 
   contract:
     name: API & Data Contracts · API·데이터 계약 검증

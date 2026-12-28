@@ -44,7 +44,7 @@ class DatabaseMigrationContractTests {
 
     @BeforeAll
     static void startPostgres() {
-        postgres.start();
+        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", postgres::start);
     }
 
     @AfterAll
