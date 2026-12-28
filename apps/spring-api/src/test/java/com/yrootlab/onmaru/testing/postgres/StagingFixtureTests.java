@@ -240,19 +240,19 @@ class StagingFixtureTests {
             for (int zoom : List.of(1, 6, 9, 11)) {
                 var viewport = publicGet("/api/v1/map/info/viewport", Map.of(
                         "bbox", "124,33,132,39", "zoomLevel", Integer.toString(zoom), "category", category));
-                // 뷰포트 결과 한도는 최대 60건이므로, 카테고리가 60건을 넘으면 확대 1에서도 CLUSTER로 바뀐다.
+                // 최대 확대에서는 기본 한도 60개만 핀으로 표시하고 전체 건수는 보존한다.
                 String mode = switch (zoom) {
-                    case 1 -> counts.get(i) > 60 ? "CLUSTER" : "PLACE";
+                    case 1 -> "PLACE";
                     case 6 -> "CLUSTER";
                     case 9 -> "DISTRICT";
                     default -> "REGION";
                 };
                 assertThat(viewport.path("renderMode").asText()).isEqualTo(mode);
                 assertThat(viewport.path("totalCountInViewport").asLong()).isEqualTo(counts.get(i).longValue());
-                assertThat(viewport.path("coverage").asText()).isEqualTo("COMPLETE");
+                assertThat(viewport.path("coverage").asText()).isEqualTo(zoom == 1 ? "PARTIAL" : "COMPLETE");
                 long represented = 0;
                 for (var item : viewport.path("items")) represented += item.path("count").asLong();
-                assertThat(represented).isEqualTo(counts.get(i).longValue());
+                assertThat(represented).isEqualTo(zoom == 1 ? 60L : counts.get(i).longValue());
             }
         }
         assertThat(allPlaceIds).hasSize(300).doesNotHaveDuplicates();

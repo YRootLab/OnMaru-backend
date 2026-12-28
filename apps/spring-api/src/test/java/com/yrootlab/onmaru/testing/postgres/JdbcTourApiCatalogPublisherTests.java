@@ -382,7 +382,7 @@ class JdbcTourApiCatalogPublisherTests {
     }
 
     @Test
-    void hanokMapFilterReturnsOnlyTheFourHanokCatalogCategories() throws Exception {
+    void hanokMapFilterReturnsOnlyThreeHanokCategoriesWithoutExperience() throws Exception {
         var publisher = new JdbcTourApiCatalogPublisher(dataSource);
         var fetchedAt = Instant.parse("2026-09-27T03:00:00Z");
         var session = publisher.start(fetchedAt);
@@ -396,12 +396,12 @@ class JdbcTourApiCatalogPublisherTests {
         publisher.complete(session, page.rawCount(), page.rawCount(), page.publishedCount(),
                 page.quarantinedCount(), page.skippedCount(), fetchedAt);
         seedMapRegions();
-        var hanokCategories = List.of("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE");
+        var hanokCategories = List.of("HANOK", "HANOK_STAY", "HANOK_CAFE");
 
         var list = new JdbcMapInfoQueryRepository(dataSource).find(new MapInfoSqlQuery(
                 null, hanokCategories, null, null, "NAME", null, null, 30, null, null));
         var viewport = new JdbcMapViewportQueryRepository(dataSource).find(new MapInfoViewportQuery(
-                new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 5,
+                new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 3,
                 MapInfoCategory.valueOf("HANOK"), null, null, "ko-KR", 500));
         var clusterViewport = new JdbcMapViewportQueryRepository(dataSource).find(new MapInfoViewportQuery(
                 new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 7,
@@ -413,20 +413,20 @@ class JdbcTourApiCatalogPublisherTests {
                 new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 12,
                 MapInfoCategory.valueOf("HANOK"), null, null, "ko-KR", 500));
 
-        assertThat(list.totalCount()).isEqualTo(4);
+        assertThat(list.totalCount()).isEqualTo(3);
         assertThat(list.items()).extracting(MapInfoPlaceItem::name)
-                .containsExactlyInAnyOrder("한옥 명소", "한옥 숙소", "한옥 카페", "한옥 체험");
-        assertThat(viewport.totalCountInViewport()).isEqualTo(4);
+                .containsExactlyInAnyOrder("한옥 명소", "한옥 숙소", "한옥 카페");
+        assertThat(viewport.totalCountInViewport()).isEqualTo(3);
         assertThat(viewport.items()).extracting(item -> item.name())
-                .containsExactlyInAnyOrder("한옥 명소", "한옥 숙소", "한옥 카페", "한옥 체험");
-        assertThat(clusterViewport.totalCountInViewport()).isEqualTo(4);
+                .containsExactlyInAnyOrder("한옥 명소", "한옥 숙소", "한옥 카페");
+        assertThat(clusterViewport.totalCountInViewport()).isEqualTo(3);
         assertThat(clusterViewport.items()).hasSize(1);
-        assertThat(clusterViewport.items().getFirst().count()).isEqualTo(4);
+        assertThat(clusterViewport.items().getFirst().count()).isEqualTo(3);
         assertThat(clusterViewport.items().getFirst().categoryCounts().keySet())
-                .containsExactlyInAnyOrder("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE");
+                .containsExactlyInAnyOrder("HANOK", "HANOK_STAY", "HANOK_CAFE");
         assertThat(clusterViewport.items().getFirst().categoryCounts().values()).containsOnly(1L);
-        assertThat(districtViewport.items()).extracting(item -> item.count()).containsExactly(4L);
-        assertThat(regionViewport.items()).extracting(item -> item.count()).containsExactly(4L);
+        assertThat(districtViewport.items()).extracting(item -> item.count()).containsExactly(3L);
+        assertThat(regionViewport.items()).extracting(item -> item.count()).containsExactly(3L);
     }
 
     @Test
