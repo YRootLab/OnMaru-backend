@@ -1,0 +1,25 @@
+RANK bytes 87654400
+RANK 카페 prefix hits 11 old/new p50,p95 ms [(199.45, 279.49), (3.4, 7.5)]
+RANK 서울 prefix hits 11 old/new p50,p95 ms [(99.97, 128.68), (3.91, 9.67)]
+RANK 전주 prefix hits 11 old/new p50,p95 ms [(20.42, 26.73), (4.21, 8.97)]
+RANK 호텔 prefix hits 6 old/new p50,p95 ms [(13.09, 15.16), (15.24, 21.65)]
+RANK 한옥 prefix hits 11 old/new p50,p95 ms [(4.33, 5.15), (2.2, 2.86)]
+RANK 가가 prefix hits 2 old/new p50,p95 ms [(3.09, 3.43), (5.3, 5.85)]
+RANK bytes 87654400
+RANK 카페 prefix hits 11 old/new p50,p95 ms [(180.14, 189.14), (3.58, 4.58)]
+RANK 서울 prefix hits 11 old/new p50,p95 ms [(74.48, 76.53), (2.39, 2.66)]
+RANK 전주 prefix hits 11 old/new p50,p95 ms [(11.78, 12.94), (2.19, 2.46)]
+RANK 호텔 prefix hits 6 old/new p50,p95 ms [(10.61, 13.49), (12.82, 14.85)]
+RANK 한옥 prefix hits 11 old/new p50,p95 ms [(4.49, 4.72), (2.12, 2.25)]
+RANK 가가 prefix hits 2 old/new p50,p95 ms [(3.1, 3.94), (5.18, 6.51)]
+Browser pair ready + peer cursor painted
+SEARCH 카페 n=20 hash=205602130 hits=10 p50/p95 ms=9.498834 17.268959
+SEARCH 서울 n=20 hash=-830287489 hits=10 p50/p95 ms=8.154875 9.143166
+RANK HTTP 45 ordered pages and hasMore OK
+SOAK seconds=30 pairs=540 received=540 p95 ms=38.796917
+FANOUT 20 members x 30 all delivered p95 ms=278.181208
+MULTI 10 rooms x 10 members x 10 changes p50/p95/p99 ms=49.467667 330.410041 347.648834
+RECOVERY survivor HTTP + retry + changes ms=165.296041
+RECOVERY ordered revisions 2,3 after lease ms=30340.677833
+RECOVERY distinct JVMs, crash, replay, restart, revision 4, pending 0 OK
+RECOVERY second crash, surviving scheduler revision 5 ms=157.194875

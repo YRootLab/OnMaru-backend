@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public final class MapInfoViewportQueryService {
 
-    private static final String PROFILE_VERSION = "map-zoom-v1";
+    private static final String PROFILE_VERSION = "map-zoom-v2";
     private static final MapInfoBounds SUPPORTED_BOUNDS = new MapInfoBounds(120.0, 30.0, 132.0, 45.0);
 
     private final MapInfoViewportStore store;

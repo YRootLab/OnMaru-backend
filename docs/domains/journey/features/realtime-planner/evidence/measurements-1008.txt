@@ -1,0 +1,87 @@
+== base28 ==
+REMOTE CURSOR n=24 p95 ms 102.749291
+HTTP mixed requests n=120 threads=12 p50/p95/p99 ms 59.914917 396.77975 513.951166
+SEARCH 비빔밥 n=20 hash=410013468 hits=10 p50/p95 ms=150.504084 182.061583
+SEARCH 한옥마을 n=20 hash=-775097827 hits=10 p50/p95 ms=143.198125 579.561333
+SEARCH 없는장소xyz n=20 hash=1 hits=0 p50/p95 ms=139.022333 184.2325
+SEARCH 전주 n=20 hash=-829491042 hits=10 p50/p95 ms=180.343833 308.631041
+SEARCH NEARBY n=20 hash=-864052344 hits=10 p50/p95 ms=18.53925 32.2195
+CONTENTION waiting=9 accepted=1 conflicts=11
+UNIQUE writes=120 p50/p95/p99 ms 21.493291 47.939875 94.398583 totalMs=3019.300791 peerVerifiedMs=166.591125
+REDIS outbox retry ACK ms=3.471
+SOAK seconds=10 pairs=112 received=112 p95 ms=209.716833
+samples 908 last published 239 last pending 0
+waiting max 8.0
+pending max 16.0
+oldest_ms max 3673.255
+== opt28 ==
+REMOTE CURSOR n=24 p95 ms 95.151375
+HTTP mixed requests n=120 threads=12 p50/p95/p99 ms 24.456833 162.3975 261.599292
+SEARCH 비빔밥 n=20 hash=410013468 hits=10 p50/p95 ms=37.571583 67.200458
+SEARCH 한옥마을 n=20 hash=-775097827 hits=10 p50/p95 ms=15.587917 22.690208
+SEARCH 없는장소xyz n=20 hash=1 hits=0 p50/p95 ms=17.487 31.831459
+SEARCH 전주 n=20 hash=-829491042 hits=10 p50/p95 ms=94.340625 106.97425
+SEARCH NEARBY n=20 hash=-864052344 hits=10 p50/p95 ms=9.907458 19.304333
+CONTENTION waiting=12 accepted=1 conflicts=11
+UNIQUE writes=120 p50/p95/p99 ms 12.638166 19.238166 27.273792 totalMs=1588.418666 peerVerifiedMs=222.653542
+REDIS outbox retry ACK ms=2.302416
+SOAK seconds=120 pairs=1911 received=1911 p95 ms=63.600417
+FANOUT 20 members x 30 all delivered p95 ms=515.905834
+samples 2683 last published 2068 last pending 0
+waiting max 12.0
+pending max 25.0
+oldest_ms max 3718.966
+== confirm28 ==
+REMOTE CURSOR n=24 p95 ms 95.843958
+HTTP mixed requests n=120 threads=12 p50/p95/p99 ms 50.13175 127.234542 162.873333
+SEARCH 비빔밥 n=20 hash=410013468 hits=10 p50/p95 ms=27.957042 36.763958
+SEARCH 한옥마을 n=20 hash=-775097827 hits=10 p50/p95 ms=12.595166 18.555875
+SEARCH 없는장소xyz n=20 hash=1 hits=0 p50/p95 ms=14.430125 18.831583
+SEARCH 전주 n=20 hash=-829491042 hits=10 p50/p95 ms=92.80075 112.164209
+SEARCH NEARBY n=20 hash=-864052344 hits=10 p50/p95 ms=8.654375 18.42025
+CONTENTION waiting=12 accepted=1 conflicts=11
+UNIQUE writes=120 p50/p95/p99 ms 14.213208 28.709208 52.561625 totalMs=1955.738125 peerVerifiedMs=236.558459
+REDIS outbox retry ACK ms=1.648833
+SOAK seconds=60 pairs=934 received=934 p95 ms=63.718792
+FANOUT 20 members x 30 all delivered p95 ms=304.792834
+MULTI 10 rooms x 10 members x 10 changes p50/p95/p99 ms=105.573292 352.486542 360.865084
+samples 1769 last published 1202 last pending 0
+waiting max 6.0
+pending max 19.0
+oldest_ms max 3640.29
+== long28 ==
+REMOTE CURSOR n=24 p95 ms 94.481208
+HTTP mixed requests n=120 threads=12 p50/p95/p99 ms 44.11225 276.05375 368.196792
+SEARCH 비빔밥 n=20 hash=410013468 hits=10 p50/p95 ms=43.401833 68.651583
+SEARCH 한옥마을 n=20 hash=-775097827 hits=10 p50/p95 ms=20.715667 44.6275
+SEARCH 없는장소xyz n=20 hash=1 hits=0 p50/p95 ms=21.319709 26.023917
+SEARCH 전주 n=20 hash=-829491042 hits=10 p50/p95 ms=117.017542 168.136042
+SEARCH NEARBY n=20 hash=-864052344 hits=10 p50/p95 ms=16.179167 31.910542
+CONTENTION waiting=9 accepted=1 conflicts=11
+UNIQUE writes=120 p50/p95/p99 ms 21.481917 107.425 324.464166 totalMs=4795.669458 peerVerifiedMs=288.383583
+REDIS outbox retry ACK ms=2.016
+SOAK seconds=7200 pairs=132725 received=132725 p95 ms=42.168708
+FANOUT 20 members x 30 all delivered p95 ms=272.401042
+MULTI 10 rooms x 10 members x 10 changes p50/p95/p99 ms=63.53575 325.363959 334.304333
+samples 100258 last published 132993 last pending 0
+waiting max 11.0
+pending max 17.0
+oldest_ms max 4247.718
+== release28 ==
+REMOTE CURSOR n=24 p95 ms 98.263417
+HTTP mixed requests n=120 threads=12 p50/p95/p99 ms 21.267584 126.982166 206.23775
+SEARCH 비빔밥 n=20 hash=410013468 hits=10 p50/p95 ms=28.445666 35.49525
+SEARCH 한옥마을 n=20 hash=-775097827 hits=10 p50/p95 ms=12.075625 13.015125
+SEARCH 없는장소xyz n=20 hash=1 hits=0 p50/p95 ms=14.714584 21.1435
+SEARCH 전주 n=20 hash=-829491042 hits=10 p50/p95 ms=84.104708 88.986375
+SEARCH NEARBY n=20 hash=-864052344 hits=10 p50/p95 ms=7.062834 9.007958
+CONTENTION waiting=12 accepted=1 conflicts=11
+UNIQUE writes=120 p50/p95/p99 ms 10.0805 15.677041 23.824 totalMs=1311.844042 peerVerifiedMs=276.47475
+REDIS outbox retry ACK ms=2.75675
+SOAK seconds=100 pairs=1775 received=1775 p95 ms=39.598292
+FANOUT 20 members x 30 all delivered p95 ms=279.312334
+MULTI 10 rooms x 10 members x 10 changes p50/p95/p99 ms=61.118833 337.344333 338.960042
+samples 2327 last published 2043 last pending 0
+waiting max 6.0
+pending max 30.0
+oldest_ms max 3654.584

@@ -2,7 +2,9 @@ name: CI Observability
 
 on:
   workflow_run:
-    workflows: [CI, Module Benchmark]
+    # Export telemetry only for explicit/scheduled benchmark runs.
+    # Normal CI already uploads its evidence and must not launch another job.
+    workflows: [Module Benchmark]
     types: [completed]
   workflow_dispatch:
     inputs:

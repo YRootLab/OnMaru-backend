@@ -10,7 +10,13 @@ import static com.yrootlab.onmaru.web.planner.PlanDb.*;
 final class PlannerSearch {
     static final Set<String> CATEGORIES=Set.of("ALL","FOOD","HANOK","CAFE","STAY");
 
+    static final Set<Integer> MAP_RADII = Set.of(300, 500, 1000, 3000, 5000);
+
     static ObjectNode catalog(PlanDb q, JsonNode body) throws SQLException {
+        return catalog(q, body, Set.of(300, 500, 1000));
+    }
+
+    static ObjectNode catalog(PlanDb q, JsonNode body, Set<Integer> allowedRadii) throws SQLException {
         String category=body.path("category").asText("ALL");
         int page=body.path("page").asInt();
         String term=Normalizer.normalize(body.path("query").asText("").strip(),Normalizer.Form.NFKC)
@@ -26,7 +32,7 @@ final class PlannerSearch {
             case "NEARBY" -> {
                 double lat=scope.path("lat").asDouble(Double.NaN),lng=scope.path("lng").asDouble(Double.NaN);
                 int radius=scope.path("radiusM").asInt();
-                check(Math.abs(lat)<=90&&Math.abs(lng)<=180&&Set.of(300,500,1000).contains(radius),400,"INVALID_QUERY");
+                check(Math.abs(lat)<=90&&Math.abs(lng)<=180&&allowedRadii.contains(radius),400,"INVALID_QUERY");
                 distance="""
                     12742000*asin(sqrt(least(1,power(sin(radians(lat-?)/2),2)+
                     cos(radians(lat))*cos(radians(?))*power(sin(radians(lng-?)/2),2))))

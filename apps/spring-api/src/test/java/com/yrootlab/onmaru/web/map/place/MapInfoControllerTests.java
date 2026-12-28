@@ -75,7 +75,7 @@ class MapInfoControllerTests {
                 .andExpect(jsonPath("$.appliedCategories[0]").value("HANOK"))
                 .andExpect(jsonPath("$.appliedCategories[1]").value("HANOK_STAY"))
                 .andExpect(jsonPath("$.appliedCategories[2]").value("HANOK_CAFE"))
-                .andExpect(jsonPath("$.appliedCategories[3]").value("HANOK_EXPERIENCE"));
+                .andExpect(jsonPath("$.appliedCategories[3]").doesNotExist());
     }
 
     @Test

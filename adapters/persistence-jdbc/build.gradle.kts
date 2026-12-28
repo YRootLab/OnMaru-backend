@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":modules:shared-web"))
     implementation(project(":modules:stamp"))
     implementation("com.fasterxml.jackson.core:jackson-databind")
+    implementation("com.uber:h3:4.1.1")
 
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

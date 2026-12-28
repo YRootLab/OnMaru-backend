@@ -1,0 +1,24 @@
+name: onmaru-planner-lab
+services:
+  metrics:
+    image: python:3.12-alpine
+    volumes:
+      - ./metrics.py:/metrics.py:ro
+      - ../../../../../out/planner-lab:/lab:ro
+    command: python /metrics.py
+  prom:
+    image: prom/prometheus:v3.2.1
+    volumes:
+      - ./prom.yml:/etc/prometheus/prometheus.yml:ro
+  grafana:
+    image: grafana/grafana:11.6.0
+    ports: ["127.0.0.1:13008:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${PLANNER_LAB_PASSWORD:?set a temporary password}
+    volumes:
+      - ./source.yaml:/etc/grafana/provisioning/datasources/source.yaml:ro
+      - ./dashboard.yaml:/etc/grafana/provisioning/dashboards/dashboard.yaml:ro
+      - ./planner.json:/var/lib/grafana/lab/planner.json:ro

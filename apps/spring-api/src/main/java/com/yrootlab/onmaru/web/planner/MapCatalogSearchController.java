@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.sql.SQLException;
 import java.text.Normalizer;
 import java.util.Map;
-import java.util.Set;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +35,7 @@ public class MapCatalogSearchController {
                     try {
                         var sql = new PlanDb(db);
                         sql.update("SET LOCAL statement_timeout='2s'");
-                        var result = PlannerSearch.catalog(sql, input);
+                        var result = PlannerSearch.catalog(sql, input, PlannerSearch.MAP_RADII);
                         result.withArray("items").forEach(item -> ((ObjectNode)item).retain(
                                 "placeId","name","address","category","lat","lng","distanceM","provider","dataAsOf"));
                         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
@@ -60,7 +59,7 @@ public class MapCatalogSearchController {
         var input = PlanDb.JSON.createObjectNode().put("page",page).put("category",category).put("query",query);
         if (lat!=null || lng!=null || radius!=null) {
             PlanDb.check(lat!=null && lng!=null && Math.abs(lat)<=90 && Math.abs(lng)<=180
-                    && radius!=null && Set.of(300,500,1000).contains(radius),400,"INVALID_QUERY");
+                    && radius!=null && PlannerSearch.MAP_RADII.contains(radius),400,"INVALID_QUERY");
             input.putObject("scope").put("type","NEARBY").put("lat",lat).put("lng",lng).put("radiusM",radius);
         } else {
             var term = Normalizer.normalize(query,Normalizer.Form.NFKC);
