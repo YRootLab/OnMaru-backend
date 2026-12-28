@@ -9,21 +9,8 @@ test('shadow benchmark caller uses the pinned read-only Toolkit contract', async
   const workflow = await readFile(workflowPath, 'utf8');
 
   assert.match(workflow, /^name: Module Benchmark$/m);
-  assert.match(workflow, /^on:\n  push:\n    branches:\n      - develop\n    paths:\n/m);
-  for (const path of [
-    '.github/workflows/ci.yml',
-    '.github/workflows/module-benchmark.yml',
-    '.github/benchmark-modules.yml',
-    'scripts/ci/**',
-    'scripts/benchmark/**',
-    'scripts/test/**',
-    '**/src/test/**',
-    'ai/tests/**',
-    'build-logic/**',
-    'gradle/**',
-  ]) {
-    assert.ok(workflow.includes(`      - '${path}'`), `missing benchmark trigger path: ${path}`);
-  }
+  assert.match(workflow, /^on:\n  # Benchmarks are explicit experiments, separate from required CI\.[\s\S]*?  schedule:\n    - cron: '0 0 \* \* 1'\n  workflow_dispatch:/m);
+  assert.doesNotMatch(workflow, /^  push:/m);
   assert.match(workflow, /^  workflow_dispatch:\n\npermissions:/m);
   assert.doesNotMatch(workflow, /^  pull_request:/m);
   assert.match(workflow, /^permissions:\n  contents: read$/m);

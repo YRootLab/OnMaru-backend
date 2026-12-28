@@ -1,24 +1,10 @@
 name: Module Benchmark
 
 on:
-  push:
-    branches:
-      - develop
-    paths:
-      - '.github/workflows/ci.yml'
-      - '.github/workflows/module-benchmark.yml'
-      - '.github/benchmark-modules.yml'
-      - 'scripts/ci/**'
-      - 'scripts/benchmark/**'
-      - 'scripts/test/**'
-      - 'scripts/verify-contracts'
-      - '**/src/test/**'
-      - 'ai/tests/**'
-      - 'ai/pyproject.toml'
-      - '**/build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'build-logic/**'
-      - 'gradle/**'
+  # Benchmarks are explicit experiments, separate from required CI.
+  # Run weekly and on demand instead of after every relevant develop push.
+  schedule:
+    - cron: '0 0 * * 1'
   workflow_dispatch:
 
 permissions:

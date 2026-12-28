@@ -143,7 +143,7 @@ async function withApi(overrides, body) {
 test('post-run workflow is completed-only, trusted, least privilege, and diagnostics survive export failure', async () => {
   const workflow = await readFile('.github/workflows/ci-observability.yml', 'utf8');
   const ci = await readFile('.github/workflows/ci.yml', 'utf8');
-  assert.match(workflow, /workflow_run:\s*\n\s*workflows:\s*\[CI, Module Benchmark\]/);
+  assert.match(workflow, /workflow_run:\s*\n\s*# Export telemetry only for explicit\/scheduled benchmark runs\.[\s\S]*?workflows:\s*\[Module Benchmark\]/);
   assert.match(workflow, /types:\s*\[completed\]/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /run_id:/);
