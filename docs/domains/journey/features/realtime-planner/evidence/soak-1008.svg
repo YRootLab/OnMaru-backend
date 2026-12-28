@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" role="img" aria-label="2시간 발행량과 미발행 대기 시간. 60~65분 구간 최대 4.25초.">
+<rect width="960" height="500" fill="#fff"/>
+<g font-family="Pretendard,Apple SD Gothic Neo,sans-serif" fill="#1b302e">
+<text x="36" y="39" font-size="23" font-weight="700" fill="#1b302e">온마루  /  2시간 공동 편집</text>
+<text x="685" y="37" font-size="15" font-weight="500" fill="#1b302e">5분 단위  ·  로컬 Docker 실측</text>
+<text x="36" y="77" font-size="16" font-weight="600" fill="#1b302e">발행량 추정  ·  건</text>
+<text x="36" y="237" font-size="12" font-weight="500" fill="#1b302e">0</text>
+<path d="M83 232h840" stroke="#e5ebe9"/>
+<text x="36" y="172.0" font-size="12" font-weight="500" fill="#1b302e">3500</text>
+<path d="M83 167.0h840" stroke="#e5ebe9"/>
+<text x="36" y="107" font-size="12" font-weight="500" fill="#1b302e">7000</text>
+<path d="M83 102h840" stroke="#e5ebe9"/>
+<rect x="87" y="139.47714285714284" width="27" height="92.52285714285715" rx="2" fill="#13775d"><title>0~5분 · 4982</title></rect>
+<rect x="122" y="140.70285714285714" width="27" height="91.29714285714286" rx="2" fill="#13775d"><title>5~10분 · 4916</title></rect>
+<rect x="157" y="138.06571428571428" width="27" height="93.93428571428572" rx="2" fill="#13775d"><title>10~15분 · 5058</title></rect>
+<rect x="192" y="140.40571428571428" width="27" height="91.59428571428572" rx="2" fill="#13775d"><title>15~20분 · 4932</title></rect>
+<rect x="227" y="137.84285714285716" width="27" height="94.15714285714286" rx="2" fill="#13775d"><title>20~25분 · 5070</title></rect>
+<rect x="262" y="130.48857142857145" width="27" height="101.51142857142857" rx="2" fill="#13775d"><title>25~30분 · 5466</title></rect>
+<rect x="297" y="135.42857142857144" width="27" height="96.57142857142857" rx="2" fill="#13775d"><title>30~35분 · 5200</title></rect>
+<rect x="332" y="137.93571428571428" width="27" height="94.06428571428572" rx="2" fill="#13775d"><title>35~40분 · 5065</title></rect>
+<rect x="367" y="147.61142857142858" width="27" height="84.38857142857142" rx="2" fill="#13775d"><title>40~45분 · 4544</title></rect>
+<rect x="402" y="141.66857142857143" width="27" height="90.33142857142857" rx="2" fill="#13775d"><title>45~50분 · 4864</title></rect>
+<rect x="437" y="145.55" width="27" height="86.45" rx="2" fill="#13775d"><title>50~55분 · 4655</title></rect>
+<rect x="472" y="141.78" width="27" height="90.22" rx="2" fill="#13775d"><title>55~60분 · 4858</title></rect>
+<rect x="507" y="129.3" width="27" height="102.7" rx="2" fill="#13775d"><title>60~65분 · 5530</title></rect>
+<rect x="542" y="109.61428571428571" width="27" height="122.38571428571429" rx="2" fill="#13775d"><title>65~70분 · 6590</title></rect>
+<rect x="577" y="123.87714285714286" width="27" height="108.12285714285714" rx="2" fill="#13775d"><title>70~75분 · 5822</title></rect>
+<rect x="612" y="125.64142857142858" width="27" height="106.35857142857142" rx="2" fill="#13775d"><title>75~80분 · 5727</title></rect>
+<rect x="647" y="121.24" width="27" height="110.76" rx="2" fill="#13775d"><title>80~85분 · 5964</title></rect>
+<rect x="682" y="121.12857142857143" width="27" height="110.87142857142857" rx="2" fill="#13775d"><title>85~90분 · 5970</title></rect>
+<rect x="717" y="121.27714285714286" width="27" height="110.72285714285714" rx="2" fill="#13775d"><title>90~95분 · 5962</title></rect>
+<rect x="752" y="120.59" width="27" height="111.41" rx="2" fill="#13775d"><title>95~100분 · 5999</title></rect>
+<rect x="787" y="113.99714285714286" width="27" height="118.00285714285714" rx="2" fill="#13775d"><title>100~105분 · 6354</title></rect>
+<rect x="822" y="112.21428571428571" width="27" height="119.78571428571429" rx="2" fill="#13775d"><title>105~110분 · 6450</title></rect>
+<rect x="857" y="114.81428571428572" width="27" height="117.18571428571428" rx="2" fill="#13775d"><title>110~115분 · 6310</title></rect>
+<rect x="892" y="113.18" width="27" height="118.82" rx="2" fill="#13775d"><title>115~120분 · 6398</title></rect>
+<text x="36" y="280" font-size="16" font-weight="600" fill="#1b302e">가장 오래된 미발행 이벤트  ·  초</text>
+<text x="36" y="440" font-size="12" font-weight="500" fill="#1b302e">0</text>
+<path d="M83 435h840" stroke="#e5ebe9"/>
+<text x="36" y="375.0" font-size="12" font-weight="500" fill="#1b302e">2.5</text>
+<path d="M83 370.0h840" stroke="#e5ebe9"/>
+<text x="36" y="310" font-size="12" font-weight="500" fill="#1b302e">5</text>
+<path d="M83 305h840" stroke="#e5ebe9"/>
+<rect x="87" y="421.17398000000003" width="27" height="13.826019999999998" rx="2" fill="#637fa0"><title>0~5분 · 531.77</title></rect>
+<rect x="122" y="414.5874" width="27" height="20.4126" rx="2" fill="#637fa0"><title>5~10분 · 785.1</title></rect>
+<rect x="157" y="420.71612" width="27" height="14.283879999999998" rx="2" fill="#637fa0"><title>10~15분 · 549.38</title></rect>
+<rect x="192" y="418.99622" width="27" height="16.00378" rx="2" fill="#637fa0"><title>15~20분 · 615.53</title></rect>
+<rect x="227" y="418.99726" width="27" height="16.00274" rx="2" fill="#637fa0"><title>20~25분 · 615.49</title></rect>
+<rect x="262" y="423.96846" width="27" height="11.031540000000001" rx="2" fill="#637fa0"><title>25~30분 · 424.29</title></rect>
+<rect x="297" y="420.50187999999997" width="27" height="14.498120000000002" rx="2" fill="#637fa0"><title>30~35분 · 557.62</title></rect>
+<rect x="332" y="415.96514" width="27" height="19.034860000000002" rx="2" fill="#637fa0"><title>35~40분 · 732.11</title></rect>
+<rect x="367" y="421.35416" width="27" height="13.64584" rx="2" fill="#637fa0"><title>40~45분 · 524.84</title></rect>
+<rect x="402" y="423.81246" width="27" height="11.18754" rx="2" fill="#637fa0"><title>45~50분 · 430.29</title></rect>
+<rect x="437" y="417.03972" width="27" height="17.960279999999997" rx="2" fill="#637fa0"><title>50~55분 · 690.78</title></rect>
+<rect x="472" y="424.86572" width="27" height="10.134279999999999" rx="2" fill="#637fa0"><title>55~60분 · 389.78</title></rect>
+<rect x="507" y="324.55928" width="27" height="110.44072" rx="2" fill="#ba4c20"><title>60~65분 · 4247.72</title></rect>
+<rect x="542" y="427.99404" width="27" height="7.005959999999999" rx="2" fill="#637fa0"><title>65~70분 · 269.46</title></rect>
+<rect x="577" y="427.4054" width="27" height="7.5946" rx="2" fill="#637fa0"><title>70~75분 · 292.1</title></rect>
+<rect x="612" y="426.84302" width="27" height="8.15698" rx="2" fill="#637fa0"><title>75~80분 · 313.73</title></rect>
+<rect x="647" y="424.02514" width="27" height="10.974860000000001" rx="2" fill="#637fa0"><title>80~85분 · 422.11</title></rect>
+<rect x="682" y="426.85784" width="27" height="8.14216" rx="2" fill="#637fa0"><title>85~90분 · 313.16</title></rect>
+<rect x="717" y="427.54242" width="27" height="7.45758" rx="2" fill="#637fa0"><title>90~95분 · 286.83</title></rect>
+<rect x="752" y="421.20336" width="27" height="13.79664" rx="2" fill="#637fa0"><title>95~100분 · 530.64</title></rect>
+<rect x="787" y="426.95222" width="27" height="8.04778" rx="2" fill="#637fa0"><title>100~105분 · 309.53</title></rect>
+<rect x="822" y="427.32194" width="27" height="7.67806" rx="2" fill="#637fa0"><title>105~110분 · 295.31</title></rect>
+<rect x="857" y="428.0619" width="27" height="6.9381" rx="2" fill="#637fa0"><title>110~115분 · 266.85</title></rect>
+<rect x="892" y="428.0632" width="27" height="6.9368" rx="2" fill="#637fa0"><title>115~120분 · 266.8</title></rect>
+<text x="543" y="311" font-size="15" font-weight="700" fill="#a6401c">60~65분  ·  4.25초</text>
+<text x="79" y="464" font-size="14" font-weight="500" fill="#1b302e">0분</text>
+<text x="285" y="464" font-size="14" font-weight="500" fill="#1b302e">30분</text>
+<text x="491" y="464" font-size="14" font-weight="500" fill="#1b302e">60분</text>
+<text x="697" y="464" font-size="14" font-weight="500" fill="#1b302e">90분</text>
+<text x="903" y="464" font-size="14" font-weight="500" fill="#1b302e">120분</text>
+</g></svg>

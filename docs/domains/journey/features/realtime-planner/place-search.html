@@ -1,0 +1,53 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>온마루 · 2일차 장소 찾기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#192e2a;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}button,input{font:inherit;color:inherit}button,a{cursor:pointer}button{border:0;background:none;padding:10px 12px;font-weight:600;min-height:44px;border-radius:11px}button:hover{background:#edf4ef}button:focus-visible,input:focus-visible{outline:3px solid #d57543}svg{flex:none;vertical-align:middle}header,.row,footer,.tabs,form{display:flex;align-items:center;gap:12px}header{padding:10px 4%;background:white;border-bottom:1px solid #e7ebe7}header b{font-size:21px;letter-spacing:-1px}header span{margin-left:16px;font-weight:650;color:#176352}small,.sub,footer{color:#596d67;font-size:14px}.push{margin-left:auto}main{display:grid;grid-template-columns:420px 1fr;height:calc(100dvh - 133px);min-height:620px}aside{background:white;padding:24px 26px;overflow:auto;position:relative}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.8px}h2{font-size:17px;margin:24px 0 10px}.tabs{margin:15px 0 19px;border-bottom:1px solid #e2e8e5;gap:22px}.tabs button{padding:10px 2px;border-radius:0;color:#65716f}.tabs [aria-pressed=true]{color:#09654d;border-bottom:3px solid}form{background:#f1f4f2;padding:3px 6px 3px 15px;border-radius:13px;margin:12px 0}input{border:0;background:none;width:0;flex:1;min-height:44px;font-size:16px}form button{color:#12634e}.item{display:flex;align-items:center;text-align:left;width:100%;gap:12px;padding:17px 0;border-bottom:1px solid #eef1ee;border-radius:0}.item span{min-width:0;overflow-wrap:anywhere}.item small{display:block;font-weight:400}.item em{font-style:normal;white-space:nowrap;color:#11654f;margin-left:auto;font-size:14px}.ico{background:#eef4ed;color:#346550;padding:11px;border-radius:14px}.solid,.outline{width:100%;margin-top:16px;min-height:49px}.solid,.solid:hover{background:#154e42;color:white}.outline{border:1px solid #286b59;color:#185e4b}.tip{border-radius:12px;padding:15px;background:#eff6f0;margin:14px 0;color:#285e50}.note{background:#fff6e9;color:#724c26}.back{padding-left:0}.map{position:relative;overflow:hidden;background:#eae9df}.paper{position:absolute;width:100%;height:100%}.pin{position:absolute;transform:translate(-50%,-50%);text-align:center}.pin b{display:block;border-radius:10px;background:white;box-shadow:0 3px 10px #2438271c;padding:5px 12px;white-space:nowrap}.pin i{display:inline-grid;place-items:center;background:#126350;color:white;border:3px solid white;border-radius:30px;width:35px;height:35px;font-weight:bold;font-style:normal}.maplabel{position:absolute;left:22px;top:22px;background:#ffffffed;padding:12px 18px;border-radius:14px}.days{display:flex;justify-content:space-between;text-align:center;font-weight:600;margin-top:18px}.days span{padding:6px}.days .sel{color:#126350;border-bottom:3px solid}.foot{margin-top:20px;font-size:14px;color:#63726c}footer{padding:9px 4%;flex-wrap:wrap}footer button,footer a{color:#145b49;font-size:14px}footer a{margin-left:auto}#msg{font-weight:600;color:#0a6750}.empty{padding:26px 0}.free{border:1px solid #d5e0dc;background:white}.free input{min-width:0;width:90%}#simulate{padding:0 5px}.maplabel small{display:block}
+@media(max-width:760px){header{padding:7px 15px}header span{display:none}main{display:flex;flex-direction:column-reverse;height:auto;min-height:0}aside{padding:15px 20px 28px;margin-top:-14px;border-radius:22px 22px 0 0;min-height:60dvh}aside:before{content:"";display:block;border-radius:6px;width:36px;height:4px;background:#dae1de;margin:-6px auto 12px}.map{height:25dvh;min-height:165px}.maplabel{display:none}.pin b{font-size:13px;padding:3px 8px}.pin i{width:27px;height:27px;font-size:13px}.tabs{gap:17px}footer{gap:6px}footer a{margin-left:0}h1{font-size:21px}}
+</style>
+<header><svg width="44" height="33" viewBox="0 0 46 32"><path d="M2 25Q16 23 23 9Q31 22 44 24M9 30Q17 28 22 23" fill="none" stroke="black" stroke-width="2.7" stroke-linecap="round"/><circle cx="33" cy="8" r="4" fill="#ff6100"/></svg><b>온마루</b><span>여행 플래너</span><small class="push">체험용 · 가상 데이터</small></header>
+<main><aside id="panel"></aside><div class="map">
+<svg class="paper" viewBox="0 0 900 750" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="block" width="112" height="85" patternUnits="userSpaceOnUse" patternTransform="rotate(-21)"><rect width="112" height="85" fill="#f9f8f2"/><path d="M4 4H69V80H4ZM74 4H108V35H74ZM74 40H108V80H74Z" fill="#e8e6db"/><path stroke="#dddacf" stroke-width="9" d="M17 14V69M33 14V57M50 16V68M86 49V70M96 9V29"/></pattern></defs><rect width="900" height="750" fill="url(#block)"/><path d="M0 0H330Q350 205 182 201T0 328M900 200Q714 320 772 520T900 600" fill="#cfdcc5"/><g stroke="white" fill="none"><path d="M330 0L480 750M0 430L900 130M100 750L600 0" stroke-width="12"/><path d="M0 290L900 500M0 500L900 400M70 0L240 750M700 0L520 750" stroke-width="6"/></g><path d="M-50 502Q300 732 510 620T990 690" stroke="#dae6ce" fill="none" stroke-width="85"/><path d="M-50 502Q300 732 510 620T990 690" stroke="#b4d9e0" fill="none" stroke-width="48"/><path id="line" stroke="#146853" stroke-width="3" fill="none" stroke-dasharray="7 5"/></svg>
+<div class="maplabel"><strong>전주에서, 느리게</strong><small>1월 17일 일요일 · 예시 지도</small></div><div id="pins"></div></div></main>
+<footer>실제 호출·저장 없음 <button id="simulate">검색 장애 체험</button><button id="reset">처음부터</button><a href="prd.html#full">전체 명세 보기</a></footer>
+<script>
+const $=s=>document.querySelector(s), icon=(d)=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+d+'"/></svg>',back=icon('M15 5l-7 7 7 7'),search=icon('M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6'),spot=icon('M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0')
+const cat=[['전주한옥마을','한옥 거리 · 완산구 기린대로'],['전주향교','문화유산 · 완산구 향교길']],local=[['골목밥집 한옥점','한식 · 예시로 12'],['골목밥집 시장점','한식 · 예시로 48']]
+let tab='own',unavailable=false,added='',note='',typed=''
+function esc(t){return t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function draw(){
+ $('#line').setAttribute('d',added?'M216 225L423 502L675 280':'M216 225L423 502')
+ $('#pins').innerHTML=[['풍남문',24,30],['남부시장',47,67],...(added?[[added,75,37]]:[])].map(([n,x,y],i)=>'<div class="pin" style="left:'+x+'%;top:'+y+'%"><b>'+n+'</b><i>'+(i+1)+'</i></div>').join('')
+}
+const btn=(text,id,cls='solid')=>'<button class="'+cls+'" data-do="'+id+'">'+text+'</button>'
+window.addEventListener("pagehide",()=>{if(tab==="live")find("own")});
+function view(h){$('#panel').innerHTML=h;$('#panel').scrollTop=0;draw();$('#panel h1')?.setAttribute('tabindex','-1');$('#panel h1')?.focus({preventScroll:true})}
+function find(k='own',q=''){
+ tab=k;const live=k==='live'
+ view('<div class="row">'+btn(back+' 일정','plan','back')+'<h1>2일차에 추가</h1></div><div class="tabs">'+[['own','온마루'],['direct','직접 입력'],['live','카카오맵 확인']].map(([v,t])=>'<button aria-pressed="'+(v===k)+'" data-do="'+v+'">'+t+'</button>').join('')+'</div>'+
+ (k==='direct'?'<h2>내가 정한 일정</h2><p class="sub">알고 있던 약속이나 할 일을 적어 주세요. 위치 없이도 시간표에 담을 수 있어요.</p><form class="free"><input required maxlength="80" aria-label="일정 이름" placeholder="예) 가족과 점심" value="'+esc(typed)+'"><button>검토</button></form>':
+ (live?'<p class="tip note">카카오맵에서 위치를 확인할 수 있어요. 검색 결과는 일정에 남거나 동행에게 공유되지 않아요.</p>':'<p class="sub">일행과 공유할 장소를 찾아보세요.</p>')+
+ '<form>'+search+'<input aria-label="장소 검색" autocomplete="off" maxlength="80" value="'+esc(q)+'" placeholder="'+(live?'전주 골목밥집':'전주 한옥')+'"><button>검색</button></form><div id="results" aria-live="polite"></div>'))
+ if(k==='direct')return
+ const target=$('#results')
+ if(live&&unavailable){target.innerHTML='<h2>카카오맵을 열 수 없어요</h2>기존 일정은 그대로예요.'+btn('다시 시도','retry')+btn('온마루 장소 찾기','own','outline');return}
+ if(live&&!q){target.innerHTML=btn('예시 검색 · 전주 골목밥집','example','outline');return}
+ const list=live?local:cat
+ target.innerHTML='<h2>'+(live?'카카오맵 검색 결과':q?'온마루 검색 결과':'남부시장 다음에 가볼 곳')+'</h2>'+ (list.map(([n,d],i)=>('전주'+n+d).replaceAll(' ','').includes(q.replaceAll(' ',''))?btn('<span class="ico">'+spot+'</span><span>'+n+'<small>'+d+'</small></span><em>'+(live?'지도 열기 '+icon('M6 18L18 6M7 6h11v11'):'시간 확인')+'</em>',(live?'open':'pick')+i,'item'):'').join('')||'<p class="empty">일치하는 장소가 없어요. 지역명이나 지점명을 확인해 주세요.</p>')+'<p class="foot">'+(live?'제공 · 카카오맵　영업 여부는 방문 전 확인하세요.':'동행과 함께 볼 수 있는 장소예요.')+'</p>'
+}
+function plan(msg=''){
+ view('<h1>전주에서, 느리게</h1><div class="days">'+['토','일','월','화','수','목','금'].map((d,i)=>'<span class="'+(i===1?'sel':'')+'">'+d+'<br>'+(i+16)+'</span>').join('')+'</div><h2>1월 17일 · 2일차</h2><p id="msg" role="status">'+msg+'</p>'+[['09:00','풍남문'],['09:40','남부시장'],...(added?[['10:50',added]]:[]),...(note?[['시간 미정',esc(note)]]:[])].map(([t,n])=>'<div class="item"><small>'+t+'</small><span><b>'+n+'</b>'+(t==='시간 미정'?'<small>위치 없음 · 이동 시간 확인 필요</small>':'')+'</span></div>').join('')+btn('장소 추가','own','outline')+btn('동행 화면으로 다시 열기','friend','outline'))
+}
+document.onsubmit=e=>{e.preventDefault();const s=e.target.querySelector('input').value.trim();if(tab==='direct'){if(!s)return;typed=s;view('<h1>내 일정 검토</h1><h2>'+esc(s)+'</h2><p class="tip">장소 핀 없이 일정에만 표시돼요.</p>'+btn('2일차에 담기','save')+btn('돌아가기','direct','back'))}else find(tab,s)}
+document.onclick=e=>{
+ const id=e.target.closest('button')?.dataset.do;if(!id)return
+ if(['direct','own','live'].includes(id))return find(id)
+ if(id==='example'||id==='retry'){unavailable=false;return find('live','전주 골목밥집')}
+ if(id.startsWith('open'))return view('<h1>카카오맵에서 열기</h1><p class="tip">실제 서비스에서는 선택한 지점의 상세 페이지가 열려요. 이 예시는 외부로 이동하지 않아요.</p>'+btn('확인 마치기','plan'))
+ if(id.startsWith('pick')){let i=+id.at(-1);return view(btn(back+' 검색 결과','own','back')+'<h1>'+cat[i][0]+'</h1><h2>남부시장 다음</h2><p class="tip">10:40 출발 · 도보 10분<br>10:50 – 11:50 방문 예정</p><p>일정과 지도에 함께 반영돼요.</p>'+btn(added?'예시 장소 바꾸기':'2일차에 담기','add'+i))}
+ if(id==='save'){note=typed;typed=''}
+ if(id.startsWith('add'))added=cat[+id.at(-1)][0]
+ tab='own';plan(id==='friend'?'동행에게 보이는 일정':id==='plan'?'':'일정에 반영했어요.')
+}
+$('#simulate').onclick=()=>{unavailable=true;find('live')}
+$('#reset').onclick=()=>{unavailable=false;added=note=typed='';find()}
+find()
+</script></html>

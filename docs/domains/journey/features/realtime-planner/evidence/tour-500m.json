@@ -1,0 +1,128 @@
+[
+  {
+    "anchor": "북촌한옥마을",
+    "id": "p-tourapi-126537",
+    "lat": 37.5790529392,
+    "lng": 126.9867060298,
+    "contentTypeId": 39,
+    "tour": 18,
+    "semas": 438
+  },
+  {
+    "anchor": "북촌한옥마을",
+    "id": "p-tourapi-126537",
+    "lat": 37.5790529392,
+    "lng": 126.9867060298,
+    "contentTypeId": 32,
+    "tour": 11,
+    "semas": 120
+  },
+  {
+    "anchor": "강릉 선교장",
+    "id": "p-tourapi-125800",
+    "lat": 37.7865034333442,
+    "lng": 128.885049242082,
+    "contentTypeId": 39,
+    "tour": 0,
+    "semas": 11
+  },
+  {
+    "anchor": "강릉 선교장",
+    "id": "p-tourapi-125800",
+    "lat": 37.7865034333442,
+    "lng": 128.885049242082,
+    "contentTypeId": 32,
+    "tour": 0,
+    "semas": 4
+  },
+  {
+    "anchor": "소이한옥",
+    "id": "p-tourapi-2587355",
+    "lat": 35.8348493462,
+    "lng": 129.211676184,
+    "contentTypeId": 39,
+    "tour": 44,
+    "semas": 351
+  },
+  {
+    "anchor": "소이한옥",
+    "id": "p-tourapi-2587355",
+    "lat": 35.8348493462,
+    "lng": 129.211676184,
+    "contentTypeId": 32,
+    "tour": 25,
+    "semas": 120
+  },
+  {
+    "anchor": "연월한옥",
+    "id": "p-tourapi-3102129",
+    "lat": 33.317032664,
+    "lng": 126.2698159646,
+    "contentTypeId": 39,
+    "tour": 1,
+    "semas": 18
+  },
+  {
+    "anchor": "연월한옥",
+    "id": "p-tourapi-3102129",
+    "lat": 33.317032664,
+    "lng": 126.2698159646,
+    "contentTypeId": 32,
+    "tour": 0,
+    "semas": 5
+  },
+  {
+    "anchor": "송도 한옥마을",
+    "id": "p-tourapi-2767851",
+    "lat": 37.3902517682,
+    "lng": 126.6387895611,
+    "contentTypeId": 39,
+    "tour": 8,
+    "semas": 152
+  },
+  {
+    "anchor": "송도 한옥마을",
+    "id": "p-tourapi-2767851",
+    "lat": 37.3902517682,
+    "lng": 126.6387895611,
+    "contentTypeId": 32,
+    "tour": 3,
+    "semas": 5
+  },
+  {
+    "anchor": "전주 한옥마을",
+    "id": "p-tourapi-264284",
+    "lat": 35.8182727649,
+    "lng": 127.1536126138,
+    "contentTypeId": 39,
+    "tour": 10,
+    "semas": 245
+  },
+  {
+    "anchor": "전주 한옥마을",
+    "id": "p-tourapi-264284",
+    "lat": 35.8182727649,
+    "lng": 127.1536126138,
+    "contentTypeId": 32,
+    "tour": 27,
+    "semas": 186
+  },
+  {
+    "anchor": "양금석가옥",
+    "id": "p-tourapi-1620863",
+    "lat": 33.2913111755089,
+    "lng": 126.628597127791,
+    "contentTypeId": 39,
+    "tour": 0,
+    "semas": 3
+  },
+  {
+    "anchor": "양금석가옥",
+    "id": "p-tourapi-1620863",
+    "lat": 33.2913111755089,
+    "lng": 126.628597127791,
+    "contentTypeId": 32,
+    "tour": 0,
+    "semas": 6
+  }
+]
