@@ -25,6 +25,11 @@ public interface AdmissionStore {
         return reserve(scope, windowStart, limit, activeLimit, retryAfter, activeRetryAfter, reservationId);
     }
 
+    /** Read-only: units already consumed in the window. Stores without a counter report 0. */
+    default int consumed(AdmissionScope scope, Instant windowStart) {
+        return 0;
+    }
+
     boolean settle(java.util.UUID reservationId, boolean refund);
 
     boolean settleRun(java.util.UUID runId, boolean refund);

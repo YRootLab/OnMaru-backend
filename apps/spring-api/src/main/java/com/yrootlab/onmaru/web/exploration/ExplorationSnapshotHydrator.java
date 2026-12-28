@@ -169,12 +169,23 @@ final class ExplorationSnapshotHydrator {
     }
 
     private Object placeResource(CanonicalPlaceDetail place) {
-        var image = place.images().stream()
+        var images = place.images().stream()
+                .filter(value -> value.url() != null && !value.url().isBlank())
+                .limit(5)
+                .map(value -> orderedMap(
+                        "url", value.url(),
+                        "alt", value.alt(),
+                        "sourceName", "한국관광공사 TourAPI"))
+                .toList();
+        var image = images.stream()
+                .findFirst()
+                .orElse(null);
+        var legacyImage = place.images().stream()
                 .findFirst()
                 .map(value -> orderedMap(
                         "url", value.url(),
                         "alt", value.alt(),
-                        "sourceName", "OnMaru Catalog"))
+                        "sourceName", "한국관광공사 TourAPI"))
                 .orElse(null);
         var location = place.coordinates() == null
                 ? null
@@ -188,11 +199,13 @@ final class ExplorationSnapshotHydrator {
                 "category", place.category(),
                 "regionRef", regionRef(regionKey(place)),
                 "summary", place.description(),
+                "highlights", place.highlights(),
                 "address", place.address(),
                 "image", image,
+                "images", images,
                 "location", location,
                 "sourceRefs", List.of("catalog-current"),
-                "unavailableFields", unavailableFields(image, location));
+                "unavailableFields", unavailableFields(legacyImage, location));
     }
 
     private List<String> unavailableFields(Object image, Object location) {

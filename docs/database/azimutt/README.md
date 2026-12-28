@@ -1,3 +1,5 @@
+> 현재 실행 스키마는 [Flyway 생성 문서](../generated/schema.md)가 기준입니다. 이 문서는 이전 설계·이력 자료를 보존합니다.
+
 # Azimutt import files
 
 이 디렉터리는 OnMaru DBML ERD를 Azimutt에서 무료로 탐색하기 위한 import 파일을 둔다. 원본은 `docs/database/schema.dbml`과 `docs/database/modules/*.dbml`이며, 이 디렉터리 파일은 생성 산출물이다.

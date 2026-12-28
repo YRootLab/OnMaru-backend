@@ -50,6 +50,7 @@ public final class PlaceDetailQueryService {
                         projection.coordinates(),
                         projection.images(),
                         projection.description(),
+                        projection.highlights(),
                         contentTags(projection),
                         savedPlaceStateLookup.savedBy(memberId, projection.placeId())));
     }

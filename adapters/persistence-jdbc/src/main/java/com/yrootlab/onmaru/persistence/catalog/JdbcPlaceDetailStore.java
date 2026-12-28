@@ -24,7 +24,7 @@ public final class JdbcPlaceDetailStore implements PlaceDetailStore {
                    region.code AS region_code, region.name AS region_name,
                    ST_X(version.location::geometry) AS longitude,
                    ST_Y(version.location::geometry) AS latitude,
-                   image.origin_img_url, image.image_name,
+                   image.origin_img_url, image.small_image_url, image.image_name,
                    hanok.hours AS hanok_hours, hanok.parking AS hanok_parking,
                    hanok.homepage AS hanok_homepage,
                    ARRAY(SELECT tag.label
@@ -114,7 +114,7 @@ public final class JdbcPlaceDetailStore implements PlaceDetailStore {
     private PlaceProjection map(ResultSet row) throws SQLException {
         Double longitude = nullableDouble(row, "longitude");
         Double latitude = nullableDouble(row, "latitude");
-        String imageUrl = row.getString("origin_img_url");
+        String imageUrl = firstNonBlank(row.getString("origin_img_url"), row.getString("small_image_url"));
         var highlights = new java.util.ArrayList<String>();
         for (String value : new String[]{row.getString("hanok_hours"), row.getString("hanok_parking"), row.getString("hanok_homepage")}) {
             if (value != null && !value.isBlank()) highlights.add(value);

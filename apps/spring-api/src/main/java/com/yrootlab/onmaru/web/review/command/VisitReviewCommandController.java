@@ -1,6 +1,7 @@
 package com.yrootlab.onmaru.web.review.command;
 
 import com.yrootlab.onmaru.catalog.externalplace.ExternalPlaceCandidate;
+import org.springframework.context.ApplicationEventPublisher;
 import com.yrootlab.onmaru.catalog.externalplace.ExternalPlaceIdentityConflictException;
 import com.yrootlab.onmaru.catalog.externalplace.ExternalPlaceProvider;
 import com.yrootlab.onmaru.catalog.externalplace.ExternalPlaceValidationException;
@@ -52,6 +53,8 @@ public final class VisitReviewCommandController {
 
     private static final String SESSION_COOKIE = "__Host-onmaru-session";
 
+    public record Published(UUID memberId, java.time.Instant createdAt) {}
+    private final ApplicationEventPublisher events;
     private final VisitReviewCommandService commandService;
     private final MemberLifecycleService memberLifecycleService;
     private final IdempotencyService idempotencyService;
@@ -59,7 +62,8 @@ public final class VisitReviewCommandController {
     VisitReviewCommandController(
             VisitReviewCommandService commandService,
             MemberLifecycleService memberLifecycleService,
-            IdempotencyService idempotencyService) {
+            IdempotencyService idempotencyService, ApplicationEventPublisher events) {
+        this.events = events;
         this.commandService = commandService;
         this.memberLifecycleService = memberLifecycleService;
         this.idempotencyService = idempotencyService;
@@ -158,6 +162,7 @@ public final class VisitReviewCommandController {
                     path,
                     fingerprint), () -> {
                 var created = commandService.create(memberId, placeId, command);
+                events.publishEvent(new Published(memberId, created.createdAt()));
                 return IdempotentResponse.created("/api/v1/visit-reviews/" + created.id(), created);
             });
             return toResponse(withCurrentAuthor(response, memberId));
@@ -186,6 +191,7 @@ public final class VisitReviewCommandController {
                     path,
                     fingerprint), () -> {
                 var created = commandService.createExternal(memberId, command);
+                events.publishEvent(new Published(memberId, created.createdAt()));
                 return IdempotentResponse.created("/api/v1/visit-reviews/" + created.id(), created);
             });
             return toResponse(withCurrentAuthor(response, memberId));

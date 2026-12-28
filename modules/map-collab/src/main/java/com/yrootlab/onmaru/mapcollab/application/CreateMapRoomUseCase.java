@@ -32,6 +32,7 @@ public final class CreateMapRoomUseCase {
     public record CreateRoomResult(
             Room room,
             MemberRole role,
+            UUID inviteId,
             String token,
             String shareUrl,
             Instant expiresAt) {
@@ -105,6 +106,6 @@ public final class CreateMapRoomUseCase {
         roomRegistry.register(roomId, actor);
 
         String shareUrl = "https://onmaru.site/map?invite=" + rawToken;
-        return new CreateRoomResult(roomWithSeq, MemberRole.OWNER, rawToken, shareUrl, inviteExpiresAt);
+        return new CreateRoomResult(roomWithSeq, MemberRole.OWNER, inviteId, rawToken, shareUrl, inviteExpiresAt);
     }
 }

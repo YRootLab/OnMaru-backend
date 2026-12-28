@@ -341,7 +341,7 @@ public class JdbcRoomRepository implements RoomRepository {
                 SELECT r.id, r.status, r.expires_at, m.role, m.joined_at
                 FROM onmaru.map_room_members m
                 JOIN onmaru.map_rooms r ON r.id = m.room_id
-                WHERE m.member_id = ? AND r.status = 'ACTIVE' AND r.expires_at > ?
+                WHERE m.member_id = ? AND r.status = 'ACTIVE' AND (r.expires_at IS NULL OR r.expires_at > ?)
                 ORDER BY m.joined_at DESC
                 """;
         try (Connection conn = dataSource.getConnection();
@@ -354,7 +354,7 @@ public class JdbcRoomRepository implements RoomRepository {
                     list.add(new UserRoomMembership(
                             (UUID) rs.getObject("id"),
                             RoomStatus.valueOf(rs.getString("status")),
-                            rs.getTimestamp("expires_at").toInstant(),
+                            rs.getTimestamp("expires_at") == null ? null : rs.getTimestamp("expires_at").toInstant(),
                             MemberRole.valueOf(rs.getString("role")),
                             rs.getTimestamp("joined_at").toInstant()
                     ));
@@ -663,7 +663,7 @@ public class JdbcRoomRepository implements RoomRepository {
                 (UUID) rs.getObject("created_by"),
                 RoomStatus.valueOf(rs.getString("status")),
                 rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("expires_at").toInstant(),
+                rs.getTimestamp("expires_at") == null ? null : rs.getTimestamp("expires_at").toInstant(),
                 closedAtTs != null ? closedAtTs.toInstant() : null,
                 (UUID) rs.getObject("closed_by"),
                 rs.getLong("last_event_seq")

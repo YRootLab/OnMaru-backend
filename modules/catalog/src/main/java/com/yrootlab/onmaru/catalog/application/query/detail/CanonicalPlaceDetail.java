@@ -12,10 +12,12 @@ public record CanonicalPlaceDetail(
         CoordinatesProjection coordinates,
         List<ImageProjection> images,
         String description,
+        List<String> highlights,
         List<String> contentTags,
         boolean savedByMe) {
 
     public CanonicalPlaceDetail {
+        highlights = highlights == null ? List.of() : List.copyOf(highlights);
         contentTags = contentTags == null ? List.of() : List.copyOf(contentTags);
     }
 }

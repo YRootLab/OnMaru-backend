@@ -345,21 +345,31 @@ SELECT
     t.tags,
     t.public_place_id,
     t.place_name,
-    COALESCE(mp.sigungu_code, '11110') AS region_code,
+    region.code AS region_code,
     t.latitude,
     t.longitude
 FROM temp_seed_reviews_2000 t
 JOIN onmaru.catalog_place_public_ids p ON p.public_id = t.public_place_id
 LEFT JOIN (
-    SELECT DISTINCT ON (public_id) public_id, sigungu_code 
-    FROM onmaru.map_place_read_projection
+    SELECT DISTINCT ON (projection.public_id) projection.public_id, projection.sigungu_code
+    FROM onmaru.map_place_read_projection projection
+    JOIN onmaru.catalog_active_datasets active ON active.revision_id = projection.revision_id
+    ORDER BY projection.public_id, projection.revision_id
 ) mp ON mp.public_id = t.public_place_id
+LEFT JOIN onmaru.catalog_region_source_codes region_source
+  ON region_source.provider = 'KTO_DATALAB'
+ AND region_source.dataset = 'visitor'
+ AND region_source.source_code = 'SIGUNGU:' || mp.sigungu_code
+ AND region_source.valid_to IS NULL
+LEFT JOIN onmaru.catalog_regions region
+  ON region.id = region_source.region_id AND region.active
 ON CONFLICT (id) DO UPDATE SET
     text = EXCLUDED.text,
     mood = EXCLUDED.mood,
     score = EXCLUDED.score,
     tags = EXCLUDED.tags,
-    created_at = EXCLUDED.created_at;
+    created_at = EXCLUDED.created_at,
+    region_code = EXCLUDED.region_code;
 
 SELECT count(*) AS total_seeded_reviews_now FROM onmaru.community_visit_reviews WHERE id::text LIKE '54500700-%';
 COMMIT;

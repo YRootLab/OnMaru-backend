@@ -34,6 +34,17 @@ class TourApiCatalogSourceMapperTests {
     }
 
     @Test
+    void legacyCafeCodeDoesNotMakeAnOrdinaryBakeryAHanokCafe() {
+        var item = new TourApiSourceRecord("areaBasedList2", objectMapper.createObjectNode()
+                .put("contentid", "1796079").put("title", "성심당")
+                .put("contenttypeid", "39").put("cat1", "A05")
+                .put("cat2", "A0502").put("cat3", "A05020900")
+                .put("mapx", "127.427").put("mapy", "36.327"));
+        assertThat(policy.qualify(mapper.toSourceRecord(item)).candidate().orElseThrow().category())
+                .isEqualTo(CanonicalCategory.CAFE);
+    }
+
+    @Test
     void invalidCoordinateDiagnosticFromMappedItemDoesNotExposeSecretFields() {
         TourApiSourceRecord item = new TourApiSourceRecord("areaBasedList2", objectMapper.createObjectNode()
                 .put("contentid", "900001")

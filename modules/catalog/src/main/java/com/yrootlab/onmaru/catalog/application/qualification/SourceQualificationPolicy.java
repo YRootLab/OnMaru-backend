@@ -16,7 +16,7 @@ import static java.util.Map.entry;
 
 public final class SourceQualificationPolicy {
 
-    private static final String ALLOWLIST_VERSION = "tourapi-category-allowlist-v5";
+    private static final String ALLOWLIST_VERSION = "tourapi-category-allowlist-v6";
     private static final Pattern SECRET_FIELD_PATTERN = Pattern.compile(".*(key|token|secret|authorization|cookie|requesturl).*", Pattern.CASE_INSENSITIVE);
     private static final Set<String> VOLATILE_HASH_FIELDS = Set.of("createdtime", "modifiedtime", "dist", "mlevel", "tel");
 
@@ -30,7 +30,7 @@ public final class SourceQualificationPolicy {
         return new SourceQualificationPolicy(Map.ofEntries(
                 entry(new CategoryKey("12", "A02", "A0201", "A02010700"), CanonicalCategory.HANOK),
                 entry(new CategoryKey("32", "B02", "B0201", "B02011600"), CanonicalCategory.HANOK_STAY),
-                entry(new CategoryKey("39", "A05", "A0502", "A05020900"), CanonicalCategory.HANOK_CAFE),
+                entry(new CategoryKey("39", "A05", "A0502", "A05020900"), CanonicalCategory.CAFE),
                 entry(new CategoryKey("12", "A02", "A0203", "A02030400"), CanonicalCategory.HANOK_EXPERIENCE),
                 entry(new CategoryKey("38", "A04", "A0401", "A04010200"), CanonicalCategory.TRADITIONAL_MARKET),
                 entry(new CategoryKey("12", "A02", "A0201", null), CanonicalCategory.HISTORIC_SITE),
@@ -94,6 +94,10 @@ public final class SourceQualificationPolicy {
         );
         CanonicalCategory exact = allowlist.get(key);
         if (exact != null) {
+            // Legacy cafe classification does not establish hanok architecture.
+            if (exact == CanonicalCategory.CAFE && normalize(row.field("title")).contains("한옥")) {
+                return Optional.of(CanonicalCategory.HANOK_CAFE);
+            }
             return Optional.of(exact);
         }
         CanonicalCategory cat2Level = allowlist.get(new CategoryKey(key.contentTypeId(), key.cat1(), key.cat2(), null));

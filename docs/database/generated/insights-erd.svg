@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="1060" role="img" aria-label="insights ERD">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#536878"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30" font-size="22">insights: actual tables and FK relations</text>
+<path d="M260,640 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M260,640 L1300,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (target_id) REFERENCES onmaru.insights_tourism_targets(id)</title></path>
+<path d="M780,640 L780,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M780,640 L1300,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (target_id) REFERENCES onmaru.insights_tourism_targets(id)</title></path>
+<path d="M1300,640 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<path d="M260,960 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<path d="M260,960 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<rect x="20" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="92" font-size="14">onmaru.catalog_dataset_revisions</text>
+<text x="30" y="115" font-size="13">id : uuid</text>
+<text x="30" y="135" font-size="13">dataset : varchar</text>
+<text x="30" y="155" font-size="13">status : catalog_dataset_status</text>
+<text x="30" y="175" font-size="13">base_revision_id : uuid</text>
+<text x="30" y="195" font-size="13">source_observed_at : timestamptz</text>
+<text x="30" y="215" font-size="13">fetched_at : timestamptz</text>
+<text x="30" y="235" font-size="13">published_at : timestamptz</text>
+<rect x="540" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="92" font-size="14">onmaru.catalog_place_identity</text>
+<text x="550" y="115" font-size="13">id : uuid</text>
+<text x="550" y="135" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="92" font-size="14">onmaru.catalog_regions</text>
+<text x="1070" y="115" font-size="13">id : uuid</text>
+<text x="1070" y="135" font-size="13">parent_id : uuid</text>
+<text x="1070" y="155" font-size="13">code : varchar</text>
+<text x="1070" y="175" font-size="13">name : varchar</text>
+<text x="1070" y="195" font-size="13">level : catalog_region_level</text>
+<text x="1070" y="215" font-size="13">active : bool</text>
+<rect x="20" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="412" font-size="14">onmaru.insights_concentration_observations</text>
+<text x="30" y="435" font-size="13">revision_id : uuid</text>
+<text x="30" y="455" font-size="13">target_id : uuid</text>
+<text x="30" y="475" font-size="13">basis_date : date</text>
+<text x="30" y="495" font-size="13">metric_type : varchar</text>
+<text x="30" y="515" font-size="13">value : numeric</text>
+<text x="30" y="535" font-size="13">unit : varchar</text>
+<text x="30" y="555" font-size="13">source_observed_at : timestamptz</text>
+<text x="30" y="575" font-size="13">fetched_at : timestamptz</text>
+<rect x="540" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="412" font-size="14">onmaru.insights_target_place_links</text>
+<text x="550" y="435" font-size="13">target_id : uuid</text>
+<text x="550" y="455" font-size="13">place_id : uuid</text>
+<text x="550" y="475" font-size="13">match_method : varchar</text>
+<text x="550" y="495" font-size="13">verified_at : timestamptz</text>
+<rect x="1060" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="412" font-size="14">onmaru.insights_tourism_targets</text>
+<text x="1070" y="435" font-size="13">id : uuid</text>
+<text x="1070" y="455" font-size="13">provider : varchar</text>
+<text x="1070" y="475" font-size="13">source_target_key : varchar</text>
+<text x="1070" y="495" font-size="13">region_id : uuid</text>
+<text x="1070" y="515" font-size="13">source_name : varchar</text>
+<rect x="20" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="732" font-size="14">onmaru.insights_visitor_observations</text>
+<text x="30" y="755" font-size="13">revision_id : uuid</text>
+<text x="30" y="775" font-size="13">region_id : uuid</text>
+<text x="30" y="795" font-size="13">basis_date : date</text>
+<text x="30" y="815" font-size="13">visitor_type : varchar</text>
+<text x="30" y="835" font-size="13">provider : varchar</text>
+<text x="30" y="855" font-size="13">spatial_level : varchar</text>
+<text x="30" y="875" font-size="13">visitor_count : int8</text>
+<text x="30" y="895" font-size="13">source_observed_at : timestamptz</text>
+<text x="30" y="915" font-size="13">fetched_at : timestamptz</text>
+<text x="30" y="945" font-size="13">+ 1 columns — see schema.md</text>
+</svg>

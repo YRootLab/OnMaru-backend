@@ -1,0 +1,501 @@
+{
+  "catalog": {
+    "schemaVersion": "1.3",
+    "stamps": [
+      {
+        "code": "stamp_bukchon",
+        "name": "북촌 한옥마을 인장",
+        "description": "조선 왕실과 고관대작들의 숨결이 깃든 600년 역사의 북촌 한옥 지구를 유람하다.",
+        "conditionLabel": "북촌·인사동 일대 한옥 방문",
+        "sealText": "北村",
+        "iconName": "Landmark",
+        "color": "#b91c1c",
+        "rarity": "COMMON",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "SEOUL",
+        "sortOrder": 1
+      },
+      {
+        "code": "stamp_eunpyeong",
+        "name": "은평 북한산 고요",
+        "description": "북한산 자락 아래 가지런한 처마선과 맑은 공기가 감도는 현대 한옥 마을을 유람하다.",
+        "conditionLabel": "은평 한옥마을 일대 방문",
+        "sealText": "恩平",
+        "iconName": "Mountain",
+        "color": "#0f766e",
+        "rarity": "COMMON",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "SEOUL",
+        "sortOrder": 2
+      },
+      {
+        "code": "stamp_hwaseong",
+        "name": "수원 화성 행궁첩",
+        "description": "정조대왕의 효심과 개혁 정신이 어린 수원 행궁동의 유려한 전통 누각을 거닐다.",
+        "conditionLabel": "수원 화성 및 행궁동 한옥 방문",
+        "sealText": "華城",
+        "iconName": "Castle",
+        "color": "#b45309",
+        "rarity": "COMMON",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "GYEONGGI",
+        "sortOrder": 3
+      },
+      {
+        "code": "stamp_gangneung",
+        "name": "강릉 선교장 만석루",
+        "description": "신사임당과 율곡의 학문, 그리고 조선 사대부 대저택 선교장의 품격을 맛보다.",
+        "conditionLabel": "강릉 선교장 및 오죽헌 일대 방문",
+        "sealText": "船橋",
+        "iconName": "Building",
+        "color": "#1e40af",
+        "rarity": "REGIONAL",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "GANGWON",
+        "sortOrder": 4
+      },
+      {
+        "code": "stamp_oeam",
+        "name": "아산 외암 돌담길",
+        "description": "돌담길 너머 초가와 기와가 빚어낸 고즈넉한 선비 마을의 정취를 누리다.",
+        "conditionLabel": "아산 외암민속마을 일대 방문",
+        "sealText": "巍岩",
+        "iconName": "Compass",
+        "color": "#4338ca",
+        "rarity": "COMMON",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "CHUNGCHEONG",
+        "sortOrder": 5
+      },
+      {
+        "code": "stamp_jeonju",
+        "name": "전주 경기전 태조인",
+        "description": "태조 이성계의 어진을 모신 경기전과 기와지붕이 파도치는 전주를 탐방하다.",
+        "conditionLabel": "전주 한옥마을 일대 방문",
+        "sealText": "全州",
+        "iconName": "Crown",
+        "color": "#991b1b",
+        "rarity": "REGIONAL",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "JEOLLA",
+        "sortOrder": 6
+      },
+      {
+        "code": "stamp_unjoru",
+        "name": "지리산 구례 운조루",
+        "description": "타인능해의 쌀독 나눔 철학을 간직한 지리산 명당 삼이당의 숨결을 느끼다.",
+        "conditionLabel": "구례 운조루 및 지리산 일대 한옥 방문",
+        "sealText": "雲鳥",
+        "iconName": "HeartHandshake",
+        "color": "#065f46",
+        "rarity": "RARE",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "JEOLLA",
+        "sortOrder": 7
+      },
+      {
+        "code": "stamp_andong",
+        "name": "안동 하회 부용대",
+        "description": "낙동강이 감싸 흐르는 유교 문화의 본향, 하회마을의 충절을 기리다.",
+        "conditionLabel": "안동 하회마을 및 도산서원 방문",
+        "sealText": "河回",
+        "iconName": "Scroll",
+        "color": "#831843",
+        "rarity": "REGIONAL",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "GYEONGSANG",
+        "sortOrder": 8
+      },
+      {
+        "code": "stamp_yangdong",
+        "name": "경주 양동 유네스코",
+        "description": "두 가문이 500년 넘게 일군 세계유산 양동마을의 기품을 느끼다.",
+        "conditionLabel": "경주 양동마을 및 교촌 한옥마을 방문",
+        "sealText": "良洞",
+        "iconName": "Sparkles",
+        "color": "#7c2d12",
+        "rarity": "REGIONAL",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "GYEONGSANG",
+        "sortOrder": 9
+      },
+      {
+        "code": "stamp_jeju_seongup",
+        "name": "탐라 성읍 흙담집",
+        "description": "제주 현무암 돌담과 새지붕 전통 가옥을 체험하다.",
+        "conditionLabel": "제주 성읍민속마을 일대 방문",
+        "sealText": "城邑",
+        "iconName": "Palmtree",
+        "color": "#15803d",
+        "rarity": "REGIONAL",
+        "conditionType": "REGION_VISIT",
+        "requiredCount": null,
+        "regionGroup": "JEJU",
+        "sortOrder": 10
+      },
+      {
+        "code": "stamp_night_hanok",
+        "name": "달빛 고택 야행인",
+        "description": "은은한 달빛이 처마 끝에 내려앉는 고요한 밤의 정취를 담다.",
+        "conditionLabel": "오후 6시 이후 또는 오전 6시 이전 한옥 명소 방문",
+        "sealText": "夜景",
+        "iconName": "Moon",
+        "color": "#6d28d9",
+        "rarity": "RARE",
+        "conditionType": "NIGHT_VISIT",
+        "requiredCount": null,
+        "regionGroup": null,
+        "sortOrder": 11
+      },
+      {
+        "code": "stamp_national_master",
+        "name": "팔도 유람 팔도어보",
+        "description": "삼천리 강산의 한옥을 두루 유람한 온마루 풍류객의 수결이다.",
+        "conditionLabel": "서로 다른 5개 권역 한옥 방문",
+        "sealText": "八道",
+        "iconName": "Trophy",
+        "color": "#d4af37",
+        "rarity": "LEGENDARY",
+        "conditionType": "REGION_COUNT",
+        "requiredCount": 5,
+        "regionGroup": null,
+        "sortOrder": 12
+      }
+    ]
+  },
+  "book": {
+    "schemaVersion": "1.3",
+    "stamps": [
+      {
+        "code": "stamp_bukchon",
+        "name": "북촌 한옥마을 인장",
+        "description": "조선 왕실과 고관대작들의 숨결이 깃든 600년 역사의 북촌 한옥 지구를 유람하다.",
+        "conditionLabel": "북촌·인사동 일대 한옥 방문",
+        "sealText": "北村",
+        "iconName": "Landmark",
+        "color": "#b91c1c",
+        "rarity": "COMMON",
+        "regionGroup": "SEOUL",
+        "sortOrder": 1,
+        "collected": true,
+        "collectedAt": "2026-10-09T01:20:00Z",
+        "triggerPlaceId": "p-example-bukchon"
+      },
+      {
+        "code": "stamp_eunpyeong",
+        "name": "은평 북한산 고요",
+        "description": "북한산 자락 아래 가지런한 처마선과 맑은 공기가 감도는 현대 한옥 마을을 유람하다.",
+        "conditionLabel": "은평 한옥마을 일대 방문",
+        "sealText": "恩平",
+        "iconName": "Mountain",
+        "color": "#0f766e",
+        "rarity": "COMMON",
+        "regionGroup": "SEOUL",
+        "sortOrder": 2,
+        "collected": true,
+        "collectedAt": "2026-10-12T05:15:00Z",
+        "triggerPlaceId": "p-example-eunpyeong"
+      },
+      {
+        "code": "stamp_hwaseong",
+        "name": "수원 화성 행궁첩",
+        "description": "정조대왕의 효심과 개혁 정신이 어린 수원 행궁동의 유려한 전통 누각을 거닐다.",
+        "conditionLabel": "수원 화성 및 행궁동 한옥 방문",
+        "sealText": "華城",
+        "iconName": "Castle",
+        "color": "#b45309",
+        "rarity": "COMMON",
+        "regionGroup": "GYEONGGI",
+        "sortOrder": 3,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_gangneung",
+        "name": "강릉 선교장 만석루",
+        "description": "신사임당과 율곡의 학문, 그리고 조선 사대부 대저택 선교장의 품격을 맛보다.",
+        "conditionLabel": "강릉 선교장 및 오죽헌 일대 방문",
+        "sealText": "船橋",
+        "iconName": "Building",
+        "color": "#1e40af",
+        "rarity": "REGIONAL",
+        "regionGroup": "GANGWON",
+        "sortOrder": 4,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_oeam",
+        "name": "아산 외암 돌담길",
+        "description": "돌담길 너머 초가와 기와가 빚어낸 고즈넉한 선비 마을의 정취를 누리다.",
+        "conditionLabel": "아산 외암민속마을 일대 방문",
+        "sealText": "巍岩",
+        "iconName": "Compass",
+        "color": "#4338ca",
+        "rarity": "COMMON",
+        "regionGroup": "CHUNGCHEONG",
+        "sortOrder": 5,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_jeonju",
+        "name": "전주 경기전 태조인",
+        "description": "태조 이성계의 어진을 모신 경기전과 기와지붕이 파도치는 전주를 탐방하다.",
+        "conditionLabel": "전주 한옥마을 일대 방문",
+        "sealText": "全州",
+        "iconName": "Crown",
+        "color": "#991b1b",
+        "rarity": "REGIONAL",
+        "regionGroup": "JEOLLA",
+        "sortOrder": 6,
+        "collected": true,
+        "collectedAt": "2026-11-05T07:10:00Z",
+        "triggerPlaceId": "p-example-jeonju"
+      },
+      {
+        "code": "stamp_unjoru",
+        "name": "지리산 구례 운조루",
+        "description": "타인능해의 쌀독 나눔 철학을 간직한 지리산 명당 삼이당의 숨결을 느끼다.",
+        "conditionLabel": "구례 운조루 및 지리산 일대 한옥 방문",
+        "sealText": "雲鳥",
+        "iconName": "HeartHandshake",
+        "color": "#065f46",
+        "rarity": "RARE",
+        "regionGroup": "JEOLLA",
+        "sortOrder": 7,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_andong",
+        "name": "안동 하회 부용대",
+        "description": "낙동강이 감싸 흐르는 유교 문화의 본향, 하회마을의 충절을 기리다.",
+        "conditionLabel": "안동 하회마을 및 도산서원 방문",
+        "sealText": "河回",
+        "iconName": "Scroll",
+        "color": "#831843",
+        "rarity": "REGIONAL",
+        "regionGroup": "GYEONGSANG",
+        "sortOrder": 8,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_yangdong",
+        "name": "경주 양동 유네스코",
+        "description": "두 가문이 500년 넘게 일군 세계유산 양동마을의 기품을 느끼다.",
+        "conditionLabel": "경주 양동마을 및 교촌 한옥마을 방문",
+        "sealText": "良洞",
+        "iconName": "Sparkles",
+        "color": "#7c2d12",
+        "rarity": "REGIONAL",
+        "regionGroup": "GYEONGSANG",
+        "sortOrder": 9,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_jeju_seongup",
+        "name": "탐라 성읍 흙담집",
+        "description": "제주 현무암 돌담과 새지붕 전통 가옥을 체험하다.",
+        "conditionLabel": "제주 성읍민속마을 일대 방문",
+        "sealText": "城邑",
+        "iconName": "Palmtree",
+        "color": "#15803d",
+        "rarity": "REGIONAL",
+        "regionGroup": "JEJU",
+        "sortOrder": 10,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_night_hanok",
+        "name": "달빛 고택 야행인",
+        "description": "은은한 달빛이 처마 끝에 내려앉는 고요한 밤의 정취를 담다.",
+        "conditionLabel": "오후 6시 이후 또는 오전 6시 이전 한옥 명소 방문",
+        "sealText": "夜景",
+        "iconName": "Moon",
+        "color": "#6d28d9",
+        "rarity": "RARE",
+        "regionGroup": null,
+        "sortOrder": 11,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      },
+      {
+        "code": "stamp_national_master",
+        "name": "팔도 유람 팔도어보",
+        "description": "삼천리 강산의 한옥을 두루 유람한 온마루 풍류객의 수결이다.",
+        "conditionLabel": "서로 다른 5개 권역 한옥 방문",
+        "sealText": "八道",
+        "iconName": "Trophy",
+        "color": "#d4af37",
+        "rarity": "LEGENDARY",
+        "regionGroup": null,
+        "sortOrder": 12,
+        "collected": false,
+        "collectedAt": null,
+        "triggerPlaceId": null
+      }
+    ],
+    "summary": {
+      "collectedCount": 3,
+      "totalCount": 12,
+      "visitedRegionCount": 2,
+      "requiredRegionCount": 5,
+      "completionRate": 25
+    }
+  },
+  "created": {
+    "schemaVersion": "1.3",
+    "checkIn": {
+      "id": "5fe59c7d-f15a-4f72-af86-39e93f0d7ca1",
+      "placeId": "p-example-jeonju",
+      "checkedInAt": "2026-12-28T10:30:00Z",
+      "distanceMeters": 55,
+      "alreadyCheckedIn": false
+    },
+    "newAwards": [
+      {
+        "code": "stamp_night_hanok",
+        "name": "달빛 고택 야행인",
+        "sealText": "夜景",
+        "rarity": "RARE",
+        "collectedAt": "2026-12-28T10:30:00Z"
+      }
+    ],
+    "summary": {
+      "collectedCount": 4,
+      "totalCount": 12,
+      "visitedRegionCount": 2,
+      "requiredRegionCount": 5,
+      "completionRate": 33
+    }
+  },
+  "duplicate": {
+    "schemaVersion": "1.3",
+    "checkIn": {
+      "id": "5fe59c7d-f15a-4f72-af86-39e93f0d7ca1",
+      "placeId": "p-example-jeonju",
+      "checkedInAt": "2026-12-28T10:30:00Z",
+      "distanceMeters": 55,
+      "alreadyCheckedIn": true
+    },
+    "newAwards": [],
+    "summary": {
+      "collectedCount": 4,
+      "totalCount": 12,
+      "visitedRegionCount": 2,
+      "requiredRegionCount": 5,
+      "completionRate": 33
+    }
+  },
+  "before": {
+    "visitDays": 29,
+    "creditedToday": false,
+    "rewards": [
+      {
+        "code": "smile_profile",
+        "slot": "PROFILE",
+        "requiredDays": 30,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      },
+      {
+        "code": "hanok_cover",
+        "slot": "COVER",
+        "requiredDays": 90,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      },
+      {
+        "code": "travel_postcard",
+        "slot": "POSTCARD",
+        "requiredDays": 120,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      }
+    ]
+  },
+  "available": {
+    "visitDays": 30,
+    "creditedToday": true,
+    "rewards": [
+      {
+        "code": "smile_profile",
+        "slot": "PROFILE",
+        "requiredDays": 30,
+        "state": "AVAILABLE",
+        "claimedAt": null,
+        "equipped": false
+      },
+      {
+        "code": "hanok_cover",
+        "slot": "COVER",
+        "requiredDays": 90,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      },
+      {
+        "code": "travel_postcard",
+        "slot": "POSTCARD",
+        "requiredDays": 120,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      }
+    ]
+  },
+  "claimed": {
+    "visitDays": 30,
+    "creditedToday": true,
+    "rewards": [
+      {
+        "code": "smile_profile",
+        "slot": "PROFILE",
+        "requiredDays": 30,
+        "state": "CLAIMED",
+        "claimedAt": "2026-12-28T10:30:00Z",
+        "equipped": true
+      },
+      {
+        "code": "hanok_cover",
+        "slot": "COVER",
+        "requiredDays": 90,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      },
+      {
+        "code": "travel_postcard",
+        "slot": "POSTCARD",
+        "requiredDays": 120,
+        "state": "LOCKED",
+        "claimedAt": null,
+        "equipped": false
+      }
+    ]
+  }
+}

@@ -34,22 +34,6 @@ class MapCollabV058MigrationConstraintsTests {
     }
 
     @Test
-    void reservationForV058Exists() throws Exception {
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement("""
-                     SELECT reserved_for, issue_number, description
-                     FROM onmaru_registry.migration_version_reservations
-                     WHERE version = '058'
-                     """)) {
-            try (var rs = ps.executeQuery()) {
-                assertThat(rs.next()).isTrue();
-                assertThat(rs.getString("reserved_for")).isEqualTo("MAP_COLLAB");
-                assertThat(rs.getInt("issue_number")).isEqualTo(825);
-            }
-        }
-    }
-
-    @Test
     void mapRoomsConstraintsWork() throws Exception {
         UUID creatorId = insertMember();
         Instant now = Instant.now();

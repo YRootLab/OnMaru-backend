@@ -1,0 +1,356 @@
+// V058 지도 방과 #1003 플래너 제안. CHECK, 지연 제약, 부분 인덱스, 기본값은 V058 및 planner-draft/model.sql 참조.
+
+Table map_rooms [headercolor: #166B5B] {
+  id uuid [not null]
+  created_by uuid [not null]
+  status text [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz
+  closed_at timestamptz
+  closed_by uuid
+  last_event_seq bigint [not null]
+  room_kind text [not null]
+  indexes {
+    (id) [pk]
+    (id,room_kind) [unique]
+  }
+}
+
+Table map_room_invites [headercolor: #166B5B] {
+  id uuid [not null]
+  room_id uuid [not null]
+  token_hash varchar(64) [not null]
+  created_by uuid [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  indexes {
+    (id) [pk]
+    (token_hash) [unique]
+  }
+}
+
+Table map_room_members [headercolor: #166B5B] {
+  room_id uuid [not null]
+  member_id uuid [not null]
+  role text [not null]
+  joined_at timestamptz [not null]
+  indexes {
+    (room_id, member_id) [pk]
+  }
+}
+
+Table map_room_sessions [headercolor: #166B5B] {
+  id uuid [not null]
+  room_id uuid [not null]
+  member_id uuid [not null]
+  instance_id varchar(64) [not null]
+  connected_at timestamptz [not null]
+  disconnected_at timestamptz
+  end_reason varchar(32)
+  indexes {
+    (id) [pk]
+  }
+}
+
+Table map_room_events [headercolor: #166B5B] {
+  room_id uuid [not null]
+  seq bigint [not null]
+  event_type text [not null]
+  actor_member_id uuid
+  session_id uuid
+  client_op_id uuid
+  pin_id uuid
+  payload jsonb [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (room_id, seq) [pk]
+  }
+}
+
+Table map_room_pins [headercolor: #166B5B] {
+  room_id uuid [not null]
+  pin_id uuid [not null]
+  place_public_id varchar [not null]
+  place_name varchar(80) [not null]
+  lat numeric(9,6) [not null]
+  lng numeric(9,6) [not null]
+  added_by uuid [not null]
+  added_at timestamptz [not null]
+  added_seq bigint [not null]
+  removed_by uuid
+  removed_at timestamptz
+  removed_seq bigint
+  indexes {
+    (room_id, pin_id) [pk]
+    (room_id,added_seq) [unique]
+  }
+}
+
+Table trip_plans [headercolor: #166B5B] {
+  id uuid [not null]
+  room_id uuid [not null]
+  room_kind text
+  title text [not null]
+  start_date date [not null]
+  end_date date [not null]
+  time_zone text [not null]
+  palette text[] [not null]
+  revision bigint [not null]
+  meta_version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+    (room_id) [unique]
+  }
+}
+
+Table trip_days [headercolor: #166B5B] {
+  id uuid [not null]
+  plan_id uuid [not null]
+  service_date date [not null]
+  day_version bigint [not null]
+  indexes {
+    (id) [pk]
+    (plan_id, id) [unique]
+    (plan_id, service_date) [unique]
+  }
+}
+
+Table trip_custom_places [headercolor: #166B5B] {
+  id uuid [not null]
+  plan_id uuid [not null]
+  name varchar(80) [not null]
+  kind text [not null, note: 'HANOK, FOOD, CAFE, STAY, SIGHT, OTHER']
+  lat numeric(9,6)
+  lng numeric(9,6)
+  indexes {
+    (id) [pk]
+    (plan_id, id) [unique]
+  }
+}
+
+Table trip_stops [headercolor: #166B5B] {
+  id uuid [not null]
+  plan_id uuid [not null]
+  day_id uuid [not null]
+  position integer [not null]
+  place_public_id varchar
+  custom_place_id uuid
+  catalog_revision_id uuid [note: '저장 시 검증한 발행 UUID. 구버전 정리와 독립된 스냅샷']
+  catalog_provider text
+  catalog_category text
+  catalog_data_as_of date
+  catalog_name text
+  catalog_lat numeric(9,6)
+  catalog_lng numeric(9,6)
+  stay_min integer [not null]
+  fixed_start_min integer
+  cost_krw bigint
+  stop_version bigint [not null]
+  indexes {
+    (day_id, id) [unique]
+    (day_id, position) [unique]
+    (id) [pk]
+  }
+}
+
+Table trip_legs [headercolor: #166B5B] {
+  day_id uuid [not null]
+  from_stop_id uuid [not null]
+  to_stop_id uuid [not null]
+  mode text [not null]
+  travel_min integer
+  indexes {
+    (from_stop_id) [pk]
+    (to_stop_id) [unique]
+  }
+}
+
+Table trip_memos [headercolor: #166B5B] {
+  stop_id uuid [not null]
+  body varchar(240)
+  memo_version bigint [not null]
+  indexes {
+    (stop_id) [pk]
+  }
+}
+
+Table trip_leases [headercolor: #166B5B] {
+  stop_id uuid [not null]
+  holder_id uuid [not null]
+  session_id uuid [not null]
+  lease_id uuid [not null]
+  expires_at timestamptz [not null]
+  indexes {
+    (lease_id) [unique]
+    (stop_id) [pk]
+  }
+}
+
+Table trip_events [headercolor: #166B5B] {
+  plan_id uuid [not null]
+  revision bigint [not null]
+  op_id uuid [not null]
+  actor_id uuid
+  kind text [not null]
+  request_fingerprint bytea [not null]
+  receipt jsonb [not null]
+  changed_day_ids uuid[] [not null]
+  meta_changed boolean [not null]
+  created_at timestamptz [not null]
+  published_at timestamptz
+  attempts integer [not null]
+  next_attempt_at timestamptz [not null]
+  indexes {
+    (plan_id, revision) [pk]
+    (plan_id, op_id) [unique]
+  }
+}
+
+Table trip_exports [headercolor: #166B5B] {
+  id uuid [not null]
+  owner_id uuid [not null]
+  source_plan_id uuid [not null]
+  current_version bigint [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [unique]
+    (owner_id, source_plan_id) [unique]
+    (id) [pk]
+  }
+}
+
+Table trip_export_versions [headercolor: #166B5B] {
+  export_id uuid [not null]
+  version bigint [not null]
+  source_revision bigint [not null]
+  schema_version integer [not null]
+  snapshot jsonb [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (export_id, source_revision) [unique]
+    (export_id, version) [pk]
+  }
+}
+
+Table trip_export_receipts [headercolor: #166B5B] {
+  owner_id uuid [not null]
+  op_id uuid [not null]
+  request_fingerprint bytea [not null]
+  export_id uuid [not null]
+  version bigint [not null]
+  indexes {
+    (owner_id, op_id) [pk]
+  }
+}
+
+Table diary_months [headercolor: #166B5B] {
+  owner_id uuid [not null]
+  month_kst date [not null]
+  reserved integer [not null]
+  used integer [not null]
+  indexes {
+    (owner_id, month_kst) [pk]
+  }
+}
+
+Table diary_jobs [headercolor: #166B5B] {
+  id uuid [not null]
+  owner_id uuid [not null]
+  month_kst date [not null]
+  op_id uuid [not null]
+  request_fingerprint bytea [not null]
+  export_id uuid [not null]
+  version bigint [not null]
+  state text [not null]
+  generation integer [not null]
+  expires_at timestamptz [not null]
+  result jsonb
+  created_at timestamptz [not null]
+  indexes {
+    (owner_id, op_id) [unique]
+    (id) [pk]
+  }
+}
+
+Table planner_place_search [headercolor: #166B5B] {
+  revision_id uuid [not null]
+  place_id uuid [not null]
+  region_id uuid [not null]
+  category varchar [not null, note: 'HANOK, FOOD, CAFE, STAY']
+  normalized_name text [not null]
+  branch_name text
+  industry_code varchar
+  indexes {
+    (revision_id, place_id) [pk]
+    (revision_id, region_id, category)
+  }
+}
+
+Table planner_region_coverage [headercolor: #166B5B] {
+  revision_id uuid [not null]
+  region_id uuid [not null]
+  category varchar [not null]
+  data_as_of date [not null]
+  indexes {
+    (revision_id, region_id, category) [pk]
+  }
+}
+
+Table planner_catalog [headercolor: #166B5B] {
+  public_id varchar [pk]
+  revision_id uuid [not null]
+  provider text [not null]
+  category text [not null]
+  data_as_of date [not null]
+  name text [not null]
+  address text [not null]
+  region_code text [not null]
+  lat double [not null]
+  lng double [not null]
+  terms text [not null]
+  active boolean [not null, default: true]
+}
+
+Table planner_grid [headercolor: #166B5B] {
+  level integer [not null]
+  category text [not null]
+  cell_id text [not null]
+  lat double [not null]
+  lng double [not null]
+  total integer [not null]
+  indexes {
+    (level, category, cell_id) [pk]
+  }
+}
+
+Table planner_turns [headercolor: #166B5B] {
+  id bigint [pk, increment]
+  owner_id uuid [not null]
+  plan_id uuid [not null]
+  thread_id uuid [not null]
+  op_id uuid [not null]
+  day_id uuid [not null, note: '대화 당시 날짜 ID']
+  fingerprint bytea [not null]
+  question varchar(500) [not null]
+  state text [not null, note: 'RUNNING, DONE, FAILED. 대화별 RUNNING 한 건']
+  response jsonb
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (owner_id, plan_id, op_id) [unique]
+    (owner_id, plan_id, thread_id, id)
+    (owner_id, created_at)
+  }
+}
+
+Table diary_art [headercolor: #166B5B] {
+  job_id uuid [not null]
+  page smallint [not null, note: '1~4']
+  mime text [not null]
+  content bytea [not null, note: 'PNG 또는 JPEG, 최대 3 MiB']
+  indexes {
+    (job_id, page) [pk]
+  }
+}

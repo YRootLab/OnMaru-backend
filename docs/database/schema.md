@@ -1,3 +1,5 @@
+> 현재 실행 스키마는 [Flyway 생성 문서](generated/schema.md)가 기준입니다. 이 문서는 이전 설계·이력 자료를 보존합니다.
+
 // # Database Schema
 //
 // 이 문서는 온마루(OnMaru) 프로젝트의 데이터베이스 스키마 구조를 정의합니다.
@@ -309,3 +311,44 @@ V064의 `discovery_turns_created_id_idx(created_at DESC,id DESC)`는 전역 접�
 ### #896 대화 맥락
 
 `discovery_explorations.need_state`는 구조화된 니즈 슬롯의 JSON object, `shown_place_ids`는 이미 노출한 장소 ID의 JSON array다. `discovery_turns.need_state`에는 해당 턴의 슬롯 snapshot을 저장하며, SafeQueryRequest에는 원문 대화 대신 최대 5개 typed turn summary, 최대 10개 lastResults, shownPlaceIds와 loop만 optional `conversationContext`로 전달한다.
+
+
+### V073 시드 후기 지역 복구 (#865, #877)
+
+`community_visit_reviews.region_code`는 `catalog_regions.code`를 사용한다. V073은 `54500700-` 시드 ID에 한해 유일한 활성 KTO_DATALAB SIGUNGU 매핑이 있는 숫자 코드를 내부 코드로 복구한다. 일반 회원 후기와 매핑 불명 데이터는 보존한다. 새 시드 생성은 임의 종로구 기본값 없이 지역 매핑을 사용한다.
+
+## V074 migration metadata 정리 (#803)
+
+`onmaru_registry.migration_version_reservations`를 제거한다. Flyway history가 실행 이력의 단일 기준이며 업무 테이블 변경은 없다. 과거 SQL의 reservation INSERT는 checksum 보존을 위해 유지한다.
+// #1003 v0.7 · trip_stops 공개 방문에 발행 버전·제공처·분류·기준일을 묶어 저장한다. 직접 입력은 모두 NULL. 검토안은 docs/planning/map-collab/planner-draft/model.sql 참조.
+// #1003 공동 플래너·지역 검색 제안은 ./modules/planner.dbml 및 ./schema.dbml 참조.
+
+### #1008 여행 플래너 Spring 실행 기준
+
+V075__1008_trip_planner.sql을 V074 이후 적용한다. 기존 방은 MAP이며 플랜 생성 트랜잭션이 PLANNER로 전환하고 만료일을 비운다. trip_stops.place_public_id는 planner_catalog.public_id를 참조한다. 장소의 이름과 분류, 좌표, 출처 기준일 및 리비전은 방문 시점에 복사한다. 검색에서 제외된 장소도 기존 방문을 유지하도록 active만 끈다. planner_grid는 H3 해상도 3·4의 범주별 집계이며 원본과 같은 트랜잭션에서 교체한다. planner_region_coverage와 planner_place_search는 별도 카탈로그 연결용이며 현재 검색은 planner_catalog를 읽는다. 개인 보관본의 버전과 일기 작업은 소유자로 격리한다. 월별 reserved와 used의 합은 최대 3이다.
+
+### V076 · 여행 플래너 개인 대화
+
+planner_turns는 회원과 플랜에 종속되며 둘 중 하나를 물리 삭제하면 함께 삭제한다. day_id는 날짜를 삭제해도 남는 대화 시점의 값이다. 일정에 추가할 때 날짜와 카탈로그 버전을 다시 검사한다. 동일 회원·플랜·op_id는 한 번만 처리한다. 동일 회원·플랜·thread_id의 RUNNING은 부분 고유 인덱스로 한 건만 허용한다. 모델 호출은 두 트랜잭션 사이에서 수행한다. 다음 요청에서 1분이 지난 미완료 행은 FAILED로 회수한다. 질문과 응답은 방 이벤트와 공유 내보내기에서 제외한다.
+
+### V077 · 일기 삽화
+
+diary_art는 diary_jobs의 1~4번 장에 대응한다. 원본 삭제 시 함께 삭제한다. 작업 행을 잠그고 완료 가능 여부를 확인한 뒤 생성 파일과 일기 결과, 예약 횟수를 한 트랜잭션에서 확정한다. 기본 그림은 바이트를 저장하지 않는다. 작업당 최대 12 MiB가 추가되므로 저장소와 백업 용량을 추적한다. 그림 조회는 소유자와 성공 여부를 조인으로 확인한다.
+
+### V078 · 전국 장소 검색 후보 인덱스
+
+onmaru.planner_bigrams(text)는 기존 정규화된 검색 문자열에서 인접한 두 글자 배열을 만든다. planner_catalog_bigrams는 active 행만 대상으로 하는 표현식 GIN 인덱스다. 전국·지역 검색에서 두 글자 이상 입력하면 배열 포함으로 후보를 줄이고 strpos로 정확한 연속 문자열을 다시 검사한다. 한 글자와 NEARBY는 기존 조건을 유지한다. 별도 확장 설치나 API 필드 변경은 없다.
+
+기존 대량 데이터가 있는 DB에서는 일반 CREATE INDEX가 적재 쓰기를 막을 수 있다. 스테이징에서 생성 시간과 WAL·디스크 여유를 확인하고 발행 작업과 겹치지 않게 적용한다. 앱을 이전 버전으로 되돌릴 때는 인덱스와 함수를 그대로 둬도 된다. 이번 변경 이후 쿼리를 사용하는 앱이 남아 있는 동안 함수를 제거하면 안 된다.
+
+### V079 · 전국 고빈도 검색의 정렬 인덱스
+
+planner_catalog_rank_prefix는 활성 장소를 한옥 우선, 이름, 공개 ID 순으로 읽는 부분 B-tree 인덱스다. 전국 두 글자 자유 검색만 앞 2,048개를 먼저 확인한다. 분류와 연속 문자열 필터를 적용하고 해당 페이지의 10개 및 다음 1개가 확보된 경우에만 바로 반환한다. 부족하면 기존 전체 검색을 실행한다. 두 결과를 합치지 않는다. 새 테이블이나 별도 캐시가 없어 발행 트랜잭션에서 활성 상태가 바뀌면 함께 반영된다.
+
+추가 인덱스 크기는 로컬 893,199행 적재 직후 약 84MiB다. 대량 적재 전 생성하는 경우와 기존 DB 위에서 실행하는 경우의 락·생성 비용이 다르다. 운영 적용 시 적재와 분리하고 쓰기 차단 시간 및 WAL 증가량을 사전 확인한다. API 응답이나 DBML의 관계 변경은 없다.
+
+## V080 수결첩과 플래너 연결 (#1009)
+
+V079 검색 인덱스 이후 stamp_activity_days, stamp_reward_definitions, stamp_reward_claims, stamp_reward_equipment, stamp_listening을 생성한다. 플랜 첫 저장과 일기 성공을 포함한 활동일은 한국 날짜로 하루 한 건이다. 상세 제약은 generated/schema.md 참조.
+
+통합 V080 구조는 [DBML](planner-stamp.dbml)과 [전체](azimutt/exports/onmaru-integrated-v080.pdf), [플래너](azimutt/exports/onmaru-planner-v080.pdf), [수결첩](azimutt/exports/onmaru-stamp-v080.pdf) 도면에서 확인한다. 재생성은 python3 scripts/database/plan_stamp_erd.py로 수행한다.

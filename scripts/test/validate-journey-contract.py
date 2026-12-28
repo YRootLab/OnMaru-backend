@@ -206,11 +206,12 @@ def validate_run_snapshot_invariants(definitions: dict[str, Any]) -> None:
         "retryAfterMs": 0,
         "createdAt": "2026-09-16T00:00:00Z",
         "deadlineAt": "2026-09-16T00:00:30Z",
+        "eventsUrl": None,
         "error": None,
     }
     valid_snapshots = [
-        {**base, "status": "QUEUED", "stage": None, "outcome": None, "clarification": None, "startedAt": None},
-        {**base, "status": "RUNNING", "stage": "INTERPRETING", "outcome": None, "clarification": None, "startedAt": "2026-09-16T00:00:01Z"},
+        {**base, "status": "QUEUED", "eventsUrl": "/api/v1/explorations/e3111111-1111-4111-8111-111111111111/runs/7a111111-1111-4111-8111-111111111111/events", "stage": None, "outcome": None, "clarification": None, "startedAt": None},
+        {**base, "status": "RUNNING", "eventsUrl": "/api/v1/explorations/e3111111-1111-4111-8111-111111111111/runs/7a111111-1111-4111-8111-111111111111/events", "stage": "INTERPRETING", "outcome": None, "clarification": None, "startedAt": "2026-09-16T00:00:01Z"},
         {**base, "status": "COMPLETED", "stage": None, "outcome": "INITIAL_BOARD", "clarification": None, "startedAt": "2026-09-16T00:00:01Z"},
         {
             **base,

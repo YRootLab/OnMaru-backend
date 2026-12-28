@@ -29,6 +29,8 @@ springdoc:
     display-request-duration: true
 
 onmaru:
+  planner:
+    ai-enabled: ${ONMARU_PLANNER_AI_ENABLED:false}
   web:
     cors:
       allowed-origins: "${ONMARU_CORS_ALLOWED_ORIGINS:https://onmaru-web.onrender.com,https://onmaru-frontend.vercel.app,https://www.onmaru.site,https://onmaru.site,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://localhost:3004,http://localhost:3005,http://localhost:3006,http://localhost:3007,http://localhost:3008}"
@@ -45,6 +47,12 @@ onmaru:
       question-dictionary-version: ${ONMARU_AI_QUESTION_DICTIONARY_VERSION:questions-1}
       source-revocation-sequence: ${ONMARU_AI_SOURCE_REVOCATION_SEQUENCE:7}
   journey:
+    diagnostics:
+      ops:
+        sink-mode: ${ONMARU_JOURNEY_DIAGNOSTICS_OPS_SINK_MODE:DISABLED}
+        discord-webhook-url: ${ONMARU_JOURNEY_DIAGNOSTICS_OPS_DISCORD_WEBHOOK_URL:}
+        discord-connect-timeout: ${ONMARU_JOURNEY_DIAGNOSTICS_OPS_DISCORD_CONNECT_TIMEOUT:2s}
+        discord-request-timeout: ${ONMARU_JOURNEY_DIAGNOSTICS_OPS_DISCORD_REQUEST_TIMEOUT:5s}
     test-quota:
       start: "${ONMARU_JOURNEY_TEST_QUOTA_START:2026-10-01T00:00:00+09:00}"
       end: "${ONMARU_JOURNEY_TEST_QUOTA_END:2026-11-01T00:00:00+09:00}"

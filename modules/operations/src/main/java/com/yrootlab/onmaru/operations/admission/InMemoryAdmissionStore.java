@@ -98,4 +98,10 @@ public final class InMemoryAdmissionStore implements AdmissionStore {
                 counter.consumed(),
                 counter.activeCount() - 1));
     }
+
+    @Override
+    public synchronized int consumed(AdmissionScope scope, Instant windowStart) {
+        var counter = counters.get(scope);
+        return counter != null && counter.windowStart().equals(windowStart) ? counter.consumed() : 0;
+    }
 }

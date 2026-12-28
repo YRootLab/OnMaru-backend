@@ -46,6 +46,12 @@ public final class TourApiUriBuilder {
         return build("searchKeyword2", params);
     }
 
+    public URI searchFestival(String eventStartDate, int pageNo, int numOfRows) {
+        Map<String, String> params = pageParams(pageNo, numOfRows);
+        params.put("eventStartDate", requireNonBlank(eventStartDate, "eventStartDate"));
+        return build("searchFestival2", params);
+    }
+
     public URI legalDistrictCodes(int pageNo, int numOfRows, boolean fullList) {
         Map<String, String> params = pageParams(pageNo, numOfRows);
         params.put("lDongListYn", fullList ? "Y" : "N");
@@ -62,6 +68,13 @@ public final class TourApiUriBuilder {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("contentId", requireNonBlank(contentId, "contentId"));
         return build("detailCommon2", params);
+    }
+
+    public URI detailImage(String contentId) {
+        Map<String, String> params = pageParams(1, 5);
+        params.put("contentId", requireNonBlank(contentId, "contentId"));
+        params.put("imageYN", "Y");
+        return build("detailImage2", params);
     }
 
     public URI detailIntro(String contentId, String contentTypeId) {

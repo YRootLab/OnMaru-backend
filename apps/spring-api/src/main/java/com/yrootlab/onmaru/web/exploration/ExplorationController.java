@@ -318,7 +318,7 @@ public final class ExplorationController {
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(ExplorationResponse.RunResponse.from(explorationService.getRun(actor, explorationId, runId)));
+                .body(ExplorationResponse.RunResponse.from(explorationId, explorationService.getRun(actor, explorationId, runId)));
     }
 
     @Operation(

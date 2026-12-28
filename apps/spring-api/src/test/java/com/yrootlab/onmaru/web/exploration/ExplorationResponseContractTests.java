@@ -40,4 +40,19 @@ class ExplorationResponseContractTests {
         assertThat(actual.path("round").asInt()).isEqualTo(2);
         assertThat(actual.path("maxRounds").asInt()).isEqualTo(4);
     }
+    @Test
+    void snapshotsExposeOnlyActiveRunEventsUrls() {
+        var now = Instant.parse("2026-12-06T00:00:00Z");
+        var explorationId = UUID.randomUUID();
+        var runId = UUID.randomUUID();
+        for (var status : ExplorationRunStatus.values()) {
+            var run = new ExplorationRun(runId, status, "LLM", null, null, null,
+                    now, now, now.plusSeconds(20));
+            var snapshot = new ExplorationSnapshot(explorationId, 1, null, run, now);
+            var expected = status == ExplorationRunStatus.QUEUED || status == ExplorationRunStatus.RUNNING
+                    ? "/api/v1/explorations/" + explorationId + "/runs/" + runId + "/events" : null;
+            assertThat(ExplorationResponse.RunResponse.from(snapshot).eventsUrl()).isEqualTo(expected);
+            assertThat(ExplorationResponse.RunResponse.from(explorationId, run).eventsUrl()).isEqualTo(expected);
+        }
+    }
 }

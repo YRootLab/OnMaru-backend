@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="${1:-docs/database/generated}"
+mkdir -p "$out"
+export ONMARU_DB_DOCS_OUTPUT="$(cd "$out" && pwd)"
+./gradlew :apps:spring-api:test --tests '*DatabaseDocumentationTests' --rerun-tasks --no-daemon --console=plain
+python3 scripts/database/render.py "$ONMARU_DB_DOCS_OUTPUT"

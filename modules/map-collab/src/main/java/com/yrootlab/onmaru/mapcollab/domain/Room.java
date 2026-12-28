@@ -38,7 +38,7 @@ public final class Room {
         this.createdBy = Objects.requireNonNull(createdBy, "createdBy must not be null");
         this.status = Objects.requireNonNull(status, "status must not be null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
-        this.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt must not be null");
+        this.expiresAt = expiresAt;
         this.closedAt = closedAt;
         this.closedBy = closedBy;
         this.lastEventSeq = lastEventSeq;
@@ -49,7 +49,7 @@ public final class Room {
     }
 
     public boolean isExpired(Instant now) {
-        return !now.isBefore(expiresAt);
+        return expiresAt != null && !now.isBefore(expiresAt);
     }
 
     public Room close(Instant closedAt, UUID closedBy) {
