@@ -13,12 +13,12 @@ public final class InMemoryMapInfoViewportStore implements MapInfoViewportStore 
         var publication = new MapInfoProjectionPublication(
                 "map_place_read_projection", snapshot.id(), Instant.EPOCH, "0".repeat(64), 0, "dev");
         return new MapInfoViewportResponse(
-                "1.0", renderMode(query.zoomLevel()), "map-zoom-v1", snapshot, 0,
+                "1.0", renderMode(query.zoomLevel()), "map-zoom-v2", snapshot, 0,
                 List.of(), MapInfoCategoryMapping.applied(query.category()), "COMPLETE", query.bbox(), publication);
     }
 
     private MapInfoRenderMode renderMode(int zoom) {
-        if (zoom <= 5) return MapInfoRenderMode.PLACE;
+        if (zoom <= 3) return MapInfoRenderMode.PLACE;
         if (zoom <= 7) return MapInfoRenderMode.CLUSTER;
         if (zoom <= 10) return MapInfoRenderMode.DISTRICT;
         return MapInfoRenderMode.REGION;

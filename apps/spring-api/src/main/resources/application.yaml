@@ -110,7 +110,7 @@ onmaru:
       stale-if-error: "${ONMARU_MAP_INFO_STALE_IF_ERROR:30s}"
       api-timeout: "${ONMARU_MAP_INFO_API_TIMEOUT:15s}"
       cache-ttl: "${ONMARU_MAP_INFO_CACHE_TTL:30s}"
-      profile-version: "${ONMARU_MAP_INFO_PROFILE_VERSION:map-zoom-v1}"
+      profile-version: "${ONMARU_MAP_INFO_PROFILE_VERSION:map-zoom-v2}"
       cache-max-entries: "${ONMARU_MAP_INFO_CACHE_MAX_ENTRIES:256}"
 
 management:

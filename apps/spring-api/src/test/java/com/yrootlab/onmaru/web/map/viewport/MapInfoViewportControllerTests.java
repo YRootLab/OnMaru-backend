@@ -35,7 +35,7 @@ class MapInfoViewportControllerTests {
     }
 
     @Test
-    void capsRequestedViewportMarkersAtSixty() throws Exception {
+    void capsViewportMarkersByLevel() throws Exception {
         var observedLimit = new AtomicInteger();
         MapInfoViewportStore store = query -> {
             observedLimit.set(query.limit());
@@ -51,6 +51,13 @@ class MapInfoViewportControllerTests {
                         .param("limit", "500"))
                 .andExpect(status().isOk());
         org.junit.jupiter.api.Assertions.assertEquals(60, observedLimit.get());
+        boundedMvc.perform(get("/api/v1/map/info/viewport")
+                        .param("bbox", "126.8,35.0,127.2,36.0")
+                        .param("zoomLevel", "3")
+                        .param("category", "HANOK")
+                        .param("limit", "500"))
+                .andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertEquals(120, observedLimit.get());
     }
 
     @Test
@@ -76,7 +83,7 @@ class MapInfoViewportControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.schemaVersion").value("1.0"))
                 .andExpect(jsonPath("$.renderMode").value("DISTRICT"))
-                .andExpect(jsonPath("$.profileVersion").value("map-zoom-v1"))
+                .andExpect(jsonPath("$.profileVersion").value("map-zoom-v2"))
                 .andExpect(jsonPath("$.totalCountInViewport").value(0))
                 .andExpect(jsonPath("$.appliedCategories[0]").value("HANOK"))
                 .andExpect(jsonPath("$.projection.projectionName").value("map_place_read_projection"))
@@ -94,7 +101,7 @@ class MapInfoViewportControllerTests {
                 .andExpect(jsonPath("$.appliedCategories[0]").value("HANOK"))
                 .andExpect(jsonPath("$.appliedCategories[1]").value("HANOK_STAY"))
                 .andExpect(jsonPath("$.appliedCategories[2]").value("HANOK_CAFE"))
-                .andExpect(jsonPath("$.appliedCategories[3]").value("HANOK_EXPERIENCE"));
+                .andExpect(jsonPath("$.appliedCategories[3]").doesNotExist());
     }
 
     @Test
@@ -127,14 +134,14 @@ class MapInfoViewportControllerTests {
 
         mockMvc.perform(get("/api/v1/map/info/viewport")
                         .param("bbox", "126.8,35.0,127.2,36.0")
-                        .param("zoomLevel", "5")
+                        .param("zoomLevel", "3")
                         .param("category", "HANOK"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.renderMode").value("PLACE"));
 
         mockMvc.perform(get("/api/v1/map/info/viewport")
                         .param("bbox", "126.8,35.0,127.2,36.0")
-                        .param("zoomLevel", "6")
+                        .param("zoomLevel", "4")
                         .param("category", "HANOK"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.renderMode").value("CLUSTER"));
