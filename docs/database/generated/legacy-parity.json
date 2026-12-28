@@ -469,6 +469,238 @@
       "source": "overview.dbml"
     },
     {
+      "definition": "Ref: diary_art.job_id > diary_jobs.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: diary_jobs.(export_id, version) > trip_export_versions.(export_id, version)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: diary_jobs.(owner_id, export_id) > trip_exports.(owner_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: diary_jobs.(owner_id, month_kst) > diary_months.(owner_id, month_kst)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: diary_months.owner_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_events.actor_member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_events.room_id > map_rooms.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_events.session_id > map_room_sessions.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_invites.created_by > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_invites.room_id > map_rooms.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_members.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_members.room_id > map_rooms.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_pins.added_by > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_pins.place_public_id > catalog_place_public_ids.public_id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_pins.removed_by > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_pins.room_id > map_rooms.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_sessions.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_room_sessions.room_id > map_rooms.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_rooms.closed_by > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: map_rooms.created_by > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: planner_place_search.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: planner_place_search.(revision_id, region_id, category) > planner_region_coverage.(revision_id, region_id, category)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: planner_region_coverage.region_id > catalog_regions.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: planner_region_coverage.revision_id > catalog_dataset_revisions.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: planner_turns.owner_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: planner_turns.plan_id > trip_plans.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_activity_days.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_awards.(member_id, trigger_check_in_id) > stamp_check_ins.(member_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_awards.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_awards.stamp_code > stamp_definitions.code",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_check_ins.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_check_ins.place_id > catalog_place_identity.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_listening.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_ranking_profiles.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_region_rules.stamp_code > stamp_definitions.code",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_reward_claims.code > stamp_reward_definitions.code",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_reward_claims.member_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_reward_equipment.(code, slot) > stamp_reward_definitions.(code, slot)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: stamp_reward_equipment.(member_id, code) > stamp_reward_claims.(member_id, code)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_custom_places.plan_id > trip_plans.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_days.plan_id > trip_plans.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_events.actor_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_events.plan_id > trip_plans.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_export_receipts.(export_id, version) > trip_export_versions.(export_id, version)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_export_receipts.(owner_id, export_id) > trip_exports.(owner_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_export_versions.export_id > trip_exports.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_exports.(id, current_version) > trip_export_versions.(export_id, version)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_exports.owner_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_leases.holder_id > identity_members.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_leases.session_id > map_room_sessions.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_leases.stop_id > trip_stops.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_legs.(day_id, from_stop_id) > trip_stops.(day_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_legs.(day_id, to_stop_id) > trip_stops.(day_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_memos.stop_id > trip_stops.id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_plans.(room_id, room_kind) > map_rooms.(id, room_kind)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_stops.place_public_id > planner_catalog.public_id",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_stops.(plan_id, custom_place_id) > trip_custom_places.(plan_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "definition": "Ref: trip_stops.(plan_id, day_id) > trip_days.(plan_id, id)",
+      "source": "planner-stamp.dbml"
+    },
+    {
       "definition": "Ref: identity_oauth_states.exploration_id >? discovery_explorations.id",
       "source": "schema.dbml"
     },
@@ -5057,6 +5289,1074 @@
       "logicalTable": "ai_documents",
       "present": false,
       "source": "overview.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "base_revision_id": "uuid",
+        "dataset": "varchar",
+        "fetched_at": "timestamptz",
+        "id": "uuid",
+        "published_at": "timestamptz",
+        "source_observed_at": "timestamptz",
+        "status": "catalog_dataset_status"
+      },
+      "actualOnlyColumns": [
+        "base_revision_id",
+        "dataset",
+        "fetched_at",
+        "published_at",
+        "source_observed_at",
+        "status"
+      ],
+      "actualTable": "onmaru.catalog_dataset_revisions",
+      "logicalColumnTypes": {
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_dataset_revisions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid"
+      },
+      "actualOnlyColumns": [
+        "created_at"
+      ],
+      "actualTable": "onmaru.catalog_place_identity",
+      "logicalColumnTypes": {
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_identity",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "place_id": "uuid",
+        "public_id": "varchar"
+      },
+      "actualOnlyColumns": [
+        "created_at",
+        "place_id"
+      ],
+      "actualTable": "onmaru.catalog_place_public_ids",
+      "logicalColumnTypes": {
+        "public_id": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_public_ids",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "address": "text",
+        "category": "varchar",
+        "location": "geography",
+        "name": "varchar",
+        "normalized_hash": "varchar",
+        "overview": "text",
+        "place_id": "uuid",
+        "region_id": "uuid",
+        "revision_id": "uuid",
+        "source_ref_id": "uuid",
+        "status": "catalog_place_status",
+        "visit_review_eligible": "bool"
+      },
+      "actualOnlyColumns": [
+        "address",
+        "category",
+        "location",
+        "name",
+        "normalized_hash",
+        "overview",
+        "region_id",
+        "source_ref_id",
+        "status",
+        "visit_review_eligible"
+      ],
+      "actualTable": "onmaru.catalog_place_versions",
+      "logicalColumnTypes": {
+        "place_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_place_versions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active": "bool",
+        "code": "varchar",
+        "id": "uuid",
+        "level": "catalog_region_level",
+        "name": "varchar",
+        "parent_id": "uuid"
+      },
+      "actualOnlyColumns": [
+        "active",
+        "code",
+        "level",
+        "name",
+        "parent_id"
+      ],
+      "actualTable": "onmaru.catalog_regions",
+      "logicalColumnTypes": {
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "catalog_regions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "content": "bytea",
+        "job_id": "uuid",
+        "mime": "text",
+        "page": "int2"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.diary_art",
+      "logicalColumnTypes": {
+        "content": "bytea",
+        "job_id": "uuid",
+        "mime": "text",
+        "page": "int2"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "diary_art",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "export_id": "uuid",
+        "generation": "int4",
+        "id": "uuid",
+        "month_kst": "date",
+        "op_id": "uuid",
+        "owner_id": "uuid",
+        "request_fingerprint": "bytea",
+        "result": "jsonb",
+        "state": "text",
+        "version": "int8"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.diary_jobs",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "expires_at": "timestamptz",
+        "export_id": "uuid",
+        "generation": "int4",
+        "id": "uuid",
+        "month_kst": "date",
+        "op_id": "uuid",
+        "owner_id": "uuid",
+        "request_fingerprint": "bytea",
+        "result": "jsonb",
+        "state": "text",
+        "version": "int8"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "diary_jobs",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "month_kst": "date",
+        "owner_id": "uuid",
+        "reserved": "int4",
+        "used": "int4"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.diary_months",
+      "logicalColumnTypes": {
+        "month_kst": "date",
+        "owner_id": "uuid",
+        "reserved": "int4",
+        "used": "int4"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "diary_months",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "id": "uuid",
+        "status": "identity_member_status"
+      },
+      "actualOnlyColumns": [
+        "created_at",
+        "status"
+      ],
+      "actualTable": "onmaru.identity_members",
+      "logicalColumnTypes": {
+        "id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "identity_members",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "actor_member_id": "uuid",
+        "client_op_id": "uuid",
+        "created_at": "timestamptz",
+        "event_type": "map_room_event_type",
+        "payload": "jsonb",
+        "pin_id": "uuid",
+        "room_id": "uuid",
+        "seq": "int8",
+        "session_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_room_events",
+      "logicalColumnTypes": {
+        "actor_member_id": "uuid",
+        "client_op_id": "uuid",
+        "created_at": "timestamptz",
+        "event_type": "map_room_event_type",
+        "payload": "jsonb",
+        "pin_id": "uuid",
+        "room_id": "uuid",
+        "seq": "int8",
+        "session_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_room_events",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "created_by": "uuid",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "revoked_at": "timestamptz",
+        "room_id": "uuid",
+        "token_hash": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_room_invites",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "created_by": "uuid",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "revoked_at": "timestamptz",
+        "room_id": "uuid",
+        "token_hash": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_room_invites",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "joined_at": "timestamptz",
+        "member_id": "uuid",
+        "role": "map_room_role",
+        "room_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_room_members",
+      "logicalColumnTypes": {
+        "joined_at": "timestamptz",
+        "member_id": "uuid",
+        "role": "map_room_role",
+        "room_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_room_members",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "added_at": "timestamptz",
+        "added_by": "uuid",
+        "added_seq": "int8",
+        "lat": "numeric",
+        "lng": "numeric",
+        "pin_id": "uuid",
+        "place_name": "varchar",
+        "place_public_id": "varchar",
+        "removed_at": "timestamptz",
+        "removed_by": "uuid",
+        "removed_seq": "int8",
+        "room_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_room_pins",
+      "logicalColumnTypes": {
+        "added_at": "timestamptz",
+        "added_by": "uuid",
+        "added_seq": "int8",
+        "lat": "numeric",
+        "lng": "numeric",
+        "pin_id": "uuid",
+        "place_name": "varchar",
+        "place_public_id": "varchar",
+        "removed_at": "timestamptz",
+        "removed_by": "uuid",
+        "removed_seq": "int8",
+        "room_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_room_pins",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "connected_at": "timestamptz",
+        "disconnected_at": "timestamptz",
+        "end_reason": "varchar",
+        "id": "uuid",
+        "instance_id": "varchar",
+        "member_id": "uuid",
+        "room_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_room_sessions",
+      "logicalColumnTypes": {
+        "connected_at": "timestamptz",
+        "disconnected_at": "timestamptz",
+        "end_reason": "varchar",
+        "id": "uuid",
+        "instance_id": "varchar",
+        "member_id": "uuid",
+        "room_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_room_sessions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "closed_at": "timestamptz",
+        "closed_by": "uuid",
+        "created_at": "timestamptz",
+        "created_by": "uuid",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "last_event_seq": "int8",
+        "room_kind": "text",
+        "status": "map_room_status"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.map_rooms",
+      "logicalColumnTypes": {
+        "closed_at": "timestamptz",
+        "closed_by": "uuid",
+        "created_at": "timestamptz",
+        "created_by": "uuid",
+        "expires_at": "timestamptz",
+        "id": "uuid",
+        "last_event_seq": "int8",
+        "room_kind": "text",
+        "status": "map_room_status"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "map_rooms",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active": "bool",
+        "address": "text",
+        "category": "text",
+        "data_as_of": "date",
+        "lat": "float8",
+        "lng": "float8",
+        "name": "text",
+        "provider": "text",
+        "public_id": "varchar",
+        "region_code": "text",
+        "revision_id": "uuid",
+        "terms": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.planner_catalog",
+      "logicalColumnTypes": {
+        "active": "bool",
+        "address": "text",
+        "category": "text",
+        "data_as_of": "date",
+        "lat": "float8",
+        "lng": "float8",
+        "name": "text",
+        "provider": "text",
+        "public_id": "varchar",
+        "region_code": "text",
+        "revision_id": "uuid",
+        "terms": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "planner_catalog",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "category": "text",
+        "cell_id": "text",
+        "lat": "float8",
+        "level": "int4",
+        "lng": "float8",
+        "total": "int4"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.planner_grid",
+      "logicalColumnTypes": {
+        "category": "text",
+        "cell_id": "text",
+        "lat": "float8",
+        "level": "int4",
+        "lng": "float8",
+        "total": "int4"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "planner_grid",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "branch_name": "text",
+        "category": "varchar",
+        "industry_code": "varchar",
+        "normalized_name": "text",
+        "place_id": "uuid",
+        "region_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.planner_place_search",
+      "logicalColumnTypes": {
+        "branch_name": "text",
+        "category": "varchar",
+        "industry_code": "varchar",
+        "normalized_name": "text",
+        "place_id": "uuid",
+        "region_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "planner_place_search",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "category": "varchar",
+        "data_as_of": "date",
+        "region_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.planner_region_coverage",
+      "logicalColumnTypes": {
+        "category": "varchar",
+        "data_as_of": "date",
+        "region_id": "uuid",
+        "revision_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "planner_region_coverage",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "day_id": "uuid",
+        "fingerprint": "bytea",
+        "id": "int8",
+        "op_id": "uuid",
+        "owner_id": "uuid",
+        "plan_id": "uuid",
+        "question": "varchar",
+        "response": "jsonb",
+        "state": "text",
+        "thread_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.planner_turns",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "day_id": "uuid",
+        "fingerprint": "bytea",
+        "id": "int8",
+        "op_id": "uuid",
+        "owner_id": "uuid",
+        "plan_id": "uuid",
+        "question": "varchar",
+        "response": "jsonb",
+        "state": "text",
+        "thread_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "planner_turns",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "activity_date": "date",
+        "member_id": "uuid",
+        "occurred_at": "timestamptz",
+        "recorded_at": "timestamptz",
+        "source": "text",
+        "source_id": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_activity_days",
+      "logicalColumnTypes": {
+        "activity_date": "date",
+        "member_id": "uuid",
+        "occurred_at": "timestamptz",
+        "recorded_at": "timestamptz",
+        "source": "text",
+        "source_id": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_activity_days",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "awarded_at": "timestamptz",
+        "id": "uuid",
+        "member_id": "uuid",
+        "stamp_code": "varchar",
+        "trigger_check_in_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_awards",
+      "logicalColumnTypes": {
+        "awarded_at": "timestamptz",
+        "id": "uuid",
+        "member_id": "uuid",
+        "stamp_code": "varchar",
+        "trigger_check_in_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_awards",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "accuracy_meters": "int4",
+        "check_in_bucket": "timestamptz",
+        "checked_in_at": "timestamptz",
+        "distance_meters": "int4",
+        "id": "uuid",
+        "member_id": "uuid",
+        "place_id": "uuid",
+        "public_place_id": "varchar",
+        "region_code": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_check_ins",
+      "logicalColumnTypes": {
+        "accuracy_meters": "int4",
+        "check_in_bucket": "timestamptz",
+        "checked_in_at": "timestamptz",
+        "distance_meters": "int4",
+        "id": "uuid",
+        "member_id": "uuid",
+        "place_id": "uuid",
+        "public_place_id": "varchar",
+        "region_code": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_check_ins",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "active": "bool",
+        "code": "varchar",
+        "color": "varchar",
+        "condition_label": "varchar",
+        "condition_type": "stamp_condition_type",
+        "description": "text",
+        "icon_name": "varchar",
+        "name": "varchar",
+        "rarity": "stamp_rarity",
+        "region_group": "varchar",
+        "required_count": "int2",
+        "seal_text": "varchar",
+        "sort_order": "int2"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_definitions",
+      "logicalColumnTypes": {
+        "active": "bool",
+        "code": "varchar",
+        "color": "varchar",
+        "condition_label": "varchar",
+        "condition_type": "stamp_condition_type",
+        "description": "text",
+        "icon_name": "varchar",
+        "name": "varchar",
+        "rarity": "stamp_rarity",
+        "region_group": "varchar",
+        "required_count": "int2",
+        "seal_text": "varchar",
+        "sort_order": "int2"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_definitions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "completed": "bool",
+        "member_id": "uuid",
+        "position_seconds": "int4",
+        "session_id": "uuid",
+        "started_at": "timestamptz",
+        "story_id": "text",
+        "touched_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_listening",
+      "logicalColumnTypes": {
+        "completed": "bool",
+        "member_id": "uuid",
+        "position_seconds": "int4",
+        "session_id": "uuid",
+        "started_at": "timestamptz",
+        "story_id": "text",
+        "touched_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_listening",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "consented_at": "timestamptz",
+        "created_at": "timestamptz",
+        "member_id": "uuid",
+        "nickname_normalized": "varchar",
+        "nickname_type": "varchar",
+        "participating": "bool",
+        "public_nickname": "varchar",
+        "ranking_public_id": "uuid",
+        "updated_at": "timestamptz",
+        "withdrawn_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_ranking_profiles",
+      "logicalColumnTypes": {
+        "consented_at": "timestamptz",
+        "created_at": "timestamptz",
+        "member_id": "uuid",
+        "nickname_normalized": "varchar",
+        "nickname_type": "varchar",
+        "participating": "bool",
+        "public_nickname": "varchar",
+        "ranking_public_id": "uuid",
+        "updated_at": "timestamptz",
+        "withdrawn_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_ranking_profiles",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "region_code": "varchar",
+        "stamp_code": "varchar"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_region_rules",
+      "logicalColumnTypes": {
+        "region_code": "varchar",
+        "stamp_code": "varchar"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_region_rules",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "claimed_at": "timestamptz",
+        "code": "text",
+        "member_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_reward_claims",
+      "logicalColumnTypes": {
+        "claimed_at": "timestamptz",
+        "code": "text",
+        "member_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_reward_claims",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "code": "text",
+        "days_required": "int4",
+        "display_name": "text",
+        "slot": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_reward_definitions",
+      "logicalColumnTypes": {
+        "code": "text",
+        "days_required": "int4",
+        "display_name": "text",
+        "slot": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_reward_definitions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "applied_at": "timestamptz",
+        "code": "text",
+        "member_id": "uuid",
+        "slot": "text"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.stamp_reward_equipment",
+      "logicalColumnTypes": {
+        "applied_at": "timestamptz",
+        "code": "text",
+        "member_id": "uuid",
+        "slot": "text"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "stamp_reward_equipment",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "id": "uuid",
+        "kind": "text",
+        "lat": "numeric",
+        "lng": "numeric",
+        "name": "varchar",
+        "plan_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_custom_places",
+      "logicalColumnTypes": {
+        "id": "uuid",
+        "kind": "text",
+        "lat": "numeric",
+        "lng": "numeric",
+        "name": "varchar",
+        "plan_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_custom_places",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "day_version": "int8",
+        "id": "uuid",
+        "plan_id": "uuid",
+        "service_date": "date"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_days",
+      "logicalColumnTypes": {
+        "day_version": "int8",
+        "id": "uuid",
+        "plan_id": "uuid",
+        "service_date": "date"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_days",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "actor_id": "uuid",
+        "attempts": "int4",
+        "changed_day_ids": "_uuid",
+        "created_at": "timestamptz",
+        "kind": "text",
+        "meta_changed": "bool",
+        "next_attempt_at": "timestamptz",
+        "op_id": "uuid",
+        "plan_id": "uuid",
+        "published_at": "timestamptz",
+        "receipt": "jsonb",
+        "request_fingerprint": "bytea",
+        "revision": "int8"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_events",
+      "logicalColumnTypes": {
+        "actor_id": "uuid",
+        "attempts": "int4",
+        "changed_day_ids": "uuid",
+        "created_at": "timestamptz",
+        "kind": "text",
+        "meta_changed": "bool",
+        "next_attempt_at": "timestamptz",
+        "op_id": "uuid",
+        "plan_id": "uuid",
+        "published_at": "timestamptz",
+        "receipt": "jsonb",
+        "request_fingerprint": "bytea",
+        "revision": "int8"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_events",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "export_id": "uuid",
+        "op_id": "uuid",
+        "owner_id": "uuid",
+        "request_fingerprint": "bytea",
+        "version": "int8"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_export_receipts",
+      "logicalColumnTypes": {
+        "export_id": "uuid",
+        "op_id": "uuid",
+        "owner_id": "uuid",
+        "request_fingerprint": "bytea",
+        "version": "int8"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_export_receipts",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "export_id": "uuid",
+        "schema_version": "int4",
+        "snapshot": "jsonb",
+        "source_revision": "int8",
+        "version": "int8"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_export_versions",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "export_id": "uuid",
+        "schema_version": "int4",
+        "snapshot": "jsonb",
+        "source_revision": "int8",
+        "version": "int8"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_export_versions",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "current_version": "int8",
+        "id": "uuid",
+        "owner_id": "uuid",
+        "source_plan_id": "uuid",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_exports",
+      "logicalColumnTypes": {
+        "current_version": "int8",
+        "id": "uuid",
+        "owner_id": "uuid",
+        "source_plan_id": "uuid",
+        "updated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_exports",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "expires_at": "timestamptz",
+        "holder_id": "uuid",
+        "lease_id": "uuid",
+        "session_id": "uuid",
+        "stop_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_leases",
+      "logicalColumnTypes": {
+        "expires_at": "timestamptz",
+        "holder_id": "uuid",
+        "lease_id": "uuid",
+        "session_id": "uuid",
+        "stop_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_leases",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "day_id": "uuid",
+        "from_stop_id": "uuid",
+        "mode": "text",
+        "to_stop_id": "uuid",
+        "travel_min": "int4"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_legs",
+      "logicalColumnTypes": {
+        "day_id": "uuid",
+        "from_stop_id": "uuid",
+        "mode": "text",
+        "to_stop_id": "uuid",
+        "travel_min": "int4"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_legs",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "body": "varchar",
+        "memo_version": "int8",
+        "stop_id": "uuid"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_memos",
+      "logicalColumnTypes": {
+        "body": "varchar",
+        "memo_version": "int8",
+        "stop_id": "uuid"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_memos",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "created_at": "timestamptz",
+        "end_date": "date",
+        "id": "uuid",
+        "meta_version": "int8",
+        "palette": "_text",
+        "revision": "int8",
+        "room_id": "uuid",
+        "room_kind": "text",
+        "start_date": "date",
+        "time_zone": "text",
+        "title": "text",
+        "updated_at": "timestamptz"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_plans",
+      "logicalColumnTypes": {
+        "created_at": "timestamptz",
+        "end_date": "date",
+        "id": "uuid",
+        "meta_version": "int8",
+        "palette": "text",
+        "revision": "int8",
+        "room_id": "uuid",
+        "room_kind": "text",
+        "start_date": "date",
+        "time_zone": "text",
+        "title": "text",
+        "updated_at": "timestamptz"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_plans",
+      "present": true,
+      "source": "planner-stamp.dbml"
+    },
+    {
+      "actualColumnTypes": {
+        "catalog_category": "text",
+        "catalog_data_as_of": "date",
+        "catalog_lat": "numeric",
+        "catalog_lng": "numeric",
+        "catalog_name": "text",
+        "catalog_provider": "text",
+        "catalog_revision_id": "uuid",
+        "cost_krw": "int8",
+        "custom_place_id": "uuid",
+        "day_id": "uuid",
+        "fixed_start_min": "int4",
+        "id": "uuid",
+        "place_public_id": "varchar",
+        "plan_id": "uuid",
+        "position": "int4",
+        "stay_min": "int4",
+        "stop_version": "int8"
+      },
+      "actualOnlyColumns": [],
+      "actualTable": "onmaru.trip_stops",
+      "logicalColumnTypes": {
+        "catalog_category": "text",
+        "catalog_data_as_of": "date",
+        "catalog_lat": "numeric",
+        "catalog_lng": "numeric",
+        "catalog_name": "text",
+        "catalog_provider": "text",
+        "catalog_revision_id": "uuid",
+        "cost_krw": "int8",
+        "custom_place_id": "uuid",
+        "day_id": "uuid",
+        "fixed_start_min": "int4",
+        "id": "uuid",
+        "place_public_id": "varchar",
+        "plan_id": "uuid",
+        "position": "int4",
+        "stay_min": "int4",
+        "stop_version": "int8"
+      },
+      "logicalOnlyColumns": [],
+      "logicalTable": "trip_stops",
+      "present": true,
+      "source": "planner-stamp.dbml"
     }
   ]
 }
