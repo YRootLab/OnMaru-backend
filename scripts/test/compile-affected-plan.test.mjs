@@ -19,6 +19,24 @@ test('selects changed module and reverse dependency consumers', () => {
   assert.ok(result.selected_modules.includes('audio'));
 });
 
+test('fails closed when a known module change is mixed with an unmapped runtime path', () => {
+  const result = compileAffectedPlan([
+    'modules/catalog/src/main/java/Catalog.java',
+    'workers/new-runtime/dispatch.py',
+  ], catalog);
+  assert.equal(result.mode, 'full-suite');
+  assert.equal(result.reason, 'unmapped-path:workers/new-runtime/dispatch.py');
+});
+
+test('deleted and renamed paths retain their mapped module or full fallback', () => {
+  const deletedKnownModule = compileAffectedPlan(['modules/catalog/src/main/java/Removed.java'], catalog);
+  assert.equal(deletedKnownModule.mode, 'affected');
+  assert.ok(deletedKnownModule.selected_modules.includes('catalog'));
+
+  const renamedToUnknown = compileAffectedPlan(['workers/new-runtime/dispatch.py'], catalog);
+  assert.equal(renamedToUnknown.mode, 'full-suite');
+});
+
 test('falls back to the full suite for shared workflow/build/schema and unmapped changes', () => {
   for (const file of ['.github/workflows/ci.yml', 'build-logic/src/main/kotlin/Rules.kt', 'docs/database/schema.md', 'unknown/runtime/file.bin', 'apps/spring-api/src/main/java/App.java']) {
     assert.equal(compileAffectedPlan([file], catalog).mode, 'full-suite', file);

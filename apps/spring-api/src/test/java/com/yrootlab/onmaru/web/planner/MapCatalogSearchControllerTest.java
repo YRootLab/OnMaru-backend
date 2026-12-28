@@ -13,6 +13,10 @@ class MapCatalogSearchControllerTest {
     }
 
     @Test void nearbyRequiresCompleteValidScope() {
+        for (int radius : new int[]{3000, 5000}) {
+            assertEquals(radius, MapCatalogSearchController.request("", "ALL", 1, 36.32, 127.38, radius)
+                    .at("/scope/radiusM").asInt());
+        }
         assertEquals("NEARBY",MapCatalogSearchController.request("","CAFE",1,35.8,127.1,500).at("/scope/type").asText());
         assertThrows(PlanDb.Failure.class, () -> MapCatalogSearchController.request("","CAFE",1,35.8,null,500));
         assertThrows(PlanDb.Failure.class, () -> MapCatalogSearchController.request("","CAFE",1,35.8,127.1,50000));

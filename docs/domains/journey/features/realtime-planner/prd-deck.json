@@ -1,0 +1,2319 @@
+{
+  "status": "DRAFT",
+  "title": "온마루 실시간 여행 플래너",
+  "subtitle": "함께 고친 일정에서 다도 예약을 지키는 방법",
+  "packagePath": "docs/domains/journey/features/realtime-planner",
+  "sourceRef": "Updated 2026-12-27",
+  "narrative": {
+    "intro": [
+      "지민이 전주한옥마을을 둘째 날로 옮기는 동안 서연이 남부시장에 20분 더 머물기로 했다. 둘 다 편집 내용을 잃지 않고 12시 20분 다도 예약을 지킬 수 있어야 한다."
+    ],
+    "outro": [
+      "첫 검증은 두 브라우저에서 같은 예약 충돌을 재현하는 일입니다."
+    ]
+  },
+  "editorialSections": [
+    {
+      "id": "doc-users",
+      "sourceSections": [
+        "rp-users"
+      ],
+      "nav": "사용자",
+      "title": "두 사람이 함께 짜는 전주 여행",
+      "story": [
+        "지민과 서연은 같은 예약을 보지만 각자 다른 날짜를 편집할 수 있습니다."
+      ]
+    },
+    {
+      "id": "doc-scope",
+      "sourceSections": [
+        "rp-scope"
+      ],
+      "nav": "범위",
+      "title": "첫 공동 편집부터 개인 보관까지",
+      "story": [
+        "첫 출시에서는 예약을 보호하고 변경 내용을 복구하는 데 집중합니다."
+      ]
+    },
+    {
+      "id": "doc-user-flow",
+      "sourceSections": [
+        "rp-user-flow"
+      ],
+      "nav": "흐름",
+      "title": "전주한옥마을을 어느 날에 넣을까",
+      "story": [
+        "선택한 위치가 바뀌면 저장 전까지 원래 일정을 유지합니다."
+      ]
+    },
+    {
+      "id": "doc-wireframes",
+      "sourceSections": [
+        "rp-wireframes"
+      ],
+      "nav": "화면",
+      "title": "서연이 시장에서 20분 더 머물면",
+      "story": [
+        "둘째 날로 이동을 누르고 서연의 변경을 재현하세요. 예시 화면은 실제 데이터를 변경하지 않습니다."
+      ]
+    },
+    {
+      "id": "doc-features",
+      "sourceSections": [
+        "rp-features"
+      ],
+      "nav": "기능",
+      "title": "함께 바꾸는 것과 각자 보는 것",
+      "story": [
+        "방문 순서는 공유하고 지도 중심과 대화는 개인에게 남깁니다."
+      ]
+    },
+    {
+      "id": "doc-arch",
+      "sourceSections": [
+        "rp-arch"
+      ],
+      "nav": "구조와 ERD",
+      "title": "한 번 저장한 변경을 모두에게 전달하기",
+      "story": [
+        "DB가 확정한 버전을 기준으로 소켓 유실과 재전송을 처리합니다. Redis는 다중 서버 전파 단계에서 평가합니다."
+      ]
+    },
+    {
+      "id": "doc-risk",
+      "sourceSections": [
+        "rp-risk"
+      ],
+      "nav": "품질",
+      "title": "편집이 실패해도 지켜야 할 조건",
+      "story": [
+        "응답 유실과 예약 충돌을 따로 재현해 데이터와 화면이 모두 복구되는지 확인합니다."
+      ]
+    },
+    {
+      "id": "doc-plan",
+      "sourceSections": [
+        "rp-plan"
+      ],
+      "nav": "실행",
+      "title": "두 팀이 같은 예제로 시작하기",
+      "story": [
+        "FE는 목업을 재생하고 BE는 같은 입력으로 제약과 영수증을 검사합니다."
+      ]
+    }
+  ],
+  "customerJourney": {
+    "personas": [
+      {
+        "name": "지민",
+        "segment": "여행 방장",
+        "context": "전주한옥마을을 이튿날로 옮긴다",
+        "pain": "다도 예약에 늦을 수 있다",
+        "relief": "가능한 위치를 확인하고 결정한다",
+        "features": [
+          "FEAT-03"
+        ]
+      },
+      {
+        "name": "서연",
+        "segment": "동행",
+        "context": "시장에서 20분 더 머문다",
+        "pain": "내 변경을 친구가 모를 수 있다",
+        "relief": "확정한 변경이 친구에게 전달된다",
+        "features": [
+          "FEAT-04"
+        ]
+      }
+    ]
+  },
+  "wireframeShowcase": {
+    "groups": [
+      {
+        "id": "all",
+        "label": "전체"
+      },
+      {
+        "id": "edit",
+        "label": "탐색과 초대"
+      },
+      {
+        "id": "move",
+        "label": "예약 보호"
+      },
+      {
+        "id": "save",
+        "label": "보관"
+      }
+    ],
+    "screens": [
+      {
+        "id": "S01",
+        "group": "edit",
+        "name": "전주에서, 느리게",
+        "summary": "날짜를 누르거나 아래로 스크롤합니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>전주에서, 느리게</strong><p><u>토 16</u>　일 17　월 18　화 19</p><p>10:00　경기전</p><p>11:00　오목대</p><p>11:50　전주한옥마을</p><button class=\"wf-cta\" data-wf-jump-screen=\"S02\">장소 추가</button><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">둘째 날로 이동</button><button class=\"wf-cta\" data-wf-jump-screen=\"S31\">동행 초대</button><button class=\"wf-cta\" data-wf-jump-screen=\"S21\">계획표</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>전주에서, 느리게</strong><p><u>토 16</u>　일 17　월 18　화 19</p><p>10:00　경기전</p><p>11:00　오목대</p><p>11:50　전주한옥마을</p><button class=\"wf-cta\" data-wf-jump-screen=\"S02\">장소 추가</button><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">둘째 날로 이동</button><button class=\"wf-cta\" data-wf-jump-screen=\"S31\">동행 초대</button><button class=\"wf-cta\" data-wf-jump-screen=\"S21\">계획표</button></div>",
+          "Empty": "<div class=\"om\"><strong>전주에서, 느리게</strong><p>오늘은 자유 일정이에요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S02\">장소 추가</button></div>",
+          "Degraded": "<div class=\"om\"><strong>전주에서, 느리게</strong><p>동기화가 지연돼요. 마지막 일정을 표시해요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S31",
+        "group": "edit",
+        "name": "서연과 함께 편집",
+        "summary": "링크와 방의 수명을 분리합니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>서연과 함께 편집</strong><p>지민　방장　·　서연　접속 중</p><p>초대 링크는 72시간 동안 유효해요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">여행으로 돌아가기</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>서연과 함께 편집</strong><p>지민　방장　·　서연　접속 중</p><p>초대 링크는 72시간 동안 유효해요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">여행으로 돌아가기</button></div>",
+          "Empty": "<div class=\"om\"><strong>서연과 함께 편집</strong><p>아직 동행이 없어요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">여행으로 돌아가기</button></div>",
+          "Degraded": "<div class=\"om\"><strong>서연과 함께 편집</strong><p>초대가 만료됐어요. 새 링크를 요청하세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S02",
+        "group": "edit",
+        "name": "주변 장소",
+        "summary": "온마루 장소만 일정에 담습니다. 카카오맵은 별도 열람 화면에서 확인합니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>주변 장소</strong><p>지도마루　·　전주 한옥마을</p><p>자만벽화마을　골목 산책</p><button class=\"wf-cta\" data-wf-jump-screen=\"S48\">온이에게 묻기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">넣을 시간 찾기</button><a href=\"place-search.html\">장소 찾기 전체 흐름 열기</a></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>주변 장소</strong><p>지도마루　·　전주 한옥마을</p><p>자만벽화마을　골목 산책</p><button class=\"wf-cta\" data-wf-jump-screen=\"S48\">온이에게 묻기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">넣을 시간 찾기</button><a href=\"place-search.html\">장소 찾기 전체 흐름 열기</a></div>",
+          "Empty": "<div class=\"om\"><strong>주변 장소</strong><p>검색 결과가 없어요. 지역이나 지점명을 확인하세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S48\">온이에게 묻기</button></div>",
+          "Degraded": "<div class=\"om\"><strong>주변 장소</strong><p>지도를 불러오지 못했어요. 기존 일정은 유지돼요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S48",
+        "group": "edit",
+        "name": "온이의 제안",
+        "summary": "개인 대화는 나에게만 보입니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>온이의 제안</strong><p>이전 대화　·　전주 산책</p><p>남부시장 다음에 한옥마을을 넣어 볼까요?</p><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">시간 확인하기</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>온이의 제안</strong><p>이전 대화　·　전주 산책</p><p>남부시장 다음에 한옥마을을 넣어 볼까요?</p><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">시간 확인하기</button></div>",
+          "Empty": "<div class=\"om\"><strong>온이의 제안</strong><p>이 여행에서 나눈 대화가 없어요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S36\">시간 확인하기</button></div>",
+          "Degraded": "<div class=\"om\"><strong>온이의 제안</strong><p>추천이 늦어져요. 직접 장소를 찾아보세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S36",
+        "group": "move",
+        "name": "둘째 날로 이동",
+        "summary": "처음엔 10분 여유가 있습니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>둘째 날로 이동</strong><p>남부시장 종료　10:40</p><p>전주한옥마을　10:50 – 11:50</p><p>다도 도착　12:10　·　예약 12:20</p><button class=\"wf-cta\" data-wf-jump-screen=\"C23\">서연이 20분 연장</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">이동 취소</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>둘째 날로 이동</strong><p>남부시장 종료　10:40</p><p>전주한옥마을　10:50 – 11:50</p><p>다도 도착　12:10　·　예약 12:20</p><button class=\"wf-cta\" data-wf-jump-screen=\"C23\">서연이 20분 연장</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">이동 취소</button></div>",
+          "Empty": "<div class=\"om\"><strong>둘째 날로 이동</strong><p>비어 있는 날에 시작 시간을 정해 주세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"C23\">서연이 20분 연장</button></div>",
+          "Degraded": "<div class=\"om\"><strong>둘째 날로 이동</strong><p>다른 사람이 수정 중이에요. 이동 전 상태를 유지해요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "C23",
+        "group": "move",
+        "name": "다도에 10분 늦어요",
+        "summary": "변경된 버전으로 다시 계산한 결과입니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>다도에 10분 늦어요</strong><p>남부시장 종료　11:00</p><p>예상 도착　12:30　·　예약 12:20</p><p>예약을 지키려면 다도 뒤에 들러요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"ALT\">13:10 대안 미리보기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">원래 일정 유지</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>다도에 10분 늦어요</strong><p>남부시장 종료　11:00</p><p>예상 도착　12:30　·　예약 12:20</p><p>예약을 지키려면 다도 뒤에 들러요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"ALT\">13:10 대안 미리보기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">원래 일정 유지</button></div>",
+          "Empty": "<div class=\"om\"><strong>다도에 10분 늦어요</strong><p>오늘은 가능한 자리가 없어요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"ALT\">13:10 대안 미리보기</button></div>",
+          "Degraded": "<div class=\"om\"><strong>다도에 10분 늦어요</strong><p>이동 시간을 알 수 없어 확정할 수 없어요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "ALT",
+        "group": "move",
+        "name": "다도 다음에 방문",
+        "summary": "확정할 때 두 날짜를 다시 검사합니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>다도 다음에 방문</strong><p>12:20　다도 체험</p><p>13:10 – 14:10　전주한옥마을</p><button class=\"wf-cta\" data-wf-jump-screen=\"S21\">변경 적용 후 계획표 보기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">취소</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>다도 다음에 방문</strong><p>12:20　다도 체험</p><p>13:10 – 14:10　전주한옥마을</p><button class=\"wf-cta\" data-wf-jump-screen=\"S21\">변경 적용 후 계획표 보기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">취소</button></div>",
+          "Empty": "<div class=\"om\"><strong>다도 다음에 방문</strong><p>옮길 장소를 골라 주세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S21\">변경 적용 후 계획표 보기</button></div>",
+          "Degraded": "<div class=\"om\"><strong>다도 다음에 방문</strong><p>일정이 다시 바뀌었어요. 위치를 재확인하세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S21",
+        "group": "save",
+        "name": "주간 계획표",
+        "summary": "일정과 시간 분석은 한 화면에서 전환합니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>주간 계획표</strong><p>1월 16일 – 22일　·　첫 주</p><p>16　경기전 · 오목대</p><p>17　남부시장 · 다도 · 한옥마을</p><button class=\"wf-cta\" data-wf-jump-screen=\"S25\">저장 전 검토</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>주간 계획표</strong><p>1월 16일 – 22일　·　첫 주</p><p>16　경기전 · 오목대</p><p>17　남부시장 · 다도 · 한옥마을</p><button class=\"wf-cta\" data-wf-jump-screen=\"S25\">저장 전 검토</button></div>",
+          "Empty": "<div class=\"om\"><strong>주간 계획표</strong><p>이번 주는 자유 일정이에요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S25\">저장 전 검토</button></div>",
+          "Degraded": "<div class=\"om\"><strong>주간 계획표</strong><p>마지막 계산 결과를 확인 중이에요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S25",
+        "group": "save",
+        "name": "내 플랜에 저장",
+        "summary": "공동 원본에서 개인 버전을 만듭니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>내 플랜에 저장</strong><p>전주에서, 느리게　·　14일</p><p>1월 17일　다도 예약 유지</p><button class=\"wf-cta\" data-wf-jump-screen=\"S40\">이 버전 저장</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>내 플랜에 저장</strong><p>전주에서, 느리게　·　14일</p><p>1월 17일　다도 예약 유지</p><button class=\"wf-cta\" data-wf-jump-screen=\"S40\">이 버전 저장</button></div>",
+          "Empty": "<div class=\"om\"><strong>내 플랜에 저장</strong><p>저장할 방문이 없어요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S40\">이 버전 저장</button></div>",
+          "Degraded": "<div class=\"om\"><strong>내 플랜에 저장</strong><p>검토 중 변경됐어요. 바뀐 날짜를 확인하세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S40",
+        "group": "save",
+        "name": "지민의 여행",
+        "summary": "보관한 일정을 다시 엽니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>지민의 여행</strong><p>1월　전주에서, 느리게</p><p>1월 16일 – 29일　·　저장 완료</p><button class=\"wf-cta\" data-wf-jump-screen=\"S41\">일기 미리보기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">공동 원본 열기</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>지민의 여행</strong><p>1월　전주에서, 느리게</p><p>1월 16일 – 29일　·　저장 완료</p><button class=\"wf-cta\" data-wf-jump-screen=\"S41\">일기 미리보기</button><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">공동 원본 열기</button></div>",
+          "Empty": "<div class=\"om\"><strong>지민의 여행</strong><p>보관한 플랜이 없어요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S41\">일기 미리보기</button></div>",
+          "Degraded": "<div class=\"om\"><strong>지민의 여행</strong><p>보관 상태를 확인 중이에요. 다시 저장하지 마세요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      },
+      {
+        "id": "S41",
+        "group": "save",
+        "name": "온이의 여행 일기",
+        "summary": "여행 전체를 네 장면으로 읽습니다.",
+        "states": [
+          "Normal",
+          "Empty",
+          "Degraded"
+        ],
+        "html": "<div class=\"om\"><strong>온이의 여행 일기</strong><p>두 번째 장　·　남부시장</p><p>시장 골목의 뜨거운 김 사이로 작은 찻집이 보였다.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S40\">내 여행으로</button></div>",
+        "stateHtml": {
+          "Normal": "<div class=\"om\"><strong>온이의 여행 일기</strong><p>두 번째 장　·　남부시장</p><p>시장 골목의 뜨거운 김 사이로 작은 찻집이 보였다.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S40\">내 여행으로</button></div>",
+          "Empty": "<div class=\"om\"><strong>온이의 여행 일기</strong><p>생성 전에 남은 횟수를 확인해요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S40\">내 여행으로</button></div>",
+          "Degraded": "<div class=\"om\"><strong>온이의 여행 일기</strong><p>생성이 멈췄어요. 기존 요청을 확인해요.</p><button class=\"wf-cta\" data-wf-jump-screen=\"S01\">일정 다시 보기</button></div>"
+        }
+      }
+    ],
+    "flows": [
+      {
+        "from": "S01",
+        "to": "S02",
+        "label": "장소 추가"
+      },
+      {
+        "from": "S01",
+        "to": "S36",
+        "label": "둘째 날로 이동"
+      },
+      {
+        "from": "S01",
+        "to": "S31",
+        "label": "동행 초대"
+      },
+      {
+        "from": "S01",
+        "to": "S21",
+        "label": "계획표"
+      },
+      {
+        "from": "S31",
+        "to": "S01",
+        "label": "여행으로 돌아가기"
+      },
+      {
+        "from": "S02",
+        "to": "S48",
+        "label": "온이에게 묻기"
+      },
+      {
+        "from": "S02",
+        "to": "S36",
+        "label": "넣을 시간 찾기"
+      },
+      {
+        "from": "S48",
+        "to": "S36",
+        "label": "시간 확인하기"
+      },
+      {
+        "from": "S36",
+        "to": "C23",
+        "label": "서연이 20분 연장"
+      },
+      {
+        "from": "S36",
+        "to": "S01",
+        "label": "이동 취소"
+      },
+      {
+        "from": "C23",
+        "to": "ALT",
+        "label": "13:10 대안 미리보기"
+      },
+      {
+        "from": "C23",
+        "to": "S01",
+        "label": "원래 일정 유지"
+      },
+      {
+        "from": "ALT",
+        "to": "S21",
+        "label": "변경 적용 후 계획표 보기"
+      },
+      {
+        "from": "ALT",
+        "to": "S01",
+        "label": "취소"
+      },
+      {
+        "from": "S21",
+        "to": "S25",
+        "label": "저장 전 검토"
+      },
+      {
+        "from": "S25",
+        "to": "S40",
+        "label": "이 버전 저장"
+      },
+      {
+        "from": "S40",
+        "to": "S41",
+        "label": "일기 미리보기"
+      },
+      {
+        "from": "S40",
+        "to": "S01",
+        "label": "공동 원본 열기"
+      },
+      {
+        "from": "S41",
+        "to": "S40",
+        "label": "내 여행으로"
+      }
+    ],
+    "flowStart": "S01",
+    "customCss": ".om{padding:18px;background:white;color:#173632;border-radius:16px}.om strong{font-size:21px}.om p{padding:12px 0;border-bottom:1px solid #ddeae7;font-size:15px}.om u{color:#006752;text-underline-offset:7px}.om .wf-cta{display:block;width:100%;padding:12px;border:1px solid #146a54;color:#125546;background:white;border-radius:10px;margin:8px 0;cursor:pointer}.om .wf-cta:first-of-type{background:#125546;color:white}"
+  },
+  "features": [
+    {
+      "id": "FEAT-01",
+      "name": "공동 여행",
+      "does": "초대 후 같은 원본을 연다",
+      "how": "방 단위 권한과 탭별 세션을 분리한다",
+      "solves": "링크 만료 뒤에도 기존 일행이 다시 편집한다",
+      "status": "제안",
+      "evidence": "REQ-01 · DEC-01"
+    },
+    {
+      "id": "FEAT-02",
+      "name": "하루 탐색",
+      "does": "목록과 지도에서 같은 날을 본다",
+      "how": "날짜 밑줄은 내 스크롤만 따라간다",
+      "solves": "동료의 이동이 내 지도를 빼앗지 않는다",
+      "status": "제안",
+      "evidence": "REQ-02 · DEC-02"
+    },
+    {
+      "id": "FEAT-03",
+      "name": "예약 보호",
+      "does": "옮길 수 있는 시간을 찾는다",
+      "how": "두 날짜를 함께 계산하고 늦으면 대안을 제시한다",
+      "solves": "고정 예약을 조용히 미루지 않는다",
+      "status": "제안",
+      "evidence": "REQ-03 · DEC-03"
+    },
+    {
+      "id": "FEAT-04",
+      "name": "실시간 복구",
+      "does": "다른 탭에서 확정한 순서를 복원한다",
+      "how": "문서 버전의 빈 구간을 조회한다",
+      "solves": "재전송으로 방문이 두 번 생기지 않는다",
+      "status": "제안",
+      "evidence": "REQ-04 · DEC-04"
+    },
+    {
+      "id": "FEAT-05",
+      "name": "내 여행",
+      "does": "검토한 버전을 개인 보관한다",
+      "how": "서버가 같은 버전의 방문과 구간을 묶는다",
+      "solves": "동료가 다시 편집해도 내 기록을 읽는다",
+      "status": "제안",
+      "evidence": "REQ-05 · DEC-05"
+    },
+    {
+      "id": "FEAT-06",
+      "name": "탐색과 회고",
+      "does": "지도나 온이의 제안을 일정으로 연결한다",
+      "how": "선택한 후보만 같은 검증을 거친다",
+      "solves": "추천을 잘못 추가하거나 대화가 공유되는 일을 막는다",
+      "status": "제안",
+      "evidence": "REQ-06 · DEC-06"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "UC-01",
+      "actor": "방장",
+      "flow": "플랜 생성 → 14일 설정 → 초대 → 재진입",
+      "outcome": "같은 방과 원본을 연다"
+    },
+    {
+      "id": "UC-02",
+      "actor": "동행",
+      "flow": "스크롤 → 이튿날 선택 → 온마루 검색 → 시간 확인 후 추가",
+      "outcome": "목록과 지도의 번호가 같다"
+    },
+    {
+      "id": "UC-03",
+      "actor": "지민",
+      "flow": "전주한옥마을 이동 → 다도 예약 확인 → 대안 선택",
+      "outcome": "다도 후 13시 10분에 방문한다"
+    },
+    {
+      "id": "UC-04",
+      "actor": "서연",
+      "flow": "메모 선점 → 연결 끊김 → 복귀 → 차이 확인",
+      "outcome": "오래된 탭은 새 편집을 덮지 않는다"
+    },
+    {
+      "id": "UC-05",
+      "actor": "참여자",
+      "flow": "주간표 → 시간 분석 → 검토 → 내 플랜 저장",
+      "outcome": "검토한 내용을 개인 버전으로 읽는다"
+    },
+    {
+      "id": "UC-06",
+      "actor": "여행자",
+      "flow": "온기 탐색 → 온이와 대화 → 후보 선택 → 여행 후 일기",
+      "outcome": "채팅은 개인에게만 보인다"
+    }
+  ],
+  "inScope": [
+    "로그인한 일행의 공동 일정과 날짜 간 이동",
+    "예약 시간 보호와 변경 복구",
+    "검토 후 개인 버전 보관"
+  ],
+  "outOfScope": [
+    "결제와 실제 예약 대행",
+    "문자 단위 공동 타이핑",
+    "무인 AI 자동 확정",
+    "지도 공간 엔진의 전면 교체"
+  ],
+  "architectureViews": [
+    {
+      "type": "runtime-sequence",
+      "id": "flow-op",
+      "title": "같은 장소를 동시에 옮기면",
+      "participants": [
+        {
+          "id": "a",
+          "title": "지민",
+          "shortTitle": "지민"
+        },
+        {
+          "id": "b",
+          "title": "Spring",
+          "shortTitle": "Spring"
+        },
+        {
+          "id": "c",
+          "title": "PostgreSQL",
+          "shortTitle": "PostgreSQL"
+        },
+        {
+          "id": "d",
+          "title": "발행자",
+          "shortTitle": "발행자"
+        },
+        {
+          "id": "e",
+          "title": "서연",
+          "shortTitle": "서연"
+        }
+      ],
+      "events": [
+        {
+          "from": "a",
+          "to": "b",
+          "title": "이동 미리보기",
+          "description": "R41 → 10분 여유",
+          "input": "R41",
+          "output": "10분 여유",
+          "guard": "고정 시각",
+          "failure": "불가 사유 표시",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "e",
+          "to": "b",
+          "title": "시장 체류 연장",
+          "description": "20분 → R42",
+          "input": "20분",
+          "output": "R42",
+          "guard": "날짜 버전",
+          "failure": "409 재조회",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "title": "예전 위치로 이동",
+          "description": "R41 기준 → 409",
+          "input": "R41 기준",
+          "output": "409",
+          "guard": "영향 날짜 검사",
+          "failure": "입력 보존",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "b",
+          "to": "a",
+          "title": "다시 계산",
+          "description": "새 미리보기 → 422",
+          "input": "새 미리보기",
+          "output": "422",
+          "guard": "12시 20분 예약",
+          "failure": "다도 뒤 제안",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "title": "대안 승인",
+          "description": "새 opId → 13시 10분",
+          "input": "새 opId",
+          "output": "13시 10분",
+          "guard": "권한과 임대",
+          "failure": "변경 보류",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "title": "일정과 이벤트 기록",
+          "description": "두 날짜 → R43",
+          "input": "두 날짜",
+          "output": "R43",
+          "guard": "원자적 커밋",
+          "failure": "전체 롤백",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "title": "미발행 이력 조회",
+          "description": "R43 → 변경 신호",
+          "input": "R43",
+          "output": "변경 신호",
+          "guard": "플랜 순서 유지",
+          "failure": "지연 재시도",
+          "evidence": "C23",
+          "status": "제안"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "title": "변경 알림",
+          "description": "PLAN_CHANGED → 주간 재조회",
+          "input": "PLAN_CHANGED",
+          "output": "주간 재조회",
+          "guard": "중복 제거",
+          "failure": "HEAD로 복구",
+          "evidence": "C23",
+          "status": "제안"
+        }
+      ]
+    },
+    {
+      "tables": [
+        {
+          "id": "trip_plans",
+          "name": "trip_plans",
+          "domain": "edit",
+          "badge": "여행 원본",
+          "summary": "여행 원본",
+          "constraints": [
+            "CHECK ((((end_date - start_date) >= 0) AND ((end_date - start_date) <= 59)))",
+            "CHECK ((meta_version > 0))",
+            "CHECK (((cardinality(palette) = 7) AND (array_ndims(palette) = 1) AND (array_position(palette, NULL::text) IS NULL) AND (palette <@ ARRAY['TANGERINE'::text, 'INDIGO'::text, 'JADE'::text, 'PLUM'::text, 'OCHRE'::text, 'ROSE'::text, 'SEA'::text])))",
+            "PRIMARY KEY (id)",
+            "CHECK ((revision > 0))",
+            "UNIQUE (room_id)",
+            "FOREIGN KEY (room_id, room_kind) REFERENCES map_rooms(id, room_kind) ON DELETE CASCADE",
+            "CHECK ((time_zone = 'Asia/Seoul'::text))",
+            "CHECK ((btrim(title) <> ''::text))"
+          ],
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "keys": [
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "id"
+            },
+            {
+              "name": "room_id",
+              "type": "uuid",
+              "keys": [
+                "UK",
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "room_id"
+            },
+            {
+              "name": "room_kind",
+              "type": "text",
+              "keys": [
+                "FK"
+              ],
+              "nullable": true,
+              "core": true,
+              "note": "room_kind"
+            },
+            {
+              "name": "title",
+              "type": "text",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "title"
+            },
+            {
+              "name": "start_date",
+              "type": "date",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "start_date"
+            },
+            {
+              "name": "end_date",
+              "type": "date",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "end_date"
+            },
+            {
+              "name": "time_zone",
+              "type": "text",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "time_zone"
+            },
+            {
+              "name": "palette",
+              "type": "text[]",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "palette"
+            },
+            {
+              "name": "revision",
+              "type": "bigint",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "revision"
+            },
+            {
+              "name": "meta_version",
+              "type": "bigint",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "meta_version"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "created_at"
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "updated_at"
+            }
+          ]
+        },
+        {
+          "id": "trip_days",
+          "name": "trip_days",
+          "domain": "edit",
+          "badge": "여행 날짜",
+          "summary": "여행 날짜",
+          "constraints": [
+            "CHECK ((day_version > 0))",
+            "PRIMARY KEY (id)",
+            "FOREIGN KEY (plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE",
+            "UNIQUE (plan_id, id)",
+            "UNIQUE (plan_id, service_date) DEFERRABLE"
+          ],
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "keys": [
+                "PK",
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "id"
+            },
+            {
+              "name": "plan_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "UK",
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "plan_id"
+            },
+            {
+              "name": "service_date",
+              "type": "date",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "service_date"
+            },
+            {
+              "name": "day_version",
+              "type": "bigint",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "day_version"
+            }
+          ]
+        },
+        {
+          "id": "trip_custom_places",
+          "name": "trip_custom_places",
+          "domain": "edit",
+          "badge": "직접 만든 장소",
+          "summary": "직접 만든 장소",
+          "constraints": [
+            "CHECK (((lat IS NULL) = (lng IS NULL)))",
+            "CHECK ((((lat >= ('-90'::integer)::numeric) AND (lat <= (90)::numeric)) AND ((lng >= ('-180'::integer)::numeric) AND (lng <= (180)::numeric))))",
+            "CHECK ((kind = ANY (ARRAY['FOOD'::text, 'CAFE'::text, 'STAY'::text, 'SIGHT'::text, 'OTHER'::text])))",
+            "CHECK ((btrim((name)::text) <> ''::text))",
+            "PRIMARY KEY (id)",
+            "FOREIGN KEY (plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE",
+            "UNIQUE (plan_id, id)"
+          ],
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "keys": [
+                "PK",
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "id"
+            },
+            {
+              "name": "plan_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "plan_id"
+            },
+            {
+              "name": "name",
+              "type": "character varying(80)",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "name"
+            },
+            {
+              "name": "kind",
+              "type": "text",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "kind"
+            },
+            {
+              "name": "lat",
+              "type": "numeric(9,6)",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "lat"
+            },
+            {
+              "name": "lng",
+              "type": "numeric(9,6)",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "lng"
+            }
+          ]
+        },
+        {
+          "id": "trip_stops",
+          "name": "trip_stops",
+          "domain": "edit",
+          "badge": "방문과 순서",
+          "summary": "승인된 카탈로그 또는 직접 입력 중 하나만 연결한다. 카카오맵 검색 결과는 저장하지 않는다.",
+          "constraints": [
+            "CHECK (((place_public_id)::text !~~ 'p-ext-%'::text))",
+            "CHECK ((num_nonnulls(place_public_id, custom_place_id) = 1))",
+            "CHECK ((((place_public_id IS NOT NULL) AND (catalog_name IS NOT NULL) AND (btrim(catalog_name) <> ''::text) AND (catalog_lat IS NOT NULL) AND (catalog_lng IS NOT NULL)) OR ((place_public_id IS NULL) AND (num_nonnulls(catalog_name, catalog_lat, catalog_lng) = 0))))",
+            "CHECK ((((catalog_lat >= ('-90'::integer)::numeric) AND (catalog_lat <= (90)::numeric)) AND ((catalog_lng >= ('-180'::integer)::numeric) AND (catalog_lng <= (180)::numeric))))",
+            "CHECK (((cost_krw >= 0) AND (cost_krw <= 999999999)))",
+            "UNIQUE (day_id, id)",
+            "UNIQUE (day_id, \"position\") DEFERRABLE INITIALLY DEFERRED",
+            "CHECK (((fixed_start_min >= 0) AND (fixed_start_min <= 1439)))",
+            "PRIMARY KEY (id)",
+            "FOREIGN KEY (place_public_id) REFERENCES catalog_place_public_ids(public_id)",
+            "FOREIGN KEY (plan_id, custom_place_id) REFERENCES trip_custom_places(plan_id, id) DEFERRABLE INITIALLY DEFERRED",
+            "FOREIGN KEY (plan_id, day_id) REFERENCES trip_days(plan_id, id) ON DELETE CASCADE",
+            "CHECK ((\"position\" > 0))",
+            "CHECK (((stay_min >= 1) AND (stay_min <= 1440)))",
+            "CHECK ((stop_version > 0))",
+            "CREATE INDEX trip_stops_catalog_idx ON onmaru.trip_stops USING btree (place_public_id) WHERE (place_public_id IS NOT NULL)",
+            "CREATE INDEX trip_stops_custom_idx ON onmaru.trip_stops USING btree (plan_id, custom_place_id) WHERE (custom_place_id IS NOT NULL)"
+          ],
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "keys": [
+                "UK",
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "id"
+            },
+            {
+              "name": "plan_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "FK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "plan_id"
+            },
+            {
+              "name": "day_id",
+              "type": "uuid",
+              "keys": [
+                "UK",
+                "UK",
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "day_id"
+            },
+            {
+              "name": "position",
+              "type": "integer",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "position"
+            },
+            {
+              "name": "place_public_id",
+              "type": "character varying",
+              "keys": [
+                "FK",
+                "IX"
+              ],
+              "nullable": true,
+              "core": true,
+              "note": "저장 권한 확인 필수 · p-ext- 제외"
+            },
+            {
+              "name": "custom_place_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "IX"
+              ],
+              "nullable": true,
+              "core": true,
+              "note": "custom_place_id"
+            },
+            {
+              "name": "catalog_name",
+              "type": "text",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "catalog_name"
+            },
+            {
+              "name": "catalog_lat",
+              "type": "numeric(9,6)",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "catalog_lat"
+            },
+            {
+              "name": "catalog_lng",
+              "type": "numeric(9,6)",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "catalog_lng"
+            },
+            {
+              "name": "stay_min",
+              "type": "integer",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "stay_min"
+            },
+            {
+              "name": "fixed_start_min",
+              "type": "integer",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "fixed_start_min"
+            },
+            {
+              "name": "cost_krw",
+              "type": "bigint",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "cost_krw"
+            },
+            {
+              "name": "stop_version",
+              "type": "bigint",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "stop_version"
+            }
+          ]
+        },
+        {
+          "id": "trip_legs",
+          "name": "trip_legs",
+          "domain": "edit",
+          "badge": "이동 구간",
+          "summary": "이동 구간",
+          "constraints": [
+            "CHECK ((from_stop_id <> to_stop_id))",
+            "FOREIGN KEY (day_id, from_stop_id) REFERENCES trip_stops(day_id, id) ON DELETE CASCADE",
+            "FOREIGN KEY (day_id, to_stop_id) REFERENCES trip_stops(day_id, id) ON DELETE CASCADE",
+            "CHECK ((mode = ANY (ARRAY['WALK'::text, 'CAR'::text, 'TRANSIT'::text, 'BUS'::text, 'SUBWAY'::text])))",
+            "PRIMARY KEY (from_stop_id)",
+            "UNIQUE (to_stop_id)",
+            "CHECK (((travel_min >= 0) AND (travel_min <= 1440)))",
+            "CREATE INDEX trip_legs_day_idx ON onmaru.trip_legs USING btree (day_id)"
+          ],
+          "columns": [
+            {
+              "name": "day_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "FK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "day_id"
+            },
+            {
+              "name": "from_stop_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "from_stop_id"
+            },
+            {
+              "name": "to_stop_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "to_stop_id"
+            },
+            {
+              "name": "mode",
+              "type": "text",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "mode"
+            },
+            {
+              "name": "travel_min",
+              "type": "integer",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "travel_min"
+            }
+          ]
+        },
+        {
+          "id": "trip_memos",
+          "name": "trip_memos",
+          "domain": "sync",
+          "badge": "공유 메모",
+          "summary": "공유 메모",
+          "constraints": [
+            "CHECK (((body IS NULL) OR (btrim((body)::text) <> ''::text)))",
+            "CHECK ((memo_version > 0))",
+            "PRIMARY KEY (stop_id)",
+            "FOREIGN KEY (stop_id) REFERENCES trip_stops(id) ON DELETE CASCADE"
+          ],
+          "columns": [
+            {
+              "name": "stop_id",
+              "type": "uuid",
+              "keys": [
+                "PK",
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "stop_id"
+            },
+            {
+              "name": "body",
+              "type": "character varying(240)",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "body"
+            },
+            {
+              "name": "memo_version",
+              "type": "bigint",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "memo_version"
+            }
+          ]
+        },
+        {
+          "id": "trip_leases",
+          "name": "trip_leases",
+          "domain": "sync",
+          "badge": "편집 임대",
+          "summary": "편집 임대",
+          "constraints": [
+            "FOREIGN KEY (holder_id) REFERENCES identity_members(id) ON DELETE CASCADE",
+            "UNIQUE (lease_id)",
+            "PRIMARY KEY (stop_id)",
+            "FOREIGN KEY (session_id) REFERENCES map_room_sessions(id) ON DELETE CASCADE",
+            "FOREIGN KEY (stop_id) REFERENCES trip_stops(id) ON DELETE CASCADE",
+            "CREATE INDEX trip_leases_session_idx ON onmaru.trip_leases USING btree (session_id)",
+            "CREATE INDEX trip_leases_expiry_idx ON onmaru.trip_leases USING btree (expires_at)"
+          ],
+          "columns": [
+            {
+              "name": "stop_id",
+              "type": "uuid",
+              "keys": [
+                "PK",
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "stop_id"
+            },
+            {
+              "name": "holder_id",
+              "type": "uuid",
+              "keys": [
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "holder_id"
+            },
+            {
+              "name": "session_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "session_id"
+            },
+            {
+              "name": "lease_id",
+              "type": "uuid",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "lease_id"
+            },
+            {
+              "name": "expires_at",
+              "type": "timestamp with time zone",
+              "keys": [
+                "IX"
+              ],
+              "nullable": false,
+              "core": false,
+              "note": "expires_at"
+            }
+          ]
+        },
+        {
+          "id": "trip_events",
+          "name": "trip_events",
+          "domain": "sync",
+          "badge": "변경 이력과 아웃박스",
+          "summary": "변경 이력과 아웃박스",
+          "constraints": [
+            "FOREIGN KEY (actor_id) REFERENCES identity_members(id) ON DELETE SET NULL",
+            "CHECK ((attempts >= 0))",
+            "CHECK ((kind = ANY (ARRAY['create'::text, 'edit'::text, 'memo'::text])))",
+            "PRIMARY KEY (plan_id, revision)",
+            "FOREIGN KEY (plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE",
+            "UNIQUE (plan_id, op_id)",
+            "CHECK ((jsonb_typeof(receipt) = 'object'::text))",
+            "CHECK ((revision > 0))",
+            "CREATE INDEX trip_pending_idx ON onmaru.trip_events USING btree (next_attempt_at, plan_id, revision) WHERE (published_at IS NULL)"
+          ],
+          "columns": [
+            {
+              "name": "plan_id",
+              "type": "uuid",
+              "keys": [
+                "PK",
+                "FK",
+                "UK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "plan_id"
+            },
+            {
+              "name": "revision",
+              "type": "bigint",
+              "keys": [
+                "PK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "revision"
+            },
+            {
+              "name": "op_id",
+              "type": "uuid",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "op_id"
+            },
+            {
+              "name": "actor_id",
+              "type": "uuid",
+              "keys": [
+                "FK"
+              ],
+              "nullable": true,
+              "core": true,
+              "note": "actor_id"
+            },
+            {
+              "name": "kind",
+              "type": "text",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "kind"
+            },
+            {
+              "name": "request_fingerprint",
+              "type": "bytea",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "request_fingerprint"
+            },
+            {
+              "name": "receipt",
+              "type": "jsonb",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "receipt"
+            },
+            {
+              "name": "changed_day_ids",
+              "type": "uuid[]",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "changed_day_ids"
+            },
+            {
+              "name": "meta_changed",
+              "type": "boolean",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "meta_changed"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "created_at"
+            },
+            {
+              "name": "published_at",
+              "type": "timestamp with time zone",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "published_at"
+            },
+            {
+              "name": "attempts",
+              "type": "integer",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "attempts"
+            },
+            {
+              "name": "next_attempt_at",
+              "type": "timestamp with time zone",
+              "keys": [
+                "IX"
+              ],
+              "nullable": false,
+              "core": false,
+              "note": "next_attempt_at"
+            }
+          ]
+        },
+        {
+          "id": "trip_exports",
+          "name": "trip_exports",
+          "domain": "save",
+          "badge": "개인 보관함",
+          "summary": "개인 보관함",
+          "constraints": [
+            "FOREIGN KEY (id, current_version) REFERENCES trip_export_versions(export_id, version) DEFERRABLE INITIALLY DEFERRED",
+            "CHECK ((current_version > 0))",
+            "FOREIGN KEY (owner_id) REFERENCES identity_members(id) ON DELETE CASCADE",
+            "UNIQUE (owner_id, id)",
+            "UNIQUE (owner_id, source_plan_id)",
+            "PRIMARY KEY (id)",
+            "CREATE INDEX trip_exports_list_idx ON onmaru.trip_exports USING btree (owner_id, updated_at DESC, id DESC)"
+          ],
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "UK",
+                "PK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "id"
+            },
+            {
+              "name": "owner_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "UK",
+                "UK",
+                "IX"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "owner_id"
+            },
+            {
+              "name": "source_plan_id",
+              "type": "uuid",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "source_plan_id"
+            },
+            {
+              "name": "current_version",
+              "type": "bigint",
+              "keys": [
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "current_version"
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "keys": [
+                "IX"
+              ],
+              "nullable": false,
+              "core": false,
+              "note": "updated_at"
+            }
+          ]
+        },
+        {
+          "id": "trip_export_versions",
+          "name": "trip_export_versions",
+          "domain": "save",
+          "badge": "보관 버전",
+          "summary": "보관 버전",
+          "constraints": [
+            "FOREIGN KEY (export_id) REFERENCES trip_exports(id) ON DELETE CASCADE",
+            "UNIQUE (export_id, source_revision)",
+            "PRIMARY KEY (export_id, version)",
+            "CHECK ((schema_version > 0))",
+            "CHECK ((jsonb_typeof(snapshot) = 'object'::text))",
+            "CHECK ((source_revision > 0))",
+            "CHECK ((version > 0))"
+          ],
+          "columns": [
+            {
+              "name": "export_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "UK",
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "export_id"
+            },
+            {
+              "name": "version",
+              "type": "bigint",
+              "keys": [
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "version"
+            },
+            {
+              "name": "source_revision",
+              "type": "bigint",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "source_revision"
+            },
+            {
+              "name": "schema_version",
+              "type": "integer",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "schema_version"
+            },
+            {
+              "name": "snapshot",
+              "type": "jsonb",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "snapshot"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "created_at"
+            }
+          ]
+        },
+        {
+          "id": "trip_export_receipts",
+          "name": "trip_export_receipts",
+          "domain": "save",
+          "badge": "저장 영수증",
+          "summary": "저장 영수증",
+          "constraints": [
+            "FOREIGN KEY (export_id, version) REFERENCES trip_export_versions(export_id, version) ON DELETE CASCADE",
+            "FOREIGN KEY (owner_id, export_id) REFERENCES trip_exports(owner_id, id) ON DELETE CASCADE",
+            "PRIMARY KEY (owner_id, op_id)"
+          ],
+          "columns": [
+            {
+              "name": "owner_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "owner_id"
+            },
+            {
+              "name": "op_id",
+              "type": "uuid",
+              "keys": [
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "op_id"
+            },
+            {
+              "name": "request_fingerprint",
+              "type": "bytea",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "request_fingerprint"
+            },
+            {
+              "name": "export_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "export_id"
+            },
+            {
+              "name": "version",
+              "type": "bigint",
+              "keys": [
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "version"
+            }
+          ]
+        },
+        {
+          "id": "diary_months",
+          "name": "diary_months",
+          "domain": "save",
+          "badge": "일기 월 한도",
+          "summary": "일기 월 한도",
+          "constraints": [
+            "CHECK (((used + reserved) <= 3))",
+            "CHECK ((EXTRACT(day FROM month_kst) = (1)::numeric))",
+            "FOREIGN KEY (owner_id) REFERENCES identity_members(id) ON DELETE CASCADE",
+            "PRIMARY KEY (owner_id, month_kst)",
+            "CHECK (((reserved >= 0) AND (reserved <= 3)))",
+            "CHECK (((used >= 0) AND (used <= 3)))"
+          ],
+          "columns": [
+            {
+              "name": "owner_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "owner_id"
+            },
+            {
+              "name": "month_kst",
+              "type": "date",
+              "keys": [
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "month_kst"
+            },
+            {
+              "name": "reserved",
+              "type": "integer",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "reserved"
+            },
+            {
+              "name": "used",
+              "type": "integer",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "used"
+            }
+          ]
+        },
+        {
+          "id": "diary_jobs",
+          "name": "diary_jobs",
+          "domain": "save",
+          "badge": "일기 작업",
+          "summary": "일기 작업",
+          "constraints": [
+            "CHECK (((state = 'SUCCEEDED'::text) = (result IS NOT NULL)))",
+            "FOREIGN KEY (export_id, version) REFERENCES trip_export_versions(export_id, version) ON DELETE CASCADE",
+            "CHECK ((generation > 0))",
+            "FOREIGN KEY (owner_id, export_id) REFERENCES trip_exports(owner_id, id) ON DELETE CASCADE",
+            "FOREIGN KEY (owner_id, month_kst) REFERENCES diary_months(owner_id, month_kst) ON DELETE CASCADE",
+            "UNIQUE (owner_id, op_id)",
+            "PRIMARY KEY (id)",
+            "CHECK (((result IS NULL) OR ((jsonb_typeof(result) = 'array'::text) AND (jsonb_array_length(result) = 4))))",
+            "CHECK ((state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text, 'SUCCEEDED'::text, 'FAILED'::text, 'EXPIRED'::text])))",
+            "CREATE INDEX diary_pending_idx ON onmaru.diary_jobs USING btree (expires_at) WHERE (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text]))"
+          ],
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "keys": [
+                "PK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "id"
+            },
+            {
+              "name": "owner_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "FK",
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "owner_id"
+            },
+            {
+              "name": "month_kst",
+              "type": "date",
+              "keys": [
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "month_kst"
+            },
+            {
+              "name": "op_id",
+              "type": "uuid",
+              "keys": [
+                "UK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "op_id"
+            },
+            {
+              "name": "request_fingerprint",
+              "type": "bytea",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "request_fingerprint"
+            },
+            {
+              "name": "export_id",
+              "type": "uuid",
+              "keys": [
+                "FK",
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "export_id"
+            },
+            {
+              "name": "version",
+              "type": "bigint",
+              "keys": [
+                "FK"
+              ],
+              "nullable": false,
+              "core": true,
+              "note": "version"
+            },
+            {
+              "name": "state",
+              "type": "text",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "state"
+            },
+            {
+              "name": "generation",
+              "type": "integer",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "generation"
+            },
+            {
+              "name": "expires_at",
+              "type": "timestamp with time zone",
+              "keys": [
+                "IX"
+              ],
+              "nullable": false,
+              "core": false,
+              "note": "expires_at"
+            },
+            {
+              "name": "result",
+              "type": "jsonb",
+              "keys": [],
+              "nullable": true,
+              "core": false,
+              "note": "result"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "keys": [],
+              "nullable": false,
+              "core": false,
+              "note": "created_at"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "from": "trip_plans",
+          "fromColumn": "id",
+          "to": "trip_days",
+          "toColumn": "plan_id",
+          "kind": "fk",
+          "label": "plan_id",
+          "detail": "FOREIGN KEY (plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_plans",
+          "fromColumn": "id",
+          "to": "trip_custom_places",
+          "toColumn": "plan_id",
+          "kind": "fk",
+          "label": "plan_id",
+          "detail": "FOREIGN KEY (plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_custom_places",
+          "fromColumn": "id",
+          "to": "trip_stops",
+          "toColumn": "custom_place_id",
+          "kind": "composite-fk",
+          "label": "plan_id,custom_place_id",
+          "detail": "FOREIGN KEY (plan_id, custom_place_id) REFERENCES trip_custom_places(plan_id, id) DEFERRABLE INITIALLY DEFERRED",
+          "cardinality": "0..1:0..N"
+        },
+        {
+          "from": "trip_days",
+          "fromColumn": "id",
+          "to": "trip_stops",
+          "toColumn": "day_id",
+          "kind": "composite-fk",
+          "label": "plan_id,day_id",
+          "detail": "FOREIGN KEY (plan_id, day_id) REFERENCES trip_days(plan_id, id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_stops",
+          "fromColumn": "id",
+          "to": "trip_legs",
+          "toColumn": "from_stop_id",
+          "kind": "composite-fk",
+          "label": "day_id,from_stop_id",
+          "detail": "FOREIGN KEY (day_id, from_stop_id) REFERENCES trip_stops(day_id, id) ON DELETE CASCADE",
+          "cardinality": "1:0..1"
+        },
+        {
+          "from": "trip_stops",
+          "fromColumn": "id",
+          "to": "trip_legs",
+          "toColumn": "to_stop_id",
+          "kind": "composite-fk",
+          "label": "day_id,to_stop_id",
+          "detail": "FOREIGN KEY (day_id, to_stop_id) REFERENCES trip_stops(day_id, id) ON DELETE CASCADE",
+          "cardinality": "1:0..1"
+        },
+        {
+          "from": "trip_stops",
+          "fromColumn": "id",
+          "to": "trip_memos",
+          "toColumn": "stop_id",
+          "kind": "fk",
+          "label": "stop_id",
+          "detail": "FOREIGN KEY (stop_id) REFERENCES trip_stops(id) ON DELETE CASCADE",
+          "cardinality": "1:0..1"
+        },
+        {
+          "from": "trip_stops",
+          "fromColumn": "id",
+          "to": "trip_leases",
+          "toColumn": "stop_id",
+          "kind": "fk",
+          "label": "stop_id",
+          "detail": "FOREIGN KEY (stop_id) REFERENCES trip_stops(id) ON DELETE CASCADE",
+          "cardinality": "1:0..1"
+        },
+        {
+          "from": "trip_plans",
+          "fromColumn": "id",
+          "to": "trip_events",
+          "toColumn": "plan_id",
+          "kind": "fk",
+          "label": "plan_id",
+          "detail": "FOREIGN KEY (plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_export_versions",
+          "fromColumn": "version",
+          "to": "trip_exports",
+          "toColumn": "current_version",
+          "kind": "composite-fk",
+          "label": "id,current_version",
+          "detail": "FOREIGN KEY (id, current_version) REFERENCES trip_export_versions(export_id, version) DEFERRABLE INITIALLY DEFERRED",
+          "cardinality": "1:0..1"
+        },
+        {
+          "from": "trip_exports",
+          "fromColumn": "id",
+          "to": "trip_export_versions",
+          "toColumn": "export_id",
+          "kind": "fk",
+          "label": "export_id",
+          "detail": "FOREIGN KEY (export_id) REFERENCES trip_exports(id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_export_versions",
+          "fromColumn": "version",
+          "to": "trip_export_receipts",
+          "toColumn": "version",
+          "kind": "composite-fk",
+          "label": "export_id,version",
+          "detail": "FOREIGN KEY (export_id, version) REFERENCES trip_export_versions(export_id, version) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_exports",
+          "fromColumn": "id",
+          "to": "trip_export_receipts",
+          "toColumn": "export_id",
+          "kind": "composite-fk",
+          "label": "owner_id,export_id",
+          "detail": "FOREIGN KEY (owner_id, export_id) REFERENCES trip_exports(owner_id, id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_export_versions",
+          "fromColumn": "version",
+          "to": "diary_jobs",
+          "toColumn": "version",
+          "kind": "composite-fk",
+          "label": "export_id,version",
+          "detail": "FOREIGN KEY (export_id, version) REFERENCES trip_export_versions(export_id, version) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "trip_exports",
+          "fromColumn": "id",
+          "to": "diary_jobs",
+          "toColumn": "export_id",
+          "kind": "composite-fk",
+          "label": "owner_id,export_id",
+          "detail": "FOREIGN KEY (owner_id, export_id) REFERENCES trip_exports(owner_id, id) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        },
+        {
+          "from": "diary_months",
+          "fromColumn": "month_kst",
+          "to": "diary_jobs",
+          "toColumn": "month_kst",
+          "kind": "composite-fk",
+          "label": "owner_id,month_kst",
+          "detail": "FOREIGN KEY (owner_id, month_kst) REFERENCES diary_months(owner_id, month_kst) ON DELETE CASCADE",
+          "cardinality": "1:0..N"
+        }
+      ],
+      "type": "erd-diagram",
+      "id": "planner-erd",
+      "title": "공동 원본과 개인 보관의 경계",
+      "lead": "PostgreSQL에서 읽어 낸 신규 테이블과 내부 외래 키입니다. 외부 참조는 전체 명세의 제약식을 확인하세요.",
+      "follow": "공동 변경과 이벤트는 같은 트랜잭션에서 기록합니다.",
+      "domains": [
+        {
+          "id": "edit",
+          "title": "일정",
+          "tone": "blue"
+        },
+        {
+          "id": "sync",
+          "title": "편집 동기화",
+          "tone": "pink"
+        },
+        {
+          "id": "save",
+          "title": "개인 기록",
+          "tone": "sky"
+        }
+      ],
+      "defaultMode": "core"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "createPlan",
+      "name": "방의 초안 생성",
+      "kind": "POST /map-rooms/{roomId}/trip-plans",
+      "guarantee": "v0.3 · 방의 초안 생성",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "findRoomPlan",
+      "name": "방에서 초안 찾기",
+      "kind": "GET /map-rooms/{roomId}/trip-plans",
+      "guarantee": "v0.3 · 방에서 초안 찾기",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "readPlan",
+      "name": "일자 요약과 주간 상세",
+      "kind": "GET /trip-plans/{planId}",
+      "guarantee": "v0.3 · 일자 요약과 주간 상세",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "editPlan",
+      "name": "공동 초안 원자 편집",
+      "kind": "POST /trip-plans/{planId}/commands",
+      "guarantee": "v0.3 · 공동 초안 원자 편집",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "listChanges",
+      "name": "누락된 변경 이력",
+      "kind": "GET /trip-plans/{planId}/changes",
+      "guarantee": "v0.3 · 누락된 변경 이력",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "listLeases",
+      "name": "임대 현황",
+      "kind": "GET /trip-plans/{planId}/leases",
+      "guarantee": "v0.3 · 임대 현황",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "acquireLease",
+      "name": "선점",
+      "kind": "POST /trip-plans/{planId}/stops/{stopId}/lease",
+      "guarantee": "v0.3 · 선점",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "renewLease",
+      "name": "연장",
+      "kind": "PUT /trip-plans/{planId}/stops/{stopId}/lease",
+      "guarantee": "v0.3 · 연장",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "releaseLease",
+      "name": "반환",
+      "kind": "DELETE /trip-plans/{planId}/stops/{stopId}/lease",
+      "guarantee": "v0.3 · 반환",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "saveMemo",
+      "name": "팀 메모 변경",
+      "kind": "PUT /trip-plans/{planId}/stops/{stopId}/memo",
+      "guarantee": "v0.3 · 팀 메모 변경",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "reviewPlan",
+      "name": "검토와 PDF용 전체 여행",
+      "kind": "GET /trip-plans/{planId}/review",
+      "guarantee": "v0.3 · 검토와 PDF용 전체 여행",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "saveExport",
+      "name": "개인 보관본 확정",
+      "kind": "POST /map-rooms/{roomId}/trip-plan-exports",
+      "guarantee": "v0.3 · 개인 보관본 확정",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "listExports",
+      "name": "내 플랜 목록",
+      "kind": "GET /me/trip-plan-exports",
+      "guarantee": "v0.3 · 내 플랜 목록",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "getExport",
+      "name": "내 플랜 상세",
+      "kind": "GET /me/trip-plan-exports/{exportId}",
+      "guarantee": "v0.3 · 내 플랜 상세",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "requestDiary",
+      "name": "후속 일기 생성",
+      "kind": "POST /me/trip-plan-exports/{exportId}/diaries",
+      "guarantee": "v0.3 · 후속 일기 생성",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "getDiary",
+      "name": "후속 일기 작업 조회",
+      "kind": "GET /me/diary-jobs/{jobId}",
+      "guarantee": "v0.3 · 후속 일기 작업 조회",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "previewPlan",
+      "name": "방문 및 이동 변경 후 시간과 합계 미리보기",
+      "kind": "POST /trip-plans/{planId}/preview",
+      "guarantee": "v0.3 · 방문 및 이동 변경 후 시간과 합계 미리보기",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "listMyPlans",
+      "name": "참여 중인 편집 가능한 플랜 조회",
+      "kind": "GET /me/trip-plans",
+      "guarantee": "v0.3 · 참여 중인 편집 가능한 플랜 조회",
+      "errorRule": "Swagger 작업별 응답 참조"
+    },
+    {
+      "id": "searchLocalPlaces",
+      "name": "카카오맵에서 실시간 확인",
+      "kind": "POST /planner/places/kakao/search",
+      "guarantee": "열람 전용 · 데이터 미보관",
+      "errorRule": "429 대기 · 504 다시 시도"
+    },
+    {
+      "id": "searchCatalogPlaces",
+      "name": "일정에 담을 수 있는 온마루 장소 찾기",
+      "kind": "POST /planner/places/catalog/search",
+      "guarantee": "공개 ID와 출처 재검사",
+      "errorRule": "429 대기 · 504 다시 시도"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "priority": "P0",
+      "title": "입장과 재방문",
+      "verify": "초대 발급 72시간 경계에서 신규 가입만 막고 기존 멤버는 편집한다. MAP 회귀 테스트도 통과한다"
+    },
+    {
+      "id": "REQ-02",
+      "priority": "P0",
+      "title": "웹과 모바일의 날짜 동기화",
+      "verify": "7일에서 8일로 스크롤하면 밑줄과 지도만 따라간다. 날짜별 끝에 추가 버튼이 하나씩 있다"
+    },
+    {
+      "id": "REQ-03",
+      "priority": "P0",
+      "title": "고정 일정 보호",
+      "verify": "C23에서 409 뒤 새 미리보기는 422다. 두 날짜와 예약은 그대로이며 대안을 승인해야만 변경된다"
+    },
+    {
+      "id": "REQ-04",
+      "priority": "P0",
+      "title": "중복과 유실 복구",
+      "verify": "응답 유실 뒤 같은 명령을 다시 보내도 이벤트는 하나다. 접속 복구 후 양쪽 목록의 순서와 버전이 같다"
+    },
+    {
+      "id": "REQ-05",
+      "priority": "P0",
+      "title": "검토와 보관",
+      "verify": "검토 뒤 다른 사람이 편집하면 재검토한다. 기존 개인 사본은 변하지 않는다"
+    },
+    {
+      "id": "REQ-06",
+      "priority": "P1",
+      "title": "추천과 일기",
+      "verify": "추천 거절 시 변경 0건. 같은 생성 재시도는 1회만 계산하고 다시 읽기는 무료다"
+    }
+  ],
+  "failures": [
+    {
+      "id": "FAIL-01",
+      "title": "초대 만료",
+      "risk": "잘못된 사람이 진입한다",
+      "defense": "가입 트랜잭션에서 만료와 철회를 다시 확인한다",
+      "status": "제안",
+      "evidence": "REQ-01 · DEC-01"
+    },
+    {
+      "id": "FAIL-02",
+      "title": "화면 경합",
+      "risk": "오래된 지도가 목록을 가린다",
+      "defense": "조회 세대를 검사하고 이전 응답을 폐기한다",
+      "status": "제안",
+      "evidence": "REQ-02 · DEC-02"
+    },
+    {
+      "id": "FAIL-03",
+      "title": "예약 충돌",
+      "risk": "다도에 10분 늦는다",
+      "defense": "저장을 중단하고 가능한 다음 위치를 보여준다",
+      "status": "제안",
+      "evidence": "REQ-03 · DEC-03"
+    },
+    {
+      "id": "FAIL-04",
+      "title": "전파 누락",
+      "risk": "동료가 과거 버전을 본다",
+      "defense": "HEAD와 변경 이력을 비교해 빠진 날짜를 재조회한다",
+      "status": "제안",
+      "evidence": "REQ-04 · DEC-04"
+    },
+    {
+      "id": "FAIL-05",
+      "title": "보관 경합",
+      "risk": "다른 일정을 저장한다",
+      "defense": "여행 전체 버전을 대조하고 변경일을 다시 보여준다",
+      "status": "제안",
+      "evidence": "REQ-05 · DEC-05"
+    },
+    {
+      "id": "FAIL-06",
+      "title": "중복 생성",
+      "risk": "같은 일기에 두 번 차감한다",
+      "defense": "월별 한도 행을 잠그고 작업 식별자로 중복을 막는다",
+      "status": "제안",
+      "evidence": "REQ-06 · DEC-06"
+    }
+  ],
+  "waves": [
+    {
+      "id": "WAVE-01",
+      "title": "계약 고정",
+      "lane": "공동",
+      "gate": "기존 방과 신규 방 응답 분리, C23 목업과 기준선 기록",
+      "rollback": "신규 진입 숨김",
+      "dependsOn": [],
+      "status": "제안",
+      "evidence": "REQ-01 · DEC-01"
+    },
+    {
+      "id": "WAVE-02",
+      "title": "계산과 편집",
+      "lane": "FE · BE",
+      "gate": "두 날짜 원자성, 60일 경계와 예약 회귀 통과",
+      "rollback": "편집 쓰기 차단 후 읽기 유지",
+      "dependsOn": [
+        "WAVE-01"
+      ],
+      "status": "제안",
+      "evidence": "REQ-02 · DEC-02"
+    },
+    {
+      "id": "WAVE-03",
+      "title": "실시간 전파",
+      "lane": "플랫폼",
+      "gate": "두 탭과 두 서버에서 유실·역전·재접속 검증",
+      "rollback": "신규 소켓 협상 중단 후 읽기 전용",
+      "dependsOn": [
+        "WAVE-02"
+      ],
+      "status": "제안",
+      "evidence": "REQ-03 · DEC-03"
+    },
+    {
+      "id": "WAVE-04",
+      "title": "검토와 보관",
+      "lane": "공동",
+      "gate": "버전 경합과 개인 데이터 격리 검증",
+      "rollback": "보관 생성만 중단",
+      "dependsOn": [
+        "WAVE-03"
+      ],
+      "status": "제안",
+      "evidence": "REQ-04 · DEC-04"
+    },
+    {
+      "id": "WAVE-05",
+      "title": "추천과 여행기",
+      "lane": "확장",
+      "gate": "추천 동의와 일기 중복 차감 방지 확인",
+      "rollback": "외부 생성 작업 중지",
+      "dependsOn": [
+        "WAVE-04"
+      ],
+      "status": "제안",
+      "evidence": "REQ-05 · DEC-05"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "topic": "수명",
+      "chosen": "PLANNER 원본은 유지하고 초대만 72시간으로 제한한다",
+      "status": "제안",
+      "evidence": "REQ-01 · DEC-01"
+    },
+    {
+      "id": "DEC-02",
+      "topic": "편집 화면",
+      "chosen": "세로 연속 목록과 상단 날짜 밑줄을 웹과 모바일에서 공유한다",
+      "status": "제안",
+      "evidence": "REQ-02 · DEC-02"
+    },
+    {
+      "id": "DEC-03",
+      "topic": "시간",
+      "chosen": "미리보기와 확정에 같은 계산기를 쓰고 고정 시각을 보호한다",
+      "status": "제안",
+      "evidence": "REQ-03 · DEC-03"
+    },
+    {
+      "id": "DEC-04",
+      "topic": "전송",
+      "chosen": "REST로 변경하고 WebSocket으로 알린다. 여러 서버로 확장할 때 Redis를 검증한다",
+      "status": "제안",
+      "evidence": "REQ-04 · DEC-04"
+    },
+    {
+      "id": "DEC-05",
+      "topic": "보관",
+      "chosen": "초안 자동 반영과 개인 보관을 구분한다",
+      "status": "제안",
+      "evidence": "REQ-05 · DEC-05"
+    },
+    {
+      "id": "DEC-06",
+      "topic": "확장",
+      "chosen": "온이와 소리 코스는 사용자가 고른 방문만 원본에 반영한다",
+      "status": "제안",
+      "evidence": "REQ-06 · DEC-06"
+    }
+  ]
+}

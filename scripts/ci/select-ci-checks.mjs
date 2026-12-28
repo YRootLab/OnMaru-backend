@@ -5,6 +5,10 @@ const globalPrefixes = ['.github/', 'build-logic/', 'gradle/', 'scripts/benchmar
 const globalFiles = new Set([
   'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'scripts/verify-contracts',
 ]);
+const safeRootFiles = new Set([
+  'README.md', 'AGENTS.md', 'CODEX.md', 'CLAUDE.md', 'GEMINI.md', 'CLINE.md', 'CHANGELOG.md',
+  'project-roadmap.md', 'handoff.md', 'improvements.md', 'package.json', 'package-lock.json',
+]);
 
 export function needsDatabaseGate(files) {
   return files.length === 0 || files.some(file =>
@@ -21,6 +25,12 @@ export function selectCiChecks(changedFiles) {
   if (files.length === 0 || files.some((file) => globalFiles.has(file) || globalPrefixes.some((prefix) => file.startsWith(prefix)))) {
     return { ...allChecks };
   }
+
+  // A known module must not hide an unmapped path in the same change set.
+  // Unrecognized root/top-level paths can affect build or runtime wiring, so fail closed.
+  const unknown = files.some((file) =>
+    !/^(apps|adapters|modules|ai|docs)\//.test(file) && !safeRootFiles.has(file));
+  if (unknown) return { ...allChecks };
 
   return {
     hygiene: true,

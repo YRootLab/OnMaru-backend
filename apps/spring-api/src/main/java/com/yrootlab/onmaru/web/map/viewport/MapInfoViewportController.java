@@ -66,7 +66,7 @@ public final class MapInfoViewportController {
             if (limit < 1) throw new MapInfoViewportInvalidRequestException("limit");
             var query = new MapInfoViewportQuery(
                     parseBbox(bbox), zoomLevel, parseCategory(category), normalize(regionCode),
-                    normalize(snapshotId), language, Math.min(limit, 60));
+                    normalize(snapshotId), language, Math.min(limit, zoomLevel <= 3 ? 120 : 60));
             var response = ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(requestExecutor.execute(() -> service.find(query)));
             record("success", category, System.nanoTime() - started);
             return response;
@@ -92,7 +92,7 @@ public final class MapInfoViewportController {
 
     private void logFailure(String outcome, int zoomLevel, String bbox, String category,
                             long started, Exception exception) {
-        String renderMode = zoomLevel <= 5 ? "PLACE" : zoomLevel <= 7 ? "CLUSTER"
+        String renderMode = zoomLevel <= 3 ? "PLACE" : zoomLevel <= 7 ? "CLUSTER"
                 : zoomLevel <= 10 ? "DISTRICT" : "REGION";
         LOGGER.warn("event=map_viewport outcome={} renderMode={} zoomLevel={} bbox={} category={} durationMs={} itemCount=-1",
                 outcome, renderMode, zoomLevel, bbox, category,

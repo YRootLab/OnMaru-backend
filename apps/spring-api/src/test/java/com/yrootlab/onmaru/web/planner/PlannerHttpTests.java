@@ -258,6 +258,18 @@ class PlannerHttpTests {
                 "toDayId":"%s","anchor":{"afterStopId":null,"beforeStopId":null},"incomingLeg":null,"outgoingLeg":null,
                 "stayMin":60,"fixedStartMin":720,"memo":null,"costKrw":10000}
                """.formatted(UUID.randomUUID(),a));
+            var batch=(com.fasterxml.jackson.databind.node.ObjectNode)mapper.readTree(add);
+            var visits=batch.withArray("operations");
+            var cafe=visits.addObject();
+            cafe.setAll((com.fasterxml.jackson.databind.node.ObjectNode)visits.get(0).deepCopy());
+            cafe.put("clientId",UUID.randomUUID().toString()).putNull("fixedStartMin");
+            cafe.putObject("incomingLeg").put("mode","WALK").putNull("travelMin");
+            var anchor=cafe.putObject("anchor").putNull("afterStopId").putNull("beforeStopId");
+            anchor.put("afterClientId",UUID.randomUUID().toString());
+            call(path+"/preview",batch.toString(),422,"owner");
+            anchor.put("afterClientId",visits.get(0).get("clientId").asText());
+            var walk=call(path+"/preview",batch.toString(),200,"owner");
+            assertEquals(cafe.get("clientId"),walk.at("/days/0/visits/1/visitKey"));
             call(path+"/preview",add,200,"owner");
             assertTrue(call(path,null,200,"peer").at("/days/0/stops").isEmpty());
             var pool=Executors.newFixedThreadPool(12);
