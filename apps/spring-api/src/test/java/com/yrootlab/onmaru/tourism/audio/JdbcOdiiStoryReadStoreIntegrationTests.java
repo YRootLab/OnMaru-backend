@@ -119,6 +119,14 @@ class JdbcOdiiStoryReadStoreIntegrationTests {
     }
 
     @Test
+    void ranksOnlyHanokStoryAndTagMatches() {
+        var selection = readStore().popular("ko-KR", "HANOK_HERITAGE", Instant.EPOCH, 20);
+        assertThat(selection.candidates()).extracting(item -> item.story().audioTitle())
+                .containsExactlyInAnyOrder("이야기 1", "이야기 2");
+        assertThat(selection.candidates().getFirst().score()).isEqualTo(4);
+    }
+
+    @Test
     void aggregatesAndLimitsPopularityInsidePostgres() {
         var selection = readStore().popular(
                 "ko-KR", null, Instant.parse("2026-09-26T00:00:00Z"), 2);

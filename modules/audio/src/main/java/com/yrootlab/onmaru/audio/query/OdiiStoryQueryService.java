@@ -601,9 +601,11 @@ public final class OdiiStoryQueryService {
                     items);
         }
         var snapshot = store.activeSnapshot();
+        var theme = OdiiStoryTheme.fromRequest(query.category());
         var eligible = snapshot.stories().stream()
                 .filter(this::isPublicAndPlayable)
-                .filter(story -> query.category() == null || query.category().equals(story.category()))
+                .filter(story -> theme.map(value -> value.matches(story))
+                        .orElseGet(() -> query.category() == null || query.category().equals(story.category())))
                 .toList();
         var selection = selectLanguage(eligible, query.language());
         var deduplicated = deduplicate(selection.stories());

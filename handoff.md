@@ -256,3 +256,5 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 
 - #1010 feature/1010-audio-summary · 소리마루 지역 집계 캐시 및 교체 테스트
   - :modules:audio:test 통과. 운영 응답 시간은 별도 측정 필요.
+- #1012 홈 한옥 인기 해설 테마 필터를 주간 집계에 적용. FE #578 연계.
+- #1012 JDBC 및 메모리 경로에 테마 필터 적용. 오디오 54건 및 PostgreSQL 통합 6건 통과. 운영 미배포. FE는 구버전에서 한옥 키워드 검색으로 대체.
