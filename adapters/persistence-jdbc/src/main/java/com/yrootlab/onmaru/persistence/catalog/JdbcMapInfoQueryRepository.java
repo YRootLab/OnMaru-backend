@@ -36,7 +36,10 @@ public final class JdbcMapInfoQueryRepository implements MapInfoQueryPort, MapIn
             }
             var snapshot = snapshot(connection, query.snapshotId());
             var publication = publication(connection, snapshot.id());
-            var total = count(connection, query, snapshot.id());
+            // The publisher and V037 project only ACTIVE rows. Cursor pages share this total.
+            boolean unfiltered = query.bbox() == null && query.regionCode() == null
+                    && query.canonicalCategories().isEmpty();
+            var total = unfiltered ? publication.rowCount() : count(connection, query, snapshot.id());
             var page = page(connection, query, snapshot.id());
             return new MapInfoQueryResult(snapshot, publication, total, page.items(), page.last(), page.more());
         } catch (SQLException exception) {
@@ -90,7 +93,7 @@ public final class JdbcMapInfoQueryRepository implements MapInfoQueryPort, MapIn
 
     private long count(Connection c, MapInfoSqlQuery q, String revision) throws SQLException {
         var sql = new StringBuilder("""
-                SELECT count(DISTINCT place.place_id)
+                SELECT count(*)
                 FROM onmaru.map_place_read_projection place
                 WHERE place.revision_id = ?::uuid AND place.status = 'ACTIVE'
                 """);
@@ -107,7 +110,24 @@ public final class JdbcMapInfoQueryRepository implements MapInfoQueryPort, MapIn
     }
 
     private Page page(Connection c, MapInfoSqlQuery q, String revision) throws SQLException {
-        var sql = new StringBuilder("""
+        // Name order needs no region data. Page first so only the requested rows
+        // pay for the region join and coordinate extraction.
+        var args = new ArrayList<Object>();
+        boolean pageBeforeJoin = "NAME".equals(q.sort());
+        var sql = new StringBuilder();
+        if (pageBeforeJoin) {
+            sql.append("""
+                    WITH page AS (
+                        SELECT place.revision_id, place.place_id FROM onmaru.map_place_read_projection place
+                        WHERE place.revision_id = ?::uuid AND place.status = 'ACTIVE'
+                    """);
+            args.add(revision);
+            appendFilters(sql, args, q);
+            appendCursor(sql, args, q);
+            sql.append(" ORDER BY place.name, place.public_id LIMIT ?) ");
+            args.add(q.limit() + 1);
+        }
+        sql.append("""
                 SELECT place.public_id, place.name, place.display_category,
                        region.code, region.name,
                        ST_Y(place.location_geom), ST_X(place.location_geom),
@@ -119,25 +139,28 @@ public final class JdbcMapInfoQueryRepository implements MapInfoQueryPort, MapIn
         } else {
             sql.append(" 0.0 ");
         }
-        sql.append("""
-                FROM onmaru.map_place_read_projection place
-                LEFT JOIN onmaru.catalog_regions region ON region.code = place.sigungu_code AND region.active
-                WHERE place.revision_id = ?::uuid AND place.status = 'ACTIVE'
-                """);
-        var args = new ArrayList<Object>();
-        if ("DISTANCE".equals(q.sort())) {
-            args.add(q.lng());
-            args.add(q.lat());
+        sql.append(" FROM onmaru.map_place_read_projection place ");
+        if (pageBeforeJoin) {
+            sql.append(" JOIN page ON page.revision_id=place.revision_id AND page.place_id=place.place_id ");
         }
-        args.add(revision);
-        appendFilters(sql, args, q);
-        appendCursor(sql, args, q);
-        sql.append(" ORDER BY ");
-        if ("DISTANCE".equals(q.sort())) sql.append("distance_meters, place.public_id");
-        else if ("NAME".equals(q.sort())) sql.append("place.name, place.public_id");
-        else sql.append("COALESCE(region.name, ''), place.name, place.public_id");
-        sql.append(" LIMIT ?");
-        args.add(q.limit() + 1);
+        sql.append(" LEFT JOIN onmaru.catalog_regions region ON region.code = place.sigungu_code AND region.active ");
+        if (pageBeforeJoin) {
+            sql.append(" ORDER BY place.name, place.public_id");
+        } else {
+            sql.append(" WHERE place.revision_id = ?::uuid AND place.status = 'ACTIVE' ");
+            if ("DISTANCE".equals(q.sort())) {
+                args.add(q.lng());
+                args.add(q.lat());
+            }
+            args.add(revision);
+            appendFilters(sql, args, q);
+            appendCursor(sql, args, q);
+            sql.append(" ORDER BY ");
+            if ("DISTANCE".equals(q.sort())) sql.append("distance_meters, place.public_id");
+            else sql.append("COALESCE(region.name, ''), place.name, place.public_id");
+            sql.append(" LIMIT ?");
+            args.add(q.limit() + 1);
+        }
         try (var s = c.prepareStatement(sql.toString())) {
             bind(s, c, args);
             var items = new ArrayList<MapInfoPlaceItem>();

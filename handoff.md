@@ -1,44 +1,233 @@
-# 진행 중 작업 재개 안내
+# 세션 인수인계
 
-기준일: 2026-12-22. 기본 작업 브랜치는 `develop`이며, 새 변경은 Issue 번호가 포함된 작업 브랜치와 PR로 진행한다. 완료된 PR은 #1004(축제 API, develop 병합), #1001(Toolkit 계약), #998(locale 입력), #935/#936 및 FE #497/#498(온보딩)이다. 열린 PR은 없다.
+2026-12-21 정리. 사용자 요청으로 기존 인수인계 내용을 모두 제거하고 이번 지도 여정 계획 디자인 작업만 남겼다. 과거 항목 제거는 해당 작업의 완료나 Issue 종료를 의미하지 않는다.
 
-## 남은 Issue
+## 목적과 작업 범위
 
-### [#865](https://github.com/YRootLab/OnMaru-backend/issues/865) — 후기 지역 집계
+지도 공동 편집을 ‘함께 만드는 여정 계획’ 경험으로 전환한다. 사용자가 지정한 ui-ux-pro-max, apple-keynote-studio, component-designer, pro-taste-web-designer의 디자인 원칙을 참고해 Figma부터 작성했다. 이번 범위는 디자인·기획이며 백엔드 런타임과 기존 API 계약은 변경하지 않았다.
 
-- 현재 운영 응답은 `unassignedCount=2001`, `kr-11`/`kr-45` 후기 수 0으로 재현된다.
-- V073은 코드에 병합됐지만 2026-12-21 production workflow #50682920430에서 `migration-gate`와 `production-deploy`가 skipped 됐다. workflow success를 migration 적용 증거로 취급하지 않는다.
-- 다음: migration 및 catalog mapping 적용 여부를 읽기 전용으로 확인하고 원인을 특정한다. 안전한 변경과 검증 후 명시 승인된 Git Flow release/deploy를 거쳐 재조회한다. API의 unassigned 0 및 지역별 집계 정상값을 수용 기준으로 삼는다.
+- 브랜치: `docs/1003-journey-planner-design`
+- 관련 Issue: https://github.com/YRootLab/OnMaru-backend/issues/1003
+- 설계 제안 문서: `docs/planning/map-collab/journey-planner-design-proposal.md`
+- 로컬 변경: `handoff.md` 수정, 위 제안 문서와 journey-planner-v5-prd.md 신규 추가. 커밋·PR·병합·배포는 하지 않았다.
 
-### [#843](https://github.com/YRootLab/OnMaru-backend/issues/843) — locale 다국어 대응
+## 최종 Figma 산출물
 
-- PR #998에서 locale query/header 수용은 완료했다. 전체 이슈는 공급자 조사와 사용처 연결이 남아 재개방했다.
-- 공식 자료상 TourAPI `EngService2`, `JpnService2`, `ChsService2` 및 Odii `langCode`(`ko`, `en`, `cn1`, `jp`)가 존재한다. 현재 키의 각 서비스 권한과 실제 필드 동등성은 미확인이다.
-- 다음: secret 값 노출 없이 각 서비스 호출 권한과 응답 contract를 검증한다. Odii 운영 수집 언어와 현재 language별 row 수를 확인하고 Sorimaru locale 연결 범위를 정의한다. 기능 코드·계약 테스트와 결과 문서를 PR에 포함한다.
+[Figma 화면과 디자인 시스템](https://www.figma.com/design/WgsJrK8b9gKsEUJ5W1EmkH/OnMaru?node-id=69-2) · [웹 시연](https://www.figma.com/proto/WgsJrK8b9gKsEUJ5W1EmkH/OnMaru?page-id=48%3A133&node-id=48-135&starting-point-node-id=48%3A135&scaling=scale-down) · [모바일 시연](https://www.figma.com/proto/WgsJrK8b9gKsEUJ5W1EmkH/OnMaru?page-id=48%3A133&node-id=48-136&starting-point-node-id=48%3A136&scaling=scale-down)
 
-### [#867](https://github.com/YRootLab/OnMaru-backend/issues/867) — CI 측정 및 영향 테스트
+- [여행 플래너 PRD](docs/planning/map-collab/journey-planner-v5-prd.md)에 제품 요구사항과 실제 시연 범위, 화면별 터치 순서를 구분했다.
+- #1003 요청에 따라 한 페이지에 편집용 보드 69:2와 웹 48:135, 모바일 48:136을 뒀다. 이전 비교안 세 페이지를 제거했다. Figma 복구 버전은 2435308511076997375, 이틀 고정 시안의 버전은 2435325841823101162다. 기간 연동 버전은 2435337342669132663, 계절별 온이와 일정 편집 개선 버전은 2435344653224123026이다.
+- 첫 시안의 흰 패널과 지도, 주황 실선·남색 점선과 교차 여백을 적용했다. 날짜, 전체·일자별 목록, 시간대별 계획표와 여유 분석은 기기별 프레임 내부 변수로 바뀐다.
+- 로고 → 홈 → 지도마루 → 플랜으로 시작한다. 개인 AI 탐색 기록, 직접 핀, 후보, 방문 잠금과 변경 비교를 확인한 뒤 저장 → 마이페이지 → 내 플랜에서 다시 열 수 있다. 가상 일기는 저장 후에만 생성하고 월 3회 한도와 무료 재조회 상태를 시연한다.
 
-- #901/#902/#908/#920/#921/#926/#1001 병합. 최근 #1001은 Toolkit 증거 계약 ref를 맞췄다.
-- 남음: representative workload cohorts, 계층별 collector/evidence 완결성, fail-closed affected planner/회귀 증거 및 Toolkit/Grafana 승격 기준. 이슈 본문과 PR #1001 검증 범위를 다시 대조한다.
-- 다음: 수용 기준별 구현·실험 목록을 분리하고 고정 SHA의 측정 결과를 보강한다. 성능 비교와 exact run/artifact evidence가 재현되기 전에는 전체 완료로 닫지 않는다.
+## 확인한 현재 계약과 개선 방향
 
-### [#884](https://github.com/YRootLab/OnMaru-backend/issues/884) — 여정 카드와 SSE
+로컬 map-collab/map-info/r1/journey OpenAPI, MapRoomController, 도메인 계획, ADR-0020, FE-BE 추적표를 확인했다.
 
-- PR #883은 develop에 병합됐지만 실제 staging 수용 검증은 미완료다.
-- 다음: staging에서 V061, 필요한 AI engine 버전과 함께 로그인 회원의 turn 카드, evidence/빈 결과 사유, SSE item step/count를 검증하고 run evidence를 기록한다. 기능 응답과 SSE 결과가 일치해야 종료한다.
+- 공동 편집 핀은 `added_seq` 순서다. 날짜·시간·사용자 순서 편집 계약은 없다.
+- 지도 정보 조회는 category·bbox·snapshot·cursor 기반이며 해당 계약에는 keyword 검색이 없다.
+- 기존 저장 여정 요청은 `explorationId`, `baseVersion`, `title`이므로 협업 방 저장과 직접 호환되지 않는다.
+- #777과 #781은 12월 16일 조회 당시 CLOSED였다. 운영 E2E를 이번에 확인한 것은 아니다.
 
-### [#1003](https://github.com/YRootLab/OnMaru-backend/issues/1003) — 지도 공동 편집 여정 설계
+핵심 제안은 후보 핀과 실제 방문 일정을 분리하는 것이다. 후보의 장소 중복 방지는 유지하면서 방문은 별도 `stopId`로 날짜·시간·순서를 관리한다. 재방문 허용 정책과 정렬 충돌 처리는 승인 전 제안이다.
 
-- 사용자가 2026-12-22 보류를 지시했다. Figma 링크도 제공되지 않았다.
-- 다음: 재개 요청과 기존 OnMaru Figma URL을 받은 뒤 화면·상태·API 계약·스크린샷을 검토한다. 보류 중에는 작업하거나 닫지 않는다.
+협업 방의 72시간 고정 만료와 장기 보관 여정의 수명을 분리한다. 저장본 소유권·공유 원본·보존 기간·만료 뒤 재편집 정책은 미결이다. 기존 D1~D10은 승인 없이 바꾸지 않는다.
 
-### [#578](https://github.com/YRootLab/OnMaru-backend/issues/578) — Redis 조건부 검토
+제안 문서에 통합 장소 검색, 일정 stop/command, opId+baseRevision 동시 수정, expectedSeq+멱등 키를 통한 방→여정 보관 API 후보를 기록했다. 신규 경로는 현재 제공 API가 아니다. 이동 정보는 RouteEstimatePort와 제공자 검증을 후속으로 제안했다.
 
-- 사용자 결정대로 논의 전 Redis를 도입하지 않는다.
-- 다음: 사용자가 논의를 재개하거나 측정된 도입 조건을 승인할 때 대안·비용·운영 기준을 검토한다.
+## 검증과 제한
 
-## 종료 규칙
+- Figma 저장 동작을 읽어 기기마다 기간·교통 40단계, 제목·AI·저장 18단계, 도착일 연장·내 플랜 5단계를 모의 실행했다. 방문 메모·날짜 범위 23단계를 추가로 확인했다. 웹 2,106개, 모바일 2,467개 동작의 변수 참조를 검사했다. 기본 글자 경계 검사와 대표 상태 렌더링을 확인했다.
+- 2027년 1~2월 중 1~59일을 선택한다. 첫 이틀은 다중 방문, 3~59일차는 날짜마다 방문 3곳과 개별 메모를 시연한다. 실제 기기 조작, 접근성, 로그인·외부 API·동시 편집·저장·일기 생성은 검증하지 않았다.
+- 문서 검증은 git diff --check, node scripts/print-branch-issue.mjs, node scripts/verify-planning-inputs.mjs, node scripts/validate-odii-fixtures.mjs 및 node --test --test-concurrency=3 scripts/test/*.test.mjs를 사용했다. Node 결과는 264개 통과, 1개 건너뜀이다. Java·Python 런타임을 바꾸지 않았다.
 
-- `Closes/Fixes/Resolves #...`가 `develop` 병합으로 자동 종료되지 않으면, exact PR SHA의 `verify`, acceptance criteria, merge 상태를 확인하고 수동 종료 근거를 Issue에 남긴다.
-- 운영 수용, staging 검증, 측정 증거 또는 사용자 결정이 빠진 Issue는 완료로 간주하지 않는다.
-- Redis 도입과 production 배포를 추론하지 않는다. 운영 변경은 Git Flow 및 `onmaru-production-deploy` 절차를 따른다.
+## 다음 작업
+
+Figma 검토 후 후보/방문 분리, 같은 장소 재방문, 영속 저장 권한과 보존, 협업 방 종료 뒤 재편집 정책을 확정한다. #1003을 기준으로 계약·도메인 승인 → 일정 스키마와 schema.md → 날짜·순서 명령 → snapshot/WS → 저장 연결 → FE 계약·장애 검증으로 구현 작업을 나눈다. 설계 승인과 수용 기준 확인 전 Issue를 완료 처리하지 않는다.
+
+- #1003 후속 반영 · 날짜에 맞춘 계획표와 대시보드, 직선 구간, 일자별 색상 6종, 구간별 교통수단 5종 및 실행 없이 볼 수 있는 보드. 다음 검토는 매일 복수 방문을 자유롭게 배치하는 실제 일정 모델과 수단별 경로 API다.
+
+- #1003 후속 · 상용 서비스 10종 비교를 PRD에 기록했다. 전주 1월 일정에 겨울 온이를 적용했다. Figma는 제목·기간을 고정하고 일차를 탭해 강조한다. 일차별 자동 고정과 자유 제목 입력은 별도 로컬 시연에서 320·390·768·1440px로 확인했다. 시연의 저장 범위는 현재 창이다.
+
+- #1003 후속 반영 · Figma 버전 2435352367001836537에 회색 커서, 온이 단독 버튼, 전체·일차 선택과 첫 이틀의 방문 메모 및 계획표 번호를 연결했다. 로컬 시연 OnMaru-visit-planner.html은 9개 너비에서 검증했다. 메모 영속화와 동시 편집은 PRD 제안이다.
+
+- #1003 후속 반영 · 3~59일차 복수 방문·메모, 날짜별 저장 검토 그래프와 보관본을 웹·모바일에 적용했다. [별도 API 검토안](docs/planning/map-collab/multi-day-visits-and-plan-export.md)을 추가했다. 날짜 경계 42단계, 메모·저장본 24단계와 59일차 포함 53단계를 기기별로 모의 실행했다. 운영 계약 승인 및 실제 다중 사용자 저장은 남아 있다.
+
+- 최종 검토 버전 2435361532446681059. 검토 보드의 저장 그래프는 90:1206, 모바일 편집은 90:1625이다. Downloads의 OnMaru-graph-review.html과 OnMaru-graph-review-source.zip에 별도 시연과 실행 소스를 담았다.
+
+- #1003 후속 요청 · 최근 대화의 장소 불러오기, 일자별 드래그와 순서 변경, 기간 메뉴와 웹 전체 일정, 브랜드 심볼·블러·접기·너비 조절 및 화면 옆 동작 명세.
+- #1003 · docs/1003-journey-planner-design · Figma 버전 2435367490119540782. 보드 69:2의 06~10행에 대화 장소, 날짜 필터, 순서 변경, 지도 접기, 달력과 동작 명세를 추가했다. Figma 액션 모의 실행 웹 17단계·모바일 14단계, 첫 두 날 드래그 적용·복원과 카페 추가 시 13:35 종료 확인. 화면 밖 글자 및 누락 변수 0건. API와 조작 제안은 docs/planning/map-collab의 multi-day-visits-and-plan-export.md와 journey-planner-v5-prd.md에 정리했다.
+- Downloads의 OnMaru-planner-flow.html 및 소스 ZIP은 별도 브라우저 시연이다. 화면 8종 회귀와 4종 드래그·터치 검사 통과. 저장소 문서 검사와 Node 테스트 264건 통과, 1건 건너뜀. 다음 단계는 실제 서버의 PLAN-03·잠금 정책 검토다. 운영 데이터 연동과 배포는 하지 않았다.
+- #1003 · 저장 전 방문 그래프의 가독성, 메모 진입과 저장 동선을 웹·모바일에서 다시 검토한다.
+- #1003 · 저장 검토 개선 버전 2435373274894325069. 보드 03행은 웹 90:1206, 모바일 99:5530이다. 날짜별 동선을 방문끼리 연결하고 도착·체류·이동 시각을 구분했다. Figma 저장·복귀·메모 시뮬레이션 기기별 19단계, 온마루 별도 시연 8개 너비와 드래그 4개 너비 통과. Downloads의 OnMaru-save-review.html과 OnMaru-save-review-source.zip에 반영했다.
+- #1003 · 일정 사이드바와 일차 탐색 인터랙션 7안 비교. 기존 본안 유지, 사용자 선택 대기.
+- #1003 · docs/1003-journey-planner-design · Figma 110:29 비교 보드, 버전 2435385876316633657. 이어 보는 일정, 날짜 탭, 세로 날짜표, 하루씩 펼치기, 시간표, 사진으로 넘기기, 온이와 한 문답을 비교한다. Figma 액션 모의 실행으로 7안 선택과 4일×7개 화면 동기화, 온이 문답을 확인했다. Downloads의 OnMaru-seven.html, PNG와 소스 ZIP은 별도 시연이다. Chrome 8개 너비에서 선택·메모·문답·일정 추가를 검증했다. 선호 번호는 로컬에 보관하며 일정은 예시다. 다음 단계는 사용자 선택 후 본안 반영이다.
+- #1003 · 웹과 모바일별 날짜 요약, 빈 날, 지도 제스처, 장소 검색·추천과 추가 후 복귀를 기존 Figma에서 점검하고 보완한다.
+- #1003 · docs/1003-journey-planner-design · 장소 탐색 개선 버전 2435410915964401109. Figma 웹 48:135, 모바일 48:136, 명세 보드 69:2의 11~13행에 추천·검색·좌표 등록 흐름과 예외 상태를 붙였다. 빈 날 3~59일차의 추가 동작은 웹·모바일 요약·펼침 171개를 확인했다. Downloads의 OnMaru-places.html은 우클릭, 480ms 길게 누르기, 이름 검색·오프라인·중복, 온이에서 날짜 유지까지 담은 별도 시연이다. Figma의 검색과 위치는 예시로 제한된다. 실제 지도 좌표·가게 검색·추천 연동은 후속 개발 대상이다.
+- #1003 검증 · 시연 검색·저장 8개 너비와 드래그 4개 너비, 화면 크기·가독성 검사 통과. 저장소 Node 테스트 264건 통과, 1건 건너뜀. 실제 스마트폰 기기는 검증하지 않았다.
+- #1003 · 동행자별 프로필과 지도 커서 색을 일치시키고 입력한 장소에 한해 선택형 예상 지출을 제공한다.
+- #1003 · docs/1003-journey-planner-design · Figma 버전 2435417767009375789, 보드 124:2·124:382. 동행자 색과 예상 지출을 추가했다. Figma 첫 이틀의 예시 방문에서 금액 합산·무료·취소·삭제를 모의 검증했다. Downloads의 OnMaru-costs.html은 전체 날짜의 직접 입력과 소계를 지원한다. Chrome 8개 너비에서 일정 순서 변경·지출·저장, 4개 너비에서 드래그 통과. 시연은 탭 내 데이터로 동작한다.
+- #1003 · 타임라인 경유지 추가 버튼을 이동 구간 메뉴에 통합하고 웹·모바일에서 위치와 시간 변화를 확인한다.
+- #1003 · docs/1003-journey-planner-design · Figma 버전 2435420455098446442, 웹 48:135·모바일 48:136, 열린 메뉴 129:2·129:411. 구간마다 반복되던 +를 1px 연결선과 44px 이동 시간 버튼으로 통합했다. Downloads의 OnMaru-segments.html에서 경유지 삽입·시간 비교·취소를 Chrome 너비 8종에서 검증했다. Figma는 정해진 예시로 동작하고 브라우저도 실시간 길 찾기는 하지 않는다.
+- #1003 · 날짜별 추가와 전체 추가, 주소 검색과 직접 등록, 유형별 기본 이미지가 연결되도록 웹·모바일을 보완한다.
+- #1003 · docs/1003-journey-planner-design · Figma 2435420884599136536의 웹·모바일 추가 흐름과 133:2~133:586 명세, docs/planning/map-collab/multi-day-visits-and-plan-export.md에 검색·직접 입력·유형별 기본 이미지 7종을 추가했다. Downloads/OnMaru-add.html에서 주소 검색, 네 번째 날 직접 등록, 태그와 유형 우선순위, 위치 미정과 추후 지정, 겹친 핀을 Chrome 8개 너비에서 확인했다. 실제 검색·경로 API와 저장은 연결하지 않았다.
+- #1003 · 한옥 관광지 검색만 제공하는 범위로 정정하고 커스텀 장소, 좌표와 기본 이미지, 일차·교통·여백을 웹·모바일에서 정돈한다. 외부 API는 제안만 한다.
+- #1003 · docs/1003-journey-planner-design · Figma 버전 2435424268483651638에 웹·모바일의 한옥 검색, 내 장소 만들기, 위도·경도, 기본 이미지, 보관한 장소, 이동 수단 체크와 일차 정렬을 반영했다. docs/planning/map-collab 아래 journey-planner-v5-prd.md와 multi-day-visits-and-plan-export.md에서 검색 범위를 바로잡았다. Downloads/OnMaru-hanok.html 및 소스 ZIP, Chrome 너비 8종과 가로·세로 키보드, git diff --check와 기획·Odii 검증 통과. Figma는 사례 전환이며 브라우저는 제한 좌표와 로컬 목록을 쓴다. 실제 기기와 외부 API는 미검증이다.
+- #1003 · 일차별 간편 추가와 위치 확인, 지출, 온이 대화, 달력, 장기 일정 저장까지 상태별 Figma 화면을 좌우로 구성한다.
+- #1003 · docs/1003-journey-planner-design · Figma 144:2 버전 2435438687260597254에 웹·모바일 각 29개 화면을 배치하고 multi-day-visits-and-plan-export.md에 기준을 추가했다. 표본 화면의 렌더링과 연결을 확인했다. 임의 입력 및 카카오 실연동은 구현 단계에서 검증한다.
+- #1003 · Figma에서 구버전 화면을 정리하고 최신 화면 옆에 개별 흐름을 기록한다.
+- #1003 · Figma 144:2 단일 보드 버전 2435444863972661160. 이전 최상위 8개 제거, 기존 화면 재배치와 51개 흐름 안내, 모바일 지도 복귀 보완. docs/planning/map-collab 문서 3개의 관련 링크 갱신. 보조 화면은 참고용.
+- #1003 · 전체 화면의 연결과 깨짐을 점검하고 반복 누락을 user-flow-review-designer 프롬프트와 taste-cases 초안으로 정리한다.
+- #1003 · docs/1003-journey-planner-design · Figma 144:2 버전 2435458946614432747. 선택값 유지, 모바일 진입, 검색, 저장·일기와 시간 분석 수정. multi-day-visits-and-plan-export.md에 회귀 사례 기록. 표시 텍스트 충돌 및 경계 초과 0건, 목적지 누락 0건, 조건부 액션 모의 검산. 실기기·서버 미검증. Downloads/onmaru-flow-review에 스킬 제작 프롬프트와 취향 초안을 분리 보관.
+- #1003 · 일차별 7색 반복, 상단 단일 저장과 계획표 위치, 직접 추가한 핀과 긴 이름 처리 개선.
+- #1003 · Figma 144:2 버전 2435468854534525544. 일차별 7색, 상단 저장, 제목 옆 계획표, 직접 추가 핀과 긴 이름 예시를 반영했다. 웹·모바일 전환 규칙에서 7쌍의 색상 공유와 상단 저장, 상세 열기·닫기를 검산했다. 임의의 장문과 실제 기기 조작은 구현 단계에서 확인한다.
+- #1003 · 검색 간격·제목 자동저장·시트·주간 시간표·날짜 이동·여행 일기와 Agent-toolkit 취향 사례를 정리한다.
+- #1003 · Figma 144:2 버전 2435464971897323046. 제목·시트·주간 일정, 세로 일기와 생성 범위 수정. Agent-toolkit PR #109 develop 병합 및 로컬 develop 동기화. 조건부 액션, 날짜와 횟수, 화면 경계 확인. 실제 키보드 및 생성 API는 시연 범위 밖.
+- #1003 · 주간 이동 통합, 네 장면 일기, 오늘 일정과 온기 모드를 검토한다.
+- #1003 · Figma 144:2 주간 이동 통합 및 여행 일기 4편 분량 확인, 모바일 지도·일기 캡처 검토. 60일 정책은 제안이며 알림과 온기는 시안이다.
+- #1003 · 모바일 01/07/08/09 세로 스크롤 및 2일차 말미 추가 버튼 확인. 캔버스 176:244, 176:426, 176:452에 상태별 예시 반영.
+- #1003 · 지도마루 탐색과 플랜 연결, 우측 도구 메뉴 및 모바일 중복 지도 버튼 정리.
+- #1003 · 지도 서랍 177:430, 주변 예시 177:477, 온기 176:426 렌더링 확인. 실서비스 진입 URL과 HTML 확인, 브라우저 연결 불가로 라이브 지도 조작 미검증.
+- #1003 · 홈 하단 소리마루와 지도·플랜 연결, 다국어 탐색 시안.
+- #1003 · Ego Lite로 홈·소리마루·한옥 정보 지도 확인. Figma 180:2에서 웹·모바일 산책 코스, 언어별 대본 예시와 온이 이어 듣기 연결. 실제 음원, 번역 및 재생 위치 저장은 미연동.
+- #1003 · 실서비스 홈 캡처 기반 소리 코스와 플랜 직행 경로 재설계.
+- #1003 · 실홈 웹·모바일 캡처를 180:2에 적용. 184:663 / 184:676에서 이야기와 해설로 진입. 추천 3종과 직행 링크 시연, 음원과 이용자 검증은 미실시.
+- #1003 · 온이 플랜 대화 및 이전 대화 연결, 변경 검토 시안.
+- #1003 · 온이 대화 웹 186:699, 모바일 186:1399. 3일차 시간 확인과 최근 대화 연결. 실제 AI 입력과 랭킹 미구현.
+- #1003 · 온이 추천 복수 선택과 플랜 반영 결과를 웹·모바일 시안으로 연결. API 변경 없음.
+- #1003 · 온이 추천 3일차 반영 188:41 / 188:512, 주간 차트와 저장 검토 연결. 예시 경로이며 서버 저장 없음.
+- #1003 · 내 플랜과 일기 월별 배치, Turn 참고, 온이 빠른 대화 개선.
+- #1003 · 프로필 59:193/421, 주간 읽기, 장면 넘김 59:274/502 및 온이 메뉴 수정. Figma 렌더 확인. 물리적 종이 휨과 키보드 조작은 미구현.
+- #1003 · 롱프레스 후 한 번 순서 이동, 자동 종료 및 실행 취소 Figma 시안.
+- #1003 · 193:2 / 193:974 손잡이 420ms 및 드래그 전환 확인. 경기전과 오목대 교환 시연, 연속 제스처는 실제 기기 미검증.
+- #1003 · 일차 간 이동과 온이 추천 선택·날짜 지정 및 대화창 간소화.
+
+- #1003 · 여행 일기 배경과 해시태그, 장소 이동 범위, 플래너 화면 중복 및 연결 검토.
+- #1003 · Figma 144:2 흐름 20개 정리. 중복 화면 10개와 설명 3개 삭제, 모바일 이동 수단 연결 6곳 수정. 연결 목적지 및 최상위 겹침 오류 0건. 실제 기기 제스처는 미검증.
+
+- #1003 · 플래너에서 반복되는 UI만 Figma 공통 컴포넌트로 연결하고 기존 동작 유지 확인.
+- #1003 · 공통 UI 201:1046. Avatar·MapLabel·Grip·AddStop 298곳 연결, 기존 전환 목적지 일치. FE 코드 연동은 범위 밖.
+- #1003 · Figma 204:271에 OnMaru-Frontend develop 37ece31a 소스 및 재사용 기준 연결. Code Connect 연결 대상 미지원으로 문서 링크 사용. FE 코드 변경 없음.
+- #1003 · Figma 공통 원본과 개발 가이드를 플래너 사용 흐름에서 독립 섹션으로 분리.
+- #1003 · 기존 시안의 반복 요소를 Figma 공통 섹션에 추가하고 화면에 연결.
+- #1003 · 플래너 Figma 댓글별 흐름 점검, 화면과 컴포넌트 식별자, 일정 목록 비교안 3종.
+- #1003 · Figma 144:2에서 댓글 13건 대조. 224:1111에 AB01 비교안, 223:1205에 저장된 지도. 시연용 연월 범위 제한, 실제 지도·저장은 미연동. 댓글은 검토용 유지.
+- #1003 · 오른쪽 A/B 영역에서 날짜형 플래너 두 안으로 압축, 이동 표시와 하단 요약 비교.
+- #1003 · 해외 7개 앱의 일정 표시를 참고해 AB01을 웹·모바일 A–I 9안으로 확장.
+- #1003 · AB01 F·G·H 날짜 선택과 첫날 빈 상태를 웹·모바일로 비교.
+- #1003 · AB01+ F3·G3 중복 요약 정리, H3 제외, 시간 자동 조정과 예외 흐름 명시.
+- #1003 · 12월 22일 두 번째 Figma 댓글 7건. 저장한 지도 진입, 달력, 온이, 검색 및 편집, 시간표와 PDF 검토.
+- #1003 · Figma 댓글 해결 및 전체 점검. 일차 중복 삭제, 시간 분석을 주간 계획표와 동기화한 디자인.
+
+## 2026-12-23 · #1003 후속 기획
+
+- 현재 Figma 144:2 기준으로 FE와 BE의 공동 편집, 성능 실험, 화면 개선과 ERD를 두 문서로 분리해 설계한다. 기존 런타임과 계약은 유지한다.
+- 결과물은 [FE 기획](docs/planning/map-collab/journey-planner-fe.md)과 [BE 기획 및 ERD](docs/planning/map-collab/journey-planner-be.md)다. C1~C6를 공유하며 수치는 실험 목표다. 다음 단계는 일자 이동과 충돌 예제의 계약 합의다.
+- 문서 링크, JSON 예시, Mermaid ERD 렌더링, planning-inputs, Odii 8개, diff 검사를 확인했다. Node 전체 테스트는 첫 실행 benchmark-compare 2건 실패, 수정 없이 재실행해 264건 통과·1건 생략. 런타임 구현·부하 실측은 범위 밖이다.
+
+- #1003 추가 요청. 기존 협업 코드를 기준으로 ERD와 FE용 명세를 재검토하고 방 수명·실시간 전송·동시 쓰기·재시도 정책을 명확히 한다.
+- #1003 · `docs/1003-journey-planner-design`에서 [BE 상세안](docs/planning/map-collab/journey-planner-be.md)과 [설계 파일](docs/planning/map-collab/planner-draft/)에 ERD·OpenAPI·WS·예시·제약 검증을 추가했다. FE 3절도 HTTP 영수증 기준으로 맞췄다. 런타임과 운영 계약은 그대로다.
+- PostgreSQL 17 격리 DB에서 제약 및 동일 opId 20개 연결 경합을 점검했다. revision 증가와 이벤트 기록은 각 1회였다. OpenAPI·예시·Mermaid·기획 입력 검증 통과. Node 전체 테스트에서 benchmark-compare 1건이 처음 실패했고 직렬 및 병렬 재실행은 각각 264건 통과·1건 생략했다. 다음 단계는 기존 방 순번과 생성 트랜잭션 보완 및 HTTP·WS 통합 검증이다.
+- #1003 추가 검토. OnMaru 플래너의 커서·일자별 편집·상태 전환을 현행 API와 대조하고 FE·BE 협의안, 구현 순서, 포트폴리오 검증 계획을 보완한다.
+- #1003 v0.2 · [FE 6~9절](docs/planning/map-collab/journey-planner-fe.md)과 [BE 8절](docs/planning/map-collab/journey-planner-be.md)에 Figma 화면 대응, FE 기준 커밋 50e7993, 커서 변경분·접속·포커스·임대 구분, 일자 변경과 C1~16 합의안을 기록했다. planner-draft의 OpenAPI·WS·examples와 verify.py를 갱신했다.
+- 검증은 verify.py(17개 operation, 내장 예시 24개, C1~3 및 추가 경계), Figma ID 및 상대 링크, planning-inputs, Odii 8개, diff, Node 직렬 264 통과·1 생략이다. FE/BE 런타임과 운영 계약은 그대로다. 다음은 S35 기준본 복원 보류와 날짜 변경 정책 합의, C1~3 두 브라우저 통합 재현이다.
+- #1003 편집 기간 재검토. 기존 지도방과 초대의 72시간 정책을 구분하고 장기 플랜 편집·재진입·회수 규약을 반영한다.
+- #1003 v0.3 · 공동 플랜 자동 만료 제거 제안. 지도 전용 방과 초대 링크는 각각 72시간 유지. BE 1.1절과 FE 7.0절, 과거 제안 상단, ERD·설계 SQL·OpenAPI·WS·예시를 맞췄다. 원본 목록 listMyPlans 추가. 기존 API·배포·Flyway는 그대로다.
+- 검증은 PostgreSQL 17 격리 DB 제약 및 72시간·90일 조건, verify.py(18개 operation·25개 예시), ERD 렌더, 링크, planning-inputs, Odii, diff 통과. 다음은 권한 회수·나가기·삭제 정책, 기존 클라이언트 분리와 스위퍼 경합 통합 검증이다.
+- #1003 후속. 현행 Viewport와 플래너의 H3 공간 조회·예산 필터·지도 상태 표시를 비교하고 FE·BE 통합 실험을 설계한다.
+- #1003 · docs/1003-journey-planner-design. journey-planner-be.md 9절과 journey-planner-fe.md 10절에 지도 조회·예산·C17~22 추가. planner-draft/viewport_probe.mjs로 FE 50e7993의 재귀 분할 최대 21회 모의 재현. viewport_replay.py로 합성 2,400점 비교. 기존 격자 소속 변경 7,159/22,730, 고정 격자·H3는 0. 실서비스 수치와 구분한다.
+- 설계·실험만 변경. 다음은 공개본 교체 후 캐시 적중/미스 시 409와 503 구분을 통합 검증하고 FE 분할 제거 전후를 측정한다. H3 채택은 고정 격자와 PostGIS 비용 비교 후 결정. Node 264 통과·1 생략, verify.py 18개 operation·25개 예시, planning-inputs·Odii·링크·diff 검증 통과.
+- #1003 범위 정정. 지도 조회 실험은 별도 유지하고 여행 플랜 자체의 일정 계산·동시 편집·화면 갱신·저장 고도화를 주제로 FE/BE 설계를 구체화한다.
+- #1003 플래너 중심으로 정리. journey-planner-fe.md 상단의 예약 충돌·대안 선택 흐름과 journey-planner-be.md 상단의 양방향 시간 계산·확정·포트폴리오 실험을 연결했다. planner-draft/schedule-c23.json, schedule_replay.py 추가. verify.py의 고정 시작 전 대기 계산을 보완했다.
+- 검증은 C23 목업 200→409→422→200, 합성 60일 299방문 두 분포 718자리의 가능 여부 차이 0건, verify.py·planning-inputs·Odii·링크·diff 통과. 서버/브라우저 성능 측정 전이다. 다음은 수동 이동 시간과 미정 정책 합의, 같은 목업으로 Spring 확정·WS 전달과 웹/모바일 복구 통합 검증이다.
+- #1003 기획 인계 점검. FE/BE 문서와 일정 실험 두 파일의 의존성·남은 정책을 확인하고 다른 LLM에서 쓸 전달 자료를 준비한다.
+- #1003 · journey-planner-brief.md에 PRD 요청문과 결정 목록을 남겼다. 로컬 out/onmaru-planner-v0.3.zip은 생성물 15개 파일 묶음으로 Git 추적 제외. 압축 해제본에서 schedule_replay.py와 verify.py, planning-inputs·Odii·diff 통과. 실시간 Figma·서버 검증과 정책 승인은 별도다.
+- #1003 · 12/27 실시간 플래너 정본 PRD·HTML, ERD와 Swagger, 직무별 측정 설계 통합.
+- #1003 · docs/1003-journey-planner-design에서 docs/domains/journey/features/realtime-planner/prd.md와 HTML·Swagger 작성. planner-draft의 날짜 제약과 check.sql 보완. 격리 PostgreSQL, 계약·재생, Chrome, 패키지, planning-inputs와 Odii 검사 통과. out/onmaru-planner-prd.zip 생성. 다음은 방 관리 4건과 보존 정책 승인, 실제 서버 통합 및 기준선 계측이다.
+- #1003 · 카카오 Local 정책 재검토와 비저장 탐색, 일정 저장 경계 및 화면·계약 변경을 진행한다.
+- #1003 · 통합안 v0.5와 place-search.html, 검색 2건, trip_catalog_source_ck 반영. 격리 PG, Chrome 1320·390·320, 압축본 계약과 계산 재생, 문서·계획 입력·Odii 검사 통과. 실제 공급자·로그 차단·기존 온기 자료 감사는 별도다.
+- #1003 · 상가정보 최신 배포본으로 전주 한옥마을 생활 장소 검색 가능성과 수동 핀 대체 범위 확인.
+- #1003 · 2026-09 전북 상가정보 실측을 evidence/jeonju-semas.md와 planner-draft/semas_probe.py에 기록. out/semas/jeonju.html은 1km 데모. ZIP 재실행과 Chrome 320·390·1320, 계획 입력·Odii·diff 통과. 카페·숙박 매장 독립 대조와 운영 적용은 후속이다.
+- #1003 · 지역과 반경을 구분하는 플래너 장소 찾기 Figma 수정 및 기존 DBML·Azimutt와 BE 계약 연계. FE 구현 제외.
+- #1003 · docs/1003-journey-planner-design. Figma 23~25 웹·모바일 28프레임과 S02·S28 연결, 통합 v0.6 검토안 35건, planner.dbml과 Azimutt 3종 갱신. 계약·기존 18건·Chrome Swagger 전환·계획 입력·Odii·diff 확인. 다음은 실제 지역 매핑과 상가 업종 검수 후 Flyway 및 Spring 구현.
+- #1003 · 장소 추가와 지도 표시 재점검, 기존 API 대비 차이 및 ERD 릴레이션 보고서 작성.
+- #1003 · place-review.html과 PDF에 웹·모바일 복귀 화면 4개 누락, v0.6 계약 증분과 지역 검색 FK를 정리했다. 피그마·서버 구현 변경 없음. 인계 전 추가 후 화면과 표시 필드 확정 필요.
+- #1003 · 웹·모바일의 일정 반영과 POI, 동행 수신·복구 화면 및 구현 가능성 재검토. DBML 기반 ERD 시각화, HTML 보고서 제외.
+- #1003 · Figma 26~31 총 56개 상태, 최초 92개 목적지와 같은 날짜 동행 연결 4개 확인. Azimutt 전체 131·플래너 30 PDF, OpenAPI 0.6.1, place_search.sql 및 place_replay.py 반영. 격리 PostgreSQL 동시성·재조회, 계약과 일정 재생, 계획 입력과 Odii 통과. 배포와 소켓 통합은 미실시.
+- #1003 · 12/28 플래너 시야·이탈·협업 흐름 진단 및 비교용 Figma 개선안 추가.
+- #1003 · Figma 비교안 B 330:2794에 26프레임 추가. 검색 실패→1km·저장→도보 10/15/20분·취소, 소리 코스 미리보기 시안. 36개 주요 연결 대상과 프레임 경계 검사. 정적 예시이며 실제 전환율과 접근성은 추후 사용자 테스트 필요.
+- #1003 · 온마루 P0~P2 첫 방문·비회원·동행·여행 당일·회고 UX 최종안 웹/모바일 Figma 연결 및 시각 검수.
+- #1003 · Figma 최종안 333:2080. 웹·모바일 각 36화면과 테스트 시작점 337:3249·337:3206. 프레임 경계, 기기별 링크, 대표 화면 확인. 링크 권한·일기 차감·비회원 저장은 제안이며 연동과 실제 사용자 검증 전이다.
+- #1003 · 별도 시안 비노출, 원본 여행 플래너의 비로그인 진입 및 초대 복귀 화면만 수정.
+- #1003 · 원본 144:2의 32~33행과 S32에서 비로그인·초대 진입을 분리. 별도 333:2080 시안 숨김. 인증 및 탭 상태는 시안이며 연동 전.
+- #1003 · 원본 플래너 144:2 전용 Figma 색상 변수 21개 생성. 웹·모바일 등 258개 프레임 색상 점검과 S01·S21·S44 시각 검수 완료.
+- #1003 · 플래너 지도 POI 7색 팔레트 변수 적용. 기본 지도, 온기, 장소 선택 상태 확인.
+- #1003 · 원본 S02 검색 경로, 지도 업종 핀, S46 메모와 지출, 온이의 날짜 선택 및 피드백 색상 조정.
+- #1003 · 05A~F 장소 탐색을 원본 장소 추가 뒤로 이동·확장. S46, S48~49A, 이동 알림 수정. 전주 3곳 상호·주소와 전북 음식문화플라자 메뉴 대조. 메뉴 태그는 현 API 미지원 제안, 72프레임 검사에서 기존 스크롤 내부 항목 외 경계 초과 없음. 서버·FE 미변경.
+- #1003 · 한옥 중심 전국 장소 검색 실제 데이터와 실행 API 검증. 전북 한정 예시 재검토.
+- #1003 · 전국 원본 256개 지역 코드와 공개 한옥 1,080건 수집. evidence/national-search.md 및 planner-draft의 수집·색인·검색·검증 4개 파일. 581 HTTP 검사, planning-inputs·Odii 통과. 원본 Figma 05 S02V~Z 적용. localhost:18741 검증 전용, 운영 통합 전.
+- #1003 · 전국 검색에서 일정 영속화까지 계약·ERD와 TourAPI 보완 근거 재검증, 추가 알림 실행 취소 색상 통일.
+- #1003 · docs/1003-journey-planner-design. v0.7 DBML·SQL·ERD PDF·Swagger·PRD와 TourAPI 7곳×2분류 실측 보고서, 피그마 188:393/844 민트 적용. 전국 581건, 실제 장소 4건 SQLite 저장 및 재시작, 임시 PG17 place_replay, 통합 35개 계약, DBML 변환, planning-inputs·Odii 통과. out/semas/save-04/proof.json. 다음 단계는 운영 발행 매핑과 Spring 권한·WS 통합. 운영 미배포.
+- #1003 · 장소 추가 검색창 통일, 사진·결과 없는 분류 및 직접 입력과 계약 일치 여부 점검.
+- #1003 · Figma S02/S28 검색창과 6종 아이콘, S02U/S03C 유형 선택, S02Z→Z1 확대. docs/api/planner/README.md에서 v0.7.1 연결. 직접 입력 6종 재시작·ALL 거부, 계약·SQL 동기화 및 PG 재검증 통과. 운영 미배포.
+- #1003 · 05B 웹 전체 화면의 진입, 스크롤, 추가 조회와 지역 전환 프로토타입 구체화.
+- #1003 · 05B 상세 웹 시안 15장, 356:3189부터 시작. 실제 500m와 kr-52111 음식점 각각 3페이지·한국집 0→2건. 연결 및 목록 스크롤 속성 확인, experience/web-05b.md에 기록.
+- #1003 · 피그마 전송 버튼·달력 강조 완화, 중복과 저장 분기 및 웹·모바일 안내 정리.
+- #1003 · Figma 144:2 상단 웹·모바일 링크 12개 대상 검증, 주요 프레임 315개 상호 겹침 0. 전송·달력 이미지 확인. 28~29 저장 분기와 2일차 검증용 화면 분리. 전체 프로토타입 통합 재생 미검증.
+- #1003 · 웹·모바일 플래너 재확인, FE Swagger와 WS 공통 계약, 지도 후보 제한, 정합성 및 부하 검증 착수.
+- #1008 · feature/1008-planner-contract. 로컬 Swagger 18083 및 FE zip, cursor 탭·배치, 지도 승인 후보와 JDBC outbox 초안. 계약 검사·선택 Gradle·격리 PG 통과. 다음은 PLANNER 방 수명 전환 및 저장 API. 배포 없음.
+- #1008 추가 · 날짜 이동, 잠금·공간 성능, WS 기준과 Figma 인계.
+- #1008 · Figma 362:2307, FE zip 재생성, grid·load_search·redis_bench·move_tail·pg_locks·cursor 검사. evidence/load-1008.md 참고. Spring 일정 저장과 Redis 서버 연동은 미완료.
+- #1008 · Spring 일정 API 실연결 및 통합 부하 검증 요청.
+
+## 2026-12-28 #1008 · feature/1008-planner-contract
+
+Spring planner 컨트롤러·V074·outbox/Redis·일기 워커·검색과 통합 부하 실행기 추가. docs/domains/journey/features/realtime-planner/evidence/spring-1008.md 기준. Spring 2개 컨텍스트와 임시 PG/Redis에서 전국 893,199건 적재 시험 2회 통과. unit-contract 선택 회귀와 지도 방·카탈로그 통과. Docker 데몬 불가로 V058 Testcontainers 5건 미검증. 실제 인증·카카오·AI 생성기 및 운영 연결 풀, 다중 서버 커서, 전체 마이그레이션은 릴리스 전 확인한다. 운영 반영 없음.
+
+- #1008 후속 요청. Docker 전체 이력, 인증·릴레이·장애 및 모니터링과 계약 대조 재검증.
+
+## #1008 Docker 후속 검증 완료
+
+V001~074 적용, V058 Testcontainers 포함 선택 회귀 71/71, 별도 PlannerHttpTests Docker 부하 성공. docs/domains/journey/features/realtime-planner/evidence/docker-1008.md 및 CSV 참조. REST 34/34 성공 표본 구조 검증. 초대 inviteId 노출, actor 순번, 다중 서버 커서, 실패 후 outbox 재예약과 모니터 추가. 로컬 Grafana 13008만 관측용으로 유지한다. OAuth 및 외부 카카오·생성기 실호출과 실제 브라우저 측정은 제외했다. 운영 미배포.
+
+- #1008 기존 AI 재사용, 추천 대화와 이전 대화, 일기 실제 생성 경로 및 통합 검증 요청.
+
+### #1008 · 온이 백엔드 연결 후속
+feature/1008-planner-contract. 기존 FastAPI JourneyLlmService와 GeminiAdapter, Spring 서명 헤더를 재사용했다. V075·DBML, 대화/이력·일기 워커, OpenAPI 0.8 및 FE ZIP을 갱신했다. Docker 두 서버와 전국 893,199건, REST 36개 응답 대조 통과. 관련 Gradle 회귀 71건, pytest 305건 통과. 실 Gemini는 키가 없어 제외했다. 검증 조건과 배포 설정은 docs/domains/journey/features/realtime-planner/evidence/ai-1008.md 참고. 미배포.
+추가 요청 #1008 · 온이 일기의 장별 삽화 생성과 서사 연결, API 검증
+V076·일기 삽화 0.9 적용. Docker 통합 3장 생성 응답 + 1장 429 대체, 본인/동행 분리, 장별 3문단 확인. REST 37/37. 실 모델 품질과 과금 미검증.
+추가 #1008 · 로컬 온마루 Gemini 실호출. 2.5 Flash 404, 3.5 Flash Lite로 4장 생성. 2.5 Flash Image와 3.1 Flash Lite Image 429. out/diary-live/Jeonju.pdf는 별도 OpenAI 삽화 시안. planner.py 길이 지시 조정, pytest test_planner 통과. 운영 설정 미변경.
+추가 #1008 · FE 착수 전 실호출 모델 기본값 및 일기 계약과 배포 조건 확인
+#1008 FE 재검증 · Docker REST 37/37, AI 305 통과 1 제외, Compose 양쪽 config 및 ZIP 검증. 배포 AI 이미지의 planner 경로 확인 및 스테이징 인증, Gemini 이미지 한도와 기본 이미지 준비 필요.
+#1008 · AI 원본 저장소 이식, 기본 삽화·스테이징·인증·브라우저·장기 부하 확인 요청
+사용자 결정 · 2026-12-28 공개 및 스테이징 보류. #1008 최신 develop V074 반영, 신규 V075~077 정리. 공통 삽화·개인 이미지 분리. Docker 38/38 및 Chrome WSS 두 컨텍스트 통과. AI #206 별도 worktree. 실 카카오·실제 FE 미검증. 결제 미연결, 가격 정책은 제안.
+#1008 FE 착수 자료, API 전수 대조와 운영 전 검증 순서 정리. 공개와 배포 보류 유지.
+
+#1008 feature/1008-planner-contract · FE ZIP 0.9.2-draft, START-HERE와 api-index, release-readiness 추가. HTTP 양방향 경로 및 저장된 성공 응답 40/40 확인. CORS 임대·방 헤더 추가 및 회귀 통과. 실제 FE·카카오와 장시간 검증은 미완료, 공개 보류.
+2026-12-28 #1008 최종 로컬 부하 재검증과 성능 개선 전후 기록. 공개 보류.
+
+#1008 로컬 최종 · V078 두 글자 GIN + strpos, 방별 수신 권한 일괄 확인, heartbeat와 종료 시 경합 보완. evidence/search-1008.md와 CSV·SVG·요약 로그 참고. 2시간 132725/132725 이후 WS 변경, 최종 100초 1775/1775, HTTP 40/40, Chrome pair, 20명·100명 통과. 카페 회귀 및 2시간 중계 재시도 원인 추가 확인 필요. 외부 공개·실서버 배포 보류.
+#1008 추가 · 고빈도 검색 최적화와 독립 JVM 장애 복구를 로컬에서 검증한다.
+
+#1008 · V079 전국 고빈도 검색과 독립 JVM 양방향 종료 복구 통과. evidence/hot-failover-1008.md, .txt 참고. 전체 계약 40/40, 페이지 45/45. Outbox 재처리까지 약 30초. 로컬 검증 범위 유지.
+#1008 플래너 운영 관측성, 장애 감지, 관리자 가시성 점검 및 로컬 검증
+
+- #1008 로컬 운영 진단 추가. 관리자 API, PlannerOperations, Grafana 7패널, Prometheus 경보. Docker 70초 1255/1255, 관리자 및 협업 회귀, promtool 통과. 다음은 공개 보류 해제 후 스테이징 OTLP·알림 및 실사용자 검증.
+
+- #1008 · #1009 로컬 면접용 보고서 대조. V079 번호 중복은 통합 전 조정 필요.
+- #1008 일반 지도마루에서 공개 장소 검색 및 반경별 탐색에 같은 카탈로그의 읽기 전용 조회 재사용. 플래너 인증·편집 경계 유지.
+- #1008 지도마루 초기 목록 20건과 줌별 공간 조회 비용 확인.
+- #1008 / FE #578 지도 20건 커서·H3 레벨 4~5·중심 거리순 1~3. 지도 SQL/부하 회귀 테스트 통과. 로컬 Docker oni578-map-catalog와 GridPreview 18085 사용. 운영 미배포.
+- #1008 지도마루 목록 페이징 20건과 지도 밀도별 표시 분리.
+
+- #1008 #1009 로컬 통합, V079 검색 유지 및 V080 보상, 스테이징 제외 요청.
+- #1003 #1008 지도마루 유지, 여정 지도와 산책 동선 연결 검토.
+
+- #1003 #1008 지도와 일정 연결. 한옥 지도에서 체험 단독 분류 제외, 날짜별 지도 및 addVisit afterClientId 명령 연동. docs/api/map-zoom-v2.md 참조. 임시 PostGIS와 Redis에서 PlannerHttpTests 통과. 대전 표본 목록과 지도 3·4·7·9·12 레벨 모두 2곳 확인. 운영 변경 없음.
+- #1003 지도 500m 희소 셀 개별 표시 및 테마 정리 요청.
+- #1003 지도마루 주변 검색 범위 확장과 희소 지역 방향 안내.
+- #1003 지도 검색에만 3km·5km 허용. MapCatalogSearchControllerTest 통과 및 로컬 검색 두 반경 응답 확인.
+- #1003 지도마루 행정구역 집계 누락 시 레벨 8~10도 H3로 집계. MapHexagonsTest 통과.
+- #1003 대전 지도 맛집·카페·시장 조회 누락 및 로딩 확인.
+- #1003 preview_daejeon.py로 로컬 전용 한식·찻집 후보와 전통시장 421건 추가. 중복 실행 0건, 지도 3개 필터 Chrome 확인. 운영 미반영.
+- #1003 운영 지도 검색 404, 초기 로딩 복구 및 카페 분류 확인.

@@ -16,6 +16,7 @@ final class PlanWriter {
     UUID plan;
     final Set<UUID> changed=new LinkedHashSet<>();
     final ArrayNode created=JSON.createArrayNode();
+    final Map<UUID,UUID> addedByClient = new HashMap<>();
     boolean meta;
 
     PlanWriter(PlanDb q,UUID user,JsonNode body,String route) throws Exception {
@@ -114,8 +115,14 @@ final class PlanWriter {
         list.remove(stop);
         var anchor=action.path("anchor");
         var after=anchor.path("afterStopId");
-        int pos=after.isNull()?0:list.indexOf(id(anchor,"afterStopId"))+1;
-        check(after.isNull()||pos>0,422,"INVALID_ANCHOR");
+        UUID previous=after.isNull()?null:id(anchor,"afterStopId");
+        if(anchor.hasNonNull("afterClientId")){
+            check(add && after.isNull(),422,"INVALID_ANCHOR");
+            previous=addedByClient.get(id(anchor,"afterClientId"));
+            check(previous!=null,422,"INVALID_ANCHOR");
+        }
+        int pos=previous==null?0:list.indexOf(previous)+1;
+        check(previous==null||pos>0,422,"INVALID_ANCHOR");
         UUID a=pos==0?null:list.get(pos-1), b=pos==list.size()?null:list.get(pos);
         check(Objects.equals(anchor.path("beforeStopId").asText(null),b==null?null:b.toString()),422,"INVALID_ANCHOR");
         q.update("DELETE FROM trip_legs WHERE day_id=? AND from_stop_id=? AND to_stop_id=?",d,a,b);
@@ -145,7 +152,9 @@ final class PlanWriter {
                     !place.has("catalogRevisionId"))==1,409,"PLACE_CHANGED");
             }
             if(action.path("memo").isTextual()) q.update("INSERT INTO trip_memos VALUES(?,?,1)",stop,action.get("memo").asText());
-            created.addObject().put("clientId",id(action,"clientId").toString()).put("stopId",stop.toString());
+            UUID client=id(action,"clientId");
+            check(addedByClient.putIfAbsent(client,stop)==null,422,"DUPLICATE_CLIENT_ID");
+            created.addObject().put("clientId",client.toString()).put("stopId",stop.toString());
         }else q.update("UPDATE trip_stops SET day_id=?,position=?,fixed_start_min=? WHERE id=?",d,pos+1,number(action,"fixedStartMin"),stop);
         link(d,a,stop,action.path("incomingLeg"));
         link(d,stop,b,action.path("outgoingLeg"));

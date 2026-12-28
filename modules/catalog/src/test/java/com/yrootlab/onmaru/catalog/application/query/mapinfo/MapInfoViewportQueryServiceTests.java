@@ -68,9 +68,9 @@ class MapInfoViewportQueryServiceTests {
                 MapInfoCategory.valueOf("HANOK"), null, null, "ko-KR", 100));
 
         assertThat(response.appliedCategories())
-                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE");
+                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE");
         assertThat(MapInfoCategoryMapping.queryValues(MapInfoCategory.valueOf("HANOK")))
-                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE");
+                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE");
     }
 
     @Test

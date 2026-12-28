@@ -52,9 +52,9 @@ class MapInfoQueryServiceTests {
                 "ko-KR", 30, "REGION_NAME", null, null));
 
         assertThat(port.query.canonicalCategories())
-                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE");
+                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE");
         assertThat(response.appliedCategories())
-                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE");
+                .containsExactly("HANOK", "HANOK_STAY", "HANOK_CAFE");
     }
 
     @Test

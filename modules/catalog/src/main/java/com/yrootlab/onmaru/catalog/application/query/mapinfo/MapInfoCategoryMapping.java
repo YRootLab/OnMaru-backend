@@ -10,7 +10,8 @@ public final class MapInfoCategoryMapping {
     public static final String VERSION = "map-category-v1";
 
     private static final Map<MapInfoCategory, List<String>> MAPPING = Map.ofEntries(
-            Map.entry(MapInfoCategory.HANOK, List.of("HANOK", "HANOK_STAY", "HANOK_CAFE", "HANOK_EXPERIENCE")),
+            // 체험 분류 단독으로는 한옥 건축물임을 보장하지 않는다. 체험 필터에서만 노출한다.
+            Map.entry(MapInfoCategory.HANOK, List.of("HANOK", "HANOK_STAY", "HANOK_CAFE")),
             Map.entry(MapInfoCategory.SPOT, List.of("HANOK", "HISTORIC_SITE", "CULTURE_ART", "HANOK_VILLAGE", "GOTAEK", "SPOT")),
             Map.entry(MapInfoCategory.EXPERIENCE, List.of("HANOK_EXPERIENCE", "LOCAL_SCENE", "EXPERIENCE")),
             Map.entry(MapInfoCategory.CULTURE, List.of("CULTURE", "CULTURE_ART", "CULTURAL_HERITAGE")),

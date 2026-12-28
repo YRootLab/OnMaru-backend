@@ -231,7 +231,7 @@ class JdbcTourApiCatalogPublisherTests {
         assertThat(mapList.items()).extracting(item -> item.name())
                 .containsExactlyInAnyOrder("북촌 한옥", "전주 남부시장");
         var viewport = new JdbcMapViewportQueryRepository(dataSource).find(new MapInfoViewportQuery(
-                new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 5, MapInfoCategory.ALL,
+                new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 3, MapInfoCategory.ALL,
                 null, null, "ko-KR", 500));
         assertThat(viewport.totalCountInViewport()).isEqualTo(2);
         assertThat(viewport.renderMode().name()).isEqualTo("PLACE");
@@ -708,7 +708,15 @@ class JdbcTourApiCatalogPublisherTests {
                 page.quarantinedCount(), page.skippedCount(), fetchedAt);
 
         var repository = new JdbcMapViewportQueryRepository(dataSource);
-        for (int level : List.of(5, 6)) {
+        var near = repository.find(new MapInfoViewportQuery(
+                new MapInfoBounds(126.9, 37.5, 127.1, 37.7), 1,
+                MapInfoCategory.ALL, null, null, "ko-KR", 1));
+        assertThat(near.renderMode()).isEqualTo(MapInfoRenderMode.PLACE);
+        assertThat(near.totalCountInViewport()).isEqualTo(2);
+        assertThat(near.items()).hasSize(1);
+        assertThat(near.coverage()).isEqualTo("PARTIAL");
+
+        for (int level : List.of(2, 3, 4, 5, 6)) {
             var viewport = repository.find(new MapInfoViewportQuery(
                     new MapInfoBounds(126.9, 37.5, 127.1, 37.7), level,
                     MapInfoCategory.ALL, null, null, "ko-KR", 1));
