@@ -172,6 +172,7 @@ class AdminApiWebBoundaryTests {
         String placeId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
         String[] paths = {
                 "/api/v1/admin/dashboard/summary",
+                "/api/v1/admin/dashboard/planner",
                 "/api/v1/admin/users",
                 "/api/v1/admin/users/" + memberId + "/sanctions",
                 "/api/v1/admin/curations",
@@ -191,6 +192,18 @@ class AdminApiWebBoundaryTests {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/v1/admin/users/" + memberId + "/sanctions/" + sanctionId).with(csrf()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void plannerStatusRequiresAdminAndDisablesCaching() throws Exception {
+        String bearer = "Bearer " + tokenCodec.issue(new AdminPrincipal(
+                UUID.fromString("00000000-0000-0000-0000-000000000597"),
+                "admin-cookie-test@onmaru.kr", AdminRole.ADMIN));
+        mockMvc.perform(get("/api/v1/admin/dashboard/planner").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.state").exists())
+                .andExpect(jsonPath("$.localSockets").value(0));
     }
 
     @Test

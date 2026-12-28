@@ -119,6 +119,10 @@ class JourneyLlmService:
             proposal["stops"] = []
         else:
             proposal["stops"] = [
-                stop for stop in stops if isinstance(stop, dict) and stop.get("ref") in allowed
+                stop
+                for stop in stops
+                if isinstance(stop, dict)
+                and isinstance(stop.get("ref"), str)
+                and stop.get("ref") in allowed
             ][:12]
         return proposal

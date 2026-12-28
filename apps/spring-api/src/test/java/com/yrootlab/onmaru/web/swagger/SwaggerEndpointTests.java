@@ -30,6 +30,19 @@ class SwaggerEndpointTests {
     private MockMvc mockMvc;
 
     @Test
+    void plannerPreviewServesReadOnlySwaggerAndBothContracts() throws Exception {
+        String prefix = "/planner-contract/";
+        String page = mockMvc.perform(get(prefix + "swagger.html"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(page).contains("SwaggerUIBundle", "supportedSubmitMethods:[]");
+        mockMvc.perform(get(prefix + "planner-room.openapi.json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/trip-plans/{planId}/commands'].post.operationId").exists());
+        mockMvc.perform(get(prefix + "planner-room.ws.schema.json"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$['$defs'].uuid.format").value("uuid"));
+    }
+
+    @Test
     @DisplayName("탐색 생성 OpenAPI는 저장 여정 CreateRequest와 충돌하지 않고 정본 요청 필드를 노출한다")
     void explorationCreateRequestMatchesCanonicalJourneyContract() throws Exception {
         var runtime = runtimeOpenApi();

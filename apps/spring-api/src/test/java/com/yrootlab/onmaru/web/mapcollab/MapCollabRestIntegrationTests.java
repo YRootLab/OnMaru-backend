@@ -122,7 +122,7 @@ class MapCollabRestIntegrationTests {
         var result = new CreateMapRoomUseCase.CreateRoomResult(
                 room,
                 MemberRole.OWNER,
-                "token-abc-12345678901234567890123456789012",
+                UUID.randomUUID(), "token-abc-12345678901234567890123456789012",
                 "https://onmaru.site/map?invite=token-abc-12345678901234567890123456789012",
                 now.plusSeconds(72 * 3600)
         );
@@ -206,7 +206,7 @@ class MapCollabRestIntegrationTests {
     @DisplayName("POST /api/v1/map-rooms/{roomId}/invites: 초대 발급 성공 201 Created")
     void issueInviteSuccess() throws Exception {
         UUID roomId = UUID.randomUUID();
-        var inviteResult = new IssueMapRoomInviteUseCase.IssueInviteResult(
+        var inviteResult = new IssueMapRoomInviteUseCase.IssueInviteResult(UUID.randomUUID(),
                 "token-invite-12345678901234567890123456789012",
                 "https://onmaru.site/map?invite=token-invite-12345678901234567890123456789012",
                 now.plusSeconds(72 * 3600)

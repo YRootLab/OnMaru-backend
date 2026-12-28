@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+output=$(mktemp -d)
+trap 'rm -rf "$output"' EXIT
+scripts/generate-database-docs "$output"
+python3 scripts/database/compare.py docs/database/generated "$output"

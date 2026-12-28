@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="2020" role="img" aria-label="identity ERD">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#536878"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30" font-size="22">identity: actual tables and FK relations</text>
+<path d="M780,320 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (admin_id) REFERENCES onmaru.identity_admin_accounts(id)</title></path>
+<path d="M260,640 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (actor_admin_id) REFERENCES onmaru.identity_admin_accounts(id)</title></path>
+<path d="M780,640 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (admin_id) REFERENCES onmaru.identity_admin_accounts(id)</title></path>
+<path d="M1300,640 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)</title></path>
+<path d="M260,960 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (exploration_id) REFERENCES onmaru.discovery_explorations(id)</title></path>
+<path d="M260,960 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)</title></path>
+<path d="M780,960 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)</title></path>
+<path d="M260,1280 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE</title></path>
+<path d="M780,1280 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (created_by) REFERENCES onmaru.identity_admin_accounts(id)</title></path>
+<path d="M780,1280 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)</title></path>
+<path d="M780,1280 L1300,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revoked_by) REFERENCES onmaru.identity_admin_accounts(id)</title></path>
+<path d="M260,1600 L260,70" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (exploration_id) REFERENCES onmaru.discovery_explorations(id)</title></path>
+<path d="M260,1600 L1300,710" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (guest_id) REFERENCES onmaru.identity_guests(id)</title></path>
+<path d="M780,1600 L1300,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)</title></path>
+<rect x="20" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="92" font-size="14">onmaru.discovery_explorations</text>
+<text x="30" y="115" font-size="13">id : uuid</text>
+<text x="30" y="135" font-size="13">owner_member_id : uuid</text>
+<text x="30" y="155" font-size="13">owner_guest_id : uuid</text>
+<text x="30" y="175" font-size="13">state_version : int4</text>
+<text x="30" y="195" font-size="13">board : jsonb</text>
+<text x="30" y="215" font-size="13">pinned_refs : jsonb</text>
+<text x="30" y="235" font-size="13">excluded_refs : jsonb</text>
+<text x="30" y="255" font-size="13">region_id : uuid</text>
+<text x="30" y="275" font-size="13">expires_at : timestamptz</text>
+<text x="30" y="305" font-size="13">+ 7 columns — see schema.md</text>
+<rect x="540" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="92" font-size="14">onmaru.identity_admin_access_token_revocations</text>
+<text x="550" y="115" font-size="13">jti_hash : varchar</text>
+<text x="550" y="135" font-size="13">admin_id : uuid</text>
+<text x="550" y="155" font-size="13">expires_at : timestamptz</text>
+<text x="550" y="175" font-size="13">revoked_at : timestamptz</text>
+<rect x="1060" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="92" font-size="14">onmaru.identity_admin_accounts</text>
+<text x="1070" y="115" font-size="13">id : uuid</text>
+<text x="1070" y="135" font-size="13">email : varchar</text>
+<text x="1070" y="155" font-size="13">password_hash : varchar</text>
+<text x="1070" y="175" font-size="13">nickname : varchar</text>
+<text x="1070" y="195" font-size="13">role : identity_admin_role</text>
+<text x="1070" y="215" font-size="13">status : identity_admin_account_status</text>
+<text x="1070" y="235" font-size="13">last_login_at : timestamptz</text>
+<text x="1070" y="255" font-size="13">created_at : timestamptz</text>
+<text x="1070" y="275" font-size="13">updated_at : timestamptz</text>
+<text x="1070" y="305" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="20" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="412" font-size="14">onmaru.identity_admin_audit_log</text>
+<text x="30" y="435" font-size="13">id : uuid</text>
+<text x="30" y="455" font-size="13">actor_admin_id : uuid</text>
+<text x="30" y="475" font-size="13">action : varchar</text>
+<text x="30" y="495" font-size="13">resource_type : varchar</text>
+<text x="30" y="515" font-size="13">resource_id : varchar</text>
+<text x="30" y="535" font-size="13">reason : varchar</text>
+<text x="30" y="555" font-size="13">note : varchar</text>
+<text x="30" y="575" font-size="13">before_state : jsonb</text>
+<text x="30" y="595" font-size="13">after_state : jsonb</text>
+<text x="30" y="625" font-size="13">+ 2 columns — see schema.md</text>
+<rect x="540" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="412" font-size="14">onmaru.identity_admin_sessions</text>
+<text x="550" y="435" font-size="13">token_hash : varchar</text>
+<text x="550" y="455" font-size="13">admin_id : uuid</text>
+<text x="550" y="475" font-size="13">created_at : timestamptz</text>
+<text x="550" y="495" font-size="13">last_seen_at : timestamptz</text>
+<text x="550" y="515" font-size="13">expires_at : timestamptz</text>
+<text x="550" y="535" font-size="13">revoked_at : timestamptz</text>
+<text x="550" y="555" font-size="13">rotated_to_hash : varchar</text>
+<rect x="1060" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="412" font-size="14">onmaru.identity_deletion_ledger</text>
+<text x="1070" y="435" font-size="13">member_id : uuid</text>
+<text x="1070" y="455" font-size="13">requested_at : timestamptz</text>
+<text x="1070" y="475" font-size="13">completed_at : timestamptz</text>
+<text x="1070" y="495" font-size="13">status : identity_deletion_status</text>
+<text x="1070" y="515" font-size="13">reason : varchar</text>
+<rect x="20" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="732" font-size="14">onmaru.identity_exploration_grants</text>
+<text x="30" y="755" font-size="13">member_id : uuid</text>
+<text x="30" y="775" font-size="13">exploration_id : uuid</text>
+<text x="30" y="795" font-size="13">expires_at : timestamptz</text>
+<rect x="540" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="732" font-size="14">onmaru.identity_external_accounts</text>
+<text x="550" y="755" font-size="13">id : uuid</text>
+<text x="550" y="775" font-size="13">member_id : uuid</text>
+<text x="550" y="795" font-size="13">provider : varchar</text>
+<text x="550" y="815" font-size="13">issuer : varchar</text>
+<text x="550" y="835" font-size="13">subject : varchar</text>
+<text x="550" y="855" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="732" font-size="14">onmaru.identity_guests</text>
+<text x="1070" y="755" font-size="13">id : uuid</text>
+<text x="1070" y="775" font-size="13">token_hash : varchar</text>
+<text x="1070" y="795" font-size="13">expires_at : timestamptz</text>
+<text x="1070" y="815" font-size="13">revoked_at : timestamptz</text>
+<rect x="20" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1052" font-size="14">onmaru.identity_member_profiles</text>
+<text x="30" y="1075" font-size="13">member_id : uuid</text>
+<text x="30" y="1095" font-size="13">display_name : varchar</text>
+<text x="30" y="1115" font-size="13">character_id : varchar</text>
+<text x="30" y="1135" font-size="13">background_id : varchar</text>
+<text x="30" y="1155" font-size="13">created_at : timestamptz</text>
+<text x="30" y="1175" font-size="13">updated_at : timestamptz</text>
+<text x="30" y="1195" font-size="13">onboarding_completed : bool</text>
+<rect x="540" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1052" font-size="14">onmaru.identity_member_sanctions</text>
+<text x="550" y="1075" font-size="13">id : uuid</text>
+<text x="550" y="1095" font-size="13">member_id : uuid</text>
+<text x="550" y="1115" font-size="13">status : identity_member_sanction_status</text>
+<text x="550" y="1135" font-size="13">reason : varchar</text>
+<text x="550" y="1155" font-size="13">starts_at : timestamptz</text>
+<text x="550" y="1175" font-size="13">ends_at : timestamptz</text>
+<text x="550" y="1195" font-size="13">created_by : uuid</text>
+<text x="550" y="1215" font-size="13">revoked_by : uuid</text>
+<text x="550" y="1235" font-size="13">revoked_at : timestamptz</text>
+<text x="550" y="1265" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="1060" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1052" font-size="14">onmaru.identity_members</text>
+<text x="1070" y="1075" font-size="13">id : uuid</text>
+<text x="1070" y="1095" font-size="13">status : identity_member_status</text>
+<text x="1070" y="1115" font-size="13">created_at : timestamptz</text>
+<rect x="20" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1372" font-size="14">onmaru.identity_oauth_states</text>
+<text x="30" y="1395" font-size="13">state_hash : varchar</text>
+<text x="30" y="1415" font-size="13">guest_id : uuid</text>
+<text x="30" y="1435" font-size="13">browser_nonce_hash : varchar</text>
+<text x="30" y="1455" font-size="13">exploration_id : uuid</text>
+<text x="30" y="1475" font-size="13">provider : varchar</text>
+<text x="30" y="1495" font-size="13">return_path : varchar</text>
+<text x="30" y="1515" font-size="13">expires_at : timestamptz</text>
+<text x="30" y="1535" font-size="13">consumed_at : timestamptz</text>
+<text x="30" y="1555" font-size="13">pkce_verifier_hash : varchar</text>
+<rect x="540" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1372" font-size="14">onmaru.identity_sessions</text>
+<text x="550" y="1395" font-size="13">token_hash : varchar</text>
+<text x="550" y="1415" font-size="13">member_id : uuid</text>
+<text x="550" y="1435" font-size="13">created_at : timestamptz</text>
+<text x="550" y="1455" font-size="13">last_seen_at : timestamptz</text>
+<text x="550" y="1475" font-size="13">absolute_expires_at : timestamptz</text>
+<text x="550" y="1495" font-size="13">revoked_at : timestamptz</text>
+<rect x="1060" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1372" font-size="14">onmaru.identity_valid_guests</text>
+<text x="1070" y="1395" font-size="13">id : uuid</text>
+<text x="1070" y="1415" font-size="13">token_hash : varchar</text>
+<text x="1070" y="1435" font-size="13">expires_at : timestamptz</text>
+<rect x="20" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1692" font-size="14">onmaru.identity_valid_oauth_states</text>
+<text x="30" y="1715" font-size="13">state_hash : varchar</text>
+<text x="30" y="1735" font-size="13">guest_id : uuid</text>
+<text x="30" y="1755" font-size="13">browser_nonce_hash : varchar</text>
+<text x="30" y="1775" font-size="13">exploration_id : uuid</text>
+<text x="30" y="1795" font-size="13">provider : varchar</text>
+<text x="30" y="1815" font-size="13">return_path : varchar</text>
+<text x="30" y="1835" font-size="13">expires_at : timestamptz</text>
+<rect x="540" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1692" font-size="14">onmaru.identity_valid_sessions</text>
+<text x="550" y="1715" font-size="13">token_hash : varchar</text>
+<text x="550" y="1735" font-size="13">member_id : uuid</text>
+<text x="550" y="1755" font-size="13">created_at : timestamptz</text>
+<text x="550" y="1775" font-size="13">last_seen_at : timestamptz</text>
+<text x="550" y="1795" font-size="13">absolute_expires_at : timestamptz</text>
+</svg>

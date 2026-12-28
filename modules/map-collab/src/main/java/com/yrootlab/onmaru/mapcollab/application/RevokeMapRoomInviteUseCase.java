@@ -60,6 +60,7 @@ public final class RevokeMapRoomInviteUseCase {
                     now
             );
             roomRepository.revokeInvite(roomId, inviteId, now, revokeEvent);
+            actor.observeCommittedSequence(nextSeq);
         }
     }
 }

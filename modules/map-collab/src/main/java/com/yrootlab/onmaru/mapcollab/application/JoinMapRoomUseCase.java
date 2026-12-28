@@ -101,6 +101,7 @@ public final class JoinMapRoomUseCase {
                     now
             );
             roomRepository.addMember(member, joinEvent);
+            actor.observeCommittedSequence(nextSeq);
             roomEventPublisher.publishEvent(joinEvent, null, displayName);
         }
 

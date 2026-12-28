@@ -8,6 +8,7 @@ import org.flywaydb.core.Flyway;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
+import com.yrootlab.onmaru.testing.performance.CiLayerEvidence;
 
 /**
  * One PostgreSQL container and one migrated template database per test JVM.
@@ -16,7 +17,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 public final class SharedPostgresFixture {
 
-    private static final DockerImageName IMAGE = DockerImageName.parse("postgis/postgis:17-3.5-alpine");
+    private static final DockerImageName IMAGE = DockerImageName.parse("postgis/postgis:17-3.5-alpine@sha256:894f570c0cf0664ed5576a8fd5d5bfb8fb1b19d592885b686c3a88c8bd90c41f");
     private static final int PORT = 5432;
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
@@ -47,20 +48,20 @@ public final class SharedPostgresFixture {
                 .withEnv("POSTGRES_USER", USERNAME)
                 .withEnv("POSTGRES_PASSWORD", PASSWORD)
                 .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-        container.start();
+        CiLayerEvidence.measure("testcontainers", "postgis", container::start);
         try (Connection admin = adminConnection()) {
             admin.createStatement().execute("CREATE DATABASE " + TEMPLATE);
         }
         try (Connection template = DriverManager.getConnection(jdbcUrl(TEMPLATE), USERNAME, PASSWORD)) {
             PostgresTestDatabase.reset(template);
         }
-        Flyway.configure()
+        Flyway flyway = Flyway.configure()
                 .dataSource(jdbcUrl(TEMPLATE), USERNAME, PASSWORD)
                 .locations("classpath:db/migration/baseline")
                 .baselineOnMigrate(true)
                 .baselineVersion("0")
-                .load()
-                .migrate();
+                .load();
+        CiLayerEvidence.measure("flyway", "template_migration", flyway::migrate);
     }
 
     private static Connection adminConnection() throws SQLException {

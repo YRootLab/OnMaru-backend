@@ -9,7 +9,7 @@ import { selectToolkitSource } from './helpers/ci-observability-toolkit.mjs';
 
 const fixtureDir = resolve('scripts/test/fixtures/ci-observability');
 const adapter = resolve('scripts/benchmark/ci-observability.py');
-const toolkitSha = '7ecbb89aae771604d9c1c532cf123f239e279110';
+const toolkitSha = 'a1f6fdcc9c2d5c4f7a44edf2f0b5162ea084b23a';
 const toolkitPath = selectToolkitSource();
 const repository = 'YRootLab/OnMaru-backend';
 

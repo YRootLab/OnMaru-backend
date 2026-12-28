@@ -1,10 +1,20 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const allChecks = Object.freeze({ hygiene: true, java: true, contract: true, ai: true });
-const globalPrefixes = ['.github/', 'build-logic/', 'gradle/', 'scripts/ci/', 'scripts/test/'];
+const globalPrefixes = ['.github/', 'build-logic/', 'gradle/', 'scripts/benchmark/', 'scripts/ci/', 'scripts/test/'];
 const globalFiles = new Set([
   'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'scripts/verify-contracts',
 ]);
+
+export function needsDatabaseGate(files) {
+  return files.length === 0 || files.some(file =>
+    file.startsWith('apps/spring-api/src/main/resources/db/migration/') ||
+    file.startsWith('scripts/database/') || file.startsWith('gradle/') ||
+    file.startsWith('build-logic/') || file.endsWith('.gradle.kts') || file === 'scripts/generate-database-docs' ||
+    file === 'scripts/ci/database-docs-gate' || file === '.github/workflows/ci.yml' ||
+    file === 'apps/spring-api/src/test/java/com/yrootlab/onmaru/testing/postgres/DatabaseDocumentationTests.java' ||
+    file.startsWith('docs/database/generated/'));
+}
 
 export function selectCiChecks(changedFiles) {
   const files = [...new Set(changedFiles.map((file) => file.trim()).filter(Boolean))];
@@ -33,6 +43,7 @@ async function main() {
   if (!changedFilesPath) throw new Error('--changed-files is required');
 
   const checks = selectCiChecks((await readFile(changedFilesPath, 'utf8')).split(/\r?\n/));
+  checks.database = needsDatabaseGate((await readFile(changedFilesPath, 'utf8')).split(/\r?\n/).filter(Boolean));
   const output = Object.entries(checks).map(([name, enabled]) => `${name}=${enabled}`).join('\n') + '\n';
   if (githubOutputPath) await writeFile(githubOutputPath, output, { flag: 'a' });
   else process.stdout.write(output);

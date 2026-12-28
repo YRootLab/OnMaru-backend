@@ -23,6 +23,12 @@ class HomeWebBoundaryTests {
 
     @Test
     void exposesCanonicalHomeResourcesAndSafeCompatibilityAliases() throws Exception {
+        mockMvc.perform(get("/api/v1/home/festivals"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.schemaVersion").value("1.2"))
+                .andExpect(jsonPath("$.items").isArray());
+
         mockMvc.perform(get("/api/v1/home/curated-courses"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))

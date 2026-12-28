@@ -22,6 +22,18 @@ class LocalDevelopmentCorsConfigurationTests {
     private MockMvc mockMvc;
 
     @Test
+    void allowsPlannerAndLeaseHeadersForCredentialedRequests() throws Exception {
+        mockMvc.perform(options("/api/v1/trip-plans/plan/stops/visit/lease")
+                        .header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "DELETE")
+                        .header("Access-Control-Request-Headers", "X-CSRF-TOKEN,X-Onmaru-Planner,X-Plan-Session,X-Plan-Lease"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Headers", containsStringIgnoringCase("X-Plan-Session")))
+                .andExpect(header().string("Access-Control-Allow-Headers", containsStringIgnoringCase("X-Plan-Lease")))
+                .andExpect(header().string("Access-Control-Allow-Headers", containsStringIgnoringCase("X-Onmaru-Planner")));
+    }
+
+    @Test
     void allowsCorsPreflightFromEverySupportedLocalDevelopmentPort() throws Exception {
         for (var port = 3000; port <= 3008; port++) {
             var origin = "http://localhost:" + port;

@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="2340" role="img" aria-label="other ERD">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#536878"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30" font-size="22">other: actual tables and FK relations</text>
+<path d="M1300,320 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (snapshot_id) REFERENCES onmaru.ai_source_revocation_snapshots(snapshot_id) ON DELETE CASCADE</title></path>
+<path d="M260,960 L780,710" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (created_by) REFERENCES onmaru.identity_members(id)</title></path>
+<path d="M260,1280 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.selected_discovery_revisions(id)</title></path>
+<path d="M260,1600 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.selected_discovery_revisions(id)</title></path>
+<path d="M780,1600 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (run_id) REFERENCES onmaru.selected_discovery_runs(id)</title></path>
+<path d="M1300,1600 L1300,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M1300,1600 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.selected_discovery_revisions(id)</title></path>
+<path d="M780,1920 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.selected_discovery_revisions(id)</title></path>
+<path d="M1300,1920 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (base_revision_id) REFERENCES onmaru.selected_discovery_revisions(id)</title></path>
+<path d="M1300,1920 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (id) REFERENCES onmaru.selected_discovery_runs(id)</title></path>
+<rect x="20" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="92" font-size="14">onmaru.ai_source_revision_associations</text>
+<text x="30" y="115" font-size="13">public_id : varchar</text>
+<text x="30" y="135" font-size="13">place_id : uuid</text>
+<text x="30" y="155" font-size="13">revision_id : uuid</text>
+<rect x="540" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="92" font-size="14">onmaru.ai_source_revocation_events</text>
+<text x="550" y="115" font-size="13">sequence : int8</text>
+<text x="550" y="135" font-size="13">scope : varchar</text>
+<text x="550" y="155" font-size="13">source_type : varchar</text>
+<text x="550" y="175" font-size="13">source_id : varchar</text>
+<text x="550" y="195" font-size="13">source_revision : varchar</text>
+<text x="550" y="215" font-size="13">place_id : uuid</text>
+<text x="550" y="235" font-size="13">revoked_at : timestamptz</text>
+<text x="550" y="255" font-size="13">reason_code : varchar</text>
+<rect x="1060" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="92" font-size="14">onmaru.ai_source_revocation_snapshot_places</text>
+<text x="1070" y="115" font-size="13">snapshot_id : uuid</text>
+<text x="1070" y="135" font-size="13">public_id : varchar</text>
+<rect x="20" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="412" font-size="14">onmaru.ai_source_revocation_snapshots</text>
+<text x="30" y="435" font-size="13">snapshot_id : uuid</text>
+<text x="30" y="455" font-size="13">watermark : int8</text>
+<text x="30" y="475" font-size="13">active_revision_id : uuid</text>
+<text x="30" y="495" font-size="13">created_at : timestamptz</text>
+<rect x="540" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="412" font-size="14">onmaru.ai_source_revocation_state</text>
+<text x="550" y="435" font-size="13">id : int2</text>
+<text x="550" y="455" font-size="13">sequence : int8</text>
+<text x="550" y="475" font-size="13">updated_at : timestamptz</text>
+<rect x="1060" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="412" font-size="14">onmaru.catalog_place_identity</text>
+<text x="1070" y="435" font-size="13">id : uuid</text>
+<text x="1070" y="455" font-size="13">created_at : timestamptz</text>
+<rect x="20" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="732" font-size="14">onmaru.content_tag_overrides</text>
+<text x="30" y="755" font-size="13">id : uuid</text>
+<text x="30" y="775" font-size="13">target_type : content_tag_override_target</text>
+<text x="30" y="795" font-size="13">target_id : uuid</text>
+<text x="30" y="815" font-size="13">label : varchar</text>
+<text x="30" y="835" font-size="13">action : content_tag_override_action</text>
+<text x="30" y="855" font-size="13">reason : text</text>
+<text x="30" y="875" font-size="13">created_by : uuid</text>
+<text x="30" y="895" font-size="13">created_at : timestamptz</text>
+<text x="30" y="915" font-size="13">expires_at : timestamptz</text>
+<rect x="540" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="732" font-size="14">onmaru.identity_members</text>
+<text x="550" y="755" font-size="13">id : uuid</text>
+<text x="550" y="775" font-size="13">status : identity_member_status</text>
+<text x="550" y="795" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="732" font-size="14">onmaru.k_contents</text>
+<text x="1070" y="755" font-size="13">id : uuid</text>
+<text x="1070" y="775" font-size="13">title : varchar</text>
+<text x="1070" y="795" font-size="13">normalized_title : varchar</text>
+<text x="1070" y="815" font-size="13">work_type : varchar</text>
+<text x="1070" y="835" font-size="13">release_year : int2</text>
+<text x="1070" y="855" font-size="13">season_key : varchar</text>
+<text x="1070" y="875" font-size="13">status : varchar</text>
+<text x="1070" y="895" font-size="13">verified_by : varchar</text>
+<text x="1070" y="915" font-size="13">verified_at : timestamptz</text>
+<text x="1070" y="945" font-size="13">+ 4 columns — see schema.md</text>
+<rect x="20" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1052" font-size="14">onmaru.selected_discovery_active</text>
+<text x="30" y="1075" font-size="13">singleton : bool</text>
+<text x="30" y="1095" font-size="13">revision_id : uuid</text>
+<text x="30" y="1115" font-size="13">activated_at : timestamptz</text>
+<rect x="540" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1052" font-size="14">onmaru.selected_discovery_approval_audit</text>
+<text x="550" y="1075" font-size="13">id : uuid</text>
+<text x="550" y="1095" font-size="13">content_id : varchar</text>
+<text x="550" y="1115" font-size="13">action : varchar</text>
+<text x="550" y="1135" font-size="13">actor : varchar</text>
+<text x="550" y="1155" font-size="13">list_hash : bpchar</text>
+<text x="550" y="1175" font-size="13">detail_hash : bpchar</text>
+<text x="550" y="1195" font-size="13">evidence_ref : text</text>
+<text x="550" y="1215" font-size="13">recorded_at : timestamptz</text>
+<rect x="1060" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1052" font-size="14">onmaru.selected_discovery_approvals</text>
+<text x="1070" y="1075" font-size="13">content_id : varchar</text>
+<text x="1070" y="1095" font-size="13">list_hash : bpchar</text>
+<text x="1070" y="1115" font-size="13">detail_hash : bpchar</text>
+<text x="1070" y="1135" font-size="13">role : varchar</text>
+<text x="1070" y="1155" font-size="13">source_fingerprint : text</text>
+<text x="1070" y="1175" font-size="13">detail_reviewed : bool</text>
+<text x="1070" y="1195" font-size="13">rights_reviewed : bool</text>
+<text x="1070" y="1215" font-size="13">evidence_ref : text</text>
+<text x="1070" y="1235" font-size="13">approved_by : varchar</text>
+<text x="1070" y="1265" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="20" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1372" font-size="14">onmaru.selected_discovery_candidates</text>
+<text x="30" y="1395" font-size="13">revision_id : uuid</text>
+<text x="30" y="1415" font-size="13">content_id : varchar</text>
+<text x="30" y="1435" font-size="13">raw : jsonb</text>
+<text x="30" y="1455" font-size="13">list_hash : bpchar</text>
+<text x="30" y="1475" font-size="13">detail_hash : bpchar</text>
+<text x="30" y="1495" font-size="13">hash_schema_version : varchar</text>
+<text x="30" y="1515" font-size="13">policy_version : varchar</text>
+<text x="30" y="1535" font-size="13">decision : varchar</text>
+<text x="30" y="1555" font-size="13">role : varchar</text>
+<text x="30" y="1585" font-size="13">+ 3 columns — see schema.md</text>
+<rect x="540" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1372" font-size="14">onmaru.selected_discovery_checkpoints</text>
+<text x="550" y="1395" font-size="13">run_id : uuid</text>
+<text x="550" y="1415" font-size="13">operation : varchar</text>
+<text x="550" y="1435" font-size="13">filter_value : varchar</text>
+<text x="550" y="1455" font-size="13">page_number : int4</text>
+<text x="550" y="1475" font-size="13">received : int4</text>
+<text x="550" y="1495" font-size="13">expected : int4</text>
+<text x="550" y="1515" font-size="13">candidate_count : int4</text>
+<text x="550" y="1535" font-size="13">quarantine_count : int4</text>
+<rect x="1060" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1372" font-size="14">onmaru.selected_discovery_public_items</text>
+<text x="1070" y="1395" font-size="13">revision_id : uuid</text>
+<text x="1070" y="1415" font-size="13">content_id : varchar</text>
+<text x="1070" y="1435" font-size="13">place_id : uuid</text>
+<text x="1070" y="1455" font-size="13">role : varchar</text>
+<text x="1070" y="1475" font-size="13">region_code : varchar</text>
+<text x="1070" y="1495" font-size="13">raw : jsonb</text>
+<rect x="20" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1692" font-size="14">onmaru.selected_discovery_public_visible</text>
+<text x="30" y="1715" font-size="13">revision_id : uuid</text>
+<text x="30" y="1735" font-size="13">content_id : varchar</text>
+<text x="30" y="1755" font-size="13">place_id : uuid</text>
+<text x="30" y="1775" font-size="13">role : varchar</text>
+<text x="30" y="1795" font-size="13">region_code : varchar</text>
+<text x="30" y="1815" font-size="13">raw : jsonb</text>
+<rect x="540" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1692" font-size="14">onmaru.selected_discovery_quarantines</text>
+<text x="550" y="1715" font-size="13">id : uuid</text>
+<text x="550" y="1735" font-size="13">revision_id : uuid</text>
+<text x="550" y="1755" font-size="13">content_id : varchar</text>
+<text x="550" y="1775" font-size="13">reason_code : varchar</text>
+<text x="550" y="1795" font-size="13">decision : varchar</text>
+<text x="550" y="1815" font-size="13">policy_reason : varchar</text>
+<text x="550" y="1835" font-size="13">raw : jsonb</text>
+<rect x="1060" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1692" font-size="14">onmaru.selected_discovery_revisions</text>
+<text x="1070" y="1715" font-size="13">id : uuid</text>
+<text x="1070" y="1735" font-size="13">base_revision_id : uuid</text>
+<text x="1070" y="1755" font-size="13">status : varchar</text>
+<text x="1070" y="1775" font-size="13">policy_version : varchar</text>
+<text x="1070" y="1795" font-size="13">hash_schema_version : varchar</text>
+<text x="1070" y="1815" font-size="13">added_count : int4</text>
+<text x="1070" y="1835" font-size="13">changed_count : int4</text>
+<text x="1070" y="1855" font-size="13">unchanged_count : int4</text>
+<text x="1070" y="1875" font-size="13">missing_count : int4</text>
+<text x="1070" y="1905" font-size="13">+ 7 columns — see schema.md</text>
+<rect x="20" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="2012" font-size="14">onmaru.selected_discovery_runs</text>
+<text x="30" y="2035" font-size="13">id : uuid</text>
+<text x="30" y="2055" font-size="13">due_at : timestamptz</text>
+<text x="30" y="2075" font-size="13">status : varchar</text>
+<text x="30" y="2095" font-size="13">detail_requests : int4</text>
+<text x="30" y="2115" font-size="13">failure_code : varchar</text>
+<text x="30" y="2135" font-size="13">started_at : timestamptz</text>
+<text x="30" y="2155" font-size="13">finished_at : timestamptz</text>
+<rect x="540" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="2012" font-size="14">onmaru.tourapi_detail_snapshots</text>
+<text x="550" y="2035" font-size="13">content_id : varchar</text>
+<text x="550" y="2055" font-size="13">content_type_id : varchar</text>
+<text x="550" y="2075" font-size="13">category : varchar</text>
+<text x="550" y="2095" font-size="13">status : varchar</text>
+<text x="550" y="2115" font-size="13">overview_length : int4</text>
+<text x="550" y="2135" font-size="13">payload : jsonb</text>
+<text x="550" y="2155" font-size="13">intro_payload : jsonb</text>
+<text x="550" y="2175" font-size="13">info_payload : jsonb</text>
+<text x="550" y="2195" font-size="13">payload_sha256 : varchar</text>
+<text x="550" y="2225" font-size="13">+ 4 columns — see schema.md</text>
+<rect x="1060" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="2012" font-size="14">onmaru.web_idempotency_receipts</text>
+<text x="1070" y="2035" font-size="13">subject_id : varchar</text>
+<text x="1070" y="2055" font-size="13">idempotency_key : uuid</text>
+<text x="1070" y="2075" font-size="13">method : varchar</text>
+<text x="1070" y="2095" font-size="13">path : varchar</text>
+<text x="1070" y="2115" font-size="13">payload_fingerprint : varchar</text>
+<text x="1070" y="2135" font-size="13">response_status : int4</text>
+<text x="1070" y="2155" font-size="13">response_headers : jsonb</text>
+<text x="1070" y="2175" font-size="13">response_body : jsonb</text>
+<text x="1070" y="2195" font-size="13">created_at : timestamptz</text>
+</svg>

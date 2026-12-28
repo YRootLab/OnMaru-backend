@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="2340" role="img" aria-label="catalog ERD">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#536878"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30" font-size="22">catalog: actual tables and FK relations</text>
+<path d="M260,320 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M780,320 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (canonical_place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M780,320 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M780,320 L1300,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (updated_by) REFERENCES onmaru.identity_admin_accounts(id)</title></path>
+<path d="M1300,320 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (provider, dataset, source_code, valid_from) REFERENCES onmaru.catalog_region_source_codes(provider, dataset, source_code, valid_from)</title></path>
+<path d="M1300,320 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<path d="M260,640 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (base_revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M780,640 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M780,640 L260,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (public_place_id) REFERENCES onmaru.catalog_place_public_ids(public_id)</title></path>
+<path d="M1300,640 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M1300,640 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M1300,640 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_ref_id) REFERENCES onmaru.catalog_place_sources(id)</title></path>
+<path d="M260,960 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M260,960 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_ref_id) REFERENCES onmaru.catalog_place_sources(id)</title></path>
+<path d="M780,960 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M780,960 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_ref_id) REFERENCES onmaru.catalog_place_sources(id)</title></path>
+<path d="M1300,960 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M1300,960 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_ref_id) REFERENCES onmaru.catalog_place_sources(id)</title></path>
+<path d="M260,1280 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M260,1280 L1300,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id, place_id) REFERENCES onmaru.catalog_place_versions(revision_id, place_id)</title></path>
+<path d="M260,1280 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M1300,1280 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M1300,1280 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M1300,1280 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_ref_id) REFERENCES onmaru.catalog_place_sources(id)</title></path>
+<path d="M260,1600 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M780,1600 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M1300,1600 L780,1030" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (place_id) REFERENCES onmaru.catalog_place_identity(id)</title></path>
+<path d="M1300,1600 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<path d="M1300,1600 L260,390" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)</title></path>
+<path d="M1300,1600 L780,1350" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (source_ref_id) REFERENCES onmaru.catalog_place_sources(id)</title></path>
+<path d="M260,1920 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<path d="M780,1920 L1300,1670" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (provider, dataset, source_code, valid_from) REFERENCES onmaru.catalog_region_source_codes(provider, dataset, source_code, valid_from)</title></path>
+<path d="M1300,1920 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<path d="M260,2240 L260,1990" fill="none" stroke="#536878" marker-end="url(#arrow)"><title>FOREIGN KEY (parent_id) REFERENCES onmaru.catalog_regions(id)</title></path>
+<rect x="20" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="92" font-size="14">onmaru.catalog_active_datasets</text>
+<text x="30" y="115" font-size="13">dataset : varchar</text>
+<text x="30" y="135" font-size="13">revision_id : uuid</text>
+<text x="30" y="155" font-size="13">activated_at : timestamptz</text>
+<rect x="540" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="92" font-size="14">onmaru.catalog_admin_curation_overrides</text>
+<text x="550" y="115" font-size="13">id : uuid</text>
+<text x="550" y="135" font-size="13">canonical_place_id : uuid</text>
+<text x="550" y="155" font-size="13">category : varchar</text>
+<text x="550" y="175" font-size="13">included : bool</text>
+<text x="550" y="195" font-size="13">badges : jsonb</text>
+<text x="550" y="215" font-size="13">source_revision_id : uuid</text>
+<text x="550" y="235" font-size="13">version : int8</text>
+<text x="550" y="255" font-size="13">updated_by : uuid</text>
+<text x="550" y="275" font-size="13">created_at : timestamptz</text>
+<text x="550" y="305" font-size="13">+ 1 columns — see schema.md</text>
+<rect x="1060" y="70" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="92" font-size="14">onmaru.catalog_datalab_region_mappings</text>
+<text x="1070" y="115" font-size="13">provider : varchar</text>
+<text x="1070" y="135" font-size="13">dataset : varchar</text>
+<text x="1070" y="155" font-size="13">source_code : varchar</text>
+<text x="1070" y="175" font-size="13">valid_from : date</text>
+<text x="1070" y="195" font-size="13">valid_to : date</text>
+<text x="1070" y="215" font-size="13">region_id : uuid</text>
+<text x="1070" y="235" font-size="13">level : catalog_region_level</text>
+<text x="1070" y="255" font-size="13">name : varchar</text>
+<text x="1070" y="275" font-size="13">source_url : text</text>
+<text x="1070" y="305" font-size="13">+ 4 columns — see schema.md</text>
+<rect x="20" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="412" font-size="14">onmaru.catalog_dataset_revisions</text>
+<text x="30" y="435" font-size="13">id : uuid</text>
+<text x="30" y="455" font-size="13">dataset : varchar</text>
+<text x="30" y="475" font-size="13">status : catalog_dataset_status</text>
+<text x="30" y="495" font-size="13">base_revision_id : uuid</text>
+<text x="30" y="515" font-size="13">source_observed_at : timestamptz</text>
+<text x="30" y="535" font-size="13">fetched_at : timestamptz</text>
+<text x="30" y="555" font-size="13">published_at : timestamptz</text>
+<rect x="540" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="412" font-size="14">onmaru.catalog_external_places</text>
+<text x="550" y="435" font-size="13">provider : varchar</text>
+<text x="550" y="455" font-size="13">external_id : varchar</text>
+<text x="550" y="475" font-size="13">place_id : uuid</text>
+<text x="550" y="495" font-size="13">public_place_id : varchar</text>
+<text x="550" y="515" font-size="13">name : varchar</text>
+<text x="550" y="535" font-size="13">region_code : varchar</text>
+<text x="550" y="555" font-size="13">location : geography</text>
+<text x="550" y="575" font-size="13">provenance : varchar</text>
+<text x="550" y="595" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="390" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="412" font-size="14">onmaru.catalog_hanok_detail_versions</text>
+<text x="1070" y="435" font-size="13">revision_id : uuid</text>
+<text x="1070" y="455" font-size="13">place_id : uuid</text>
+<text x="1070" y="475" font-size="13">type : varchar</text>
+<text x="1070" y="495" font-size="13">hours : text</text>
+<text x="1070" y="515" font-size="13">parking : text</text>
+<text x="1070" y="535" font-size="13">homepage : text</text>
+<text x="1070" y="555" font-size="13">source_ref_id : uuid</text>
+<rect x="20" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="732" font-size="14">onmaru.catalog_kto_korean_content_versions</text>
+<text x="30" y="755" font-size="13">revision_id : uuid</text>
+<text x="30" y="775" font-size="13">source_ref_id : uuid</text>
+<text x="30" y="795" font-size="13">contentid : varchar</text>
+<text x="30" y="815" font-size="13">contenttypeid : varchar</text>
+<text x="30" y="835" font-size="13">title : varchar</text>
+<text x="30" y="855" font-size="13">addr1 : text</text>
+<text x="30" y="875" font-size="13">addr2 : text</text>
+<text x="30" y="895" font-size="13">zipcode : varchar</text>
+<text x="30" y="915" font-size="13">areacode : varchar</text>
+<text x="30" y="945" font-size="13">+ 20 columns — see schema.md</text>
+<rect x="540" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="732" font-size="14">onmaru.catalog_kto_korean_info_versions</text>
+<text x="550" y="755" font-size="13">revision_id : uuid</text>
+<text x="550" y="775" font-size="13">source_ref_id : uuid</text>
+<text x="550" y="795" font-size="13">serialnum : varchar</text>
+<text x="550" y="815" font-size="13">infoname : varchar</text>
+<text x="550" y="835" font-size="13">infotext : text</text>
+<text x="550" y="855" font-size="13">fldgubun : varchar</text>
+<text x="550" y="875" font-size="13">raw_hash : varchar</text>
+<rect x="1060" y="710" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="732" font-size="14">onmaru.catalog_kto_korean_intro_versions</text>
+<text x="1070" y="755" font-size="13">revision_id : uuid</text>
+<text x="1070" y="775" font-size="13">source_ref_id : uuid</text>
+<text x="1070" y="795" font-size="13">heritage1 : varchar</text>
+<text x="1070" y="815" font-size="13">heritage2 : varchar</text>
+<text x="1070" y="835" font-size="13">heritage3 : varchar</text>
+<text x="1070" y="855" font-size="13">infocenter : text</text>
+<text x="1070" y="875" font-size="13">opendate : text</text>
+<text x="1070" y="895" font-size="13">restdate : text</text>
+<text x="1070" y="915" font-size="13">expguide : text</text>
+<text x="1070" y="945" font-size="13">+ 9 columns — see schema.md</text>
+<rect x="20" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1052" font-size="14">onmaru.catalog_place_content_tag_versions</text>
+<text x="30" y="1075" font-size="13">revision_id : uuid</text>
+<text x="30" y="1095" font-size="13">place_id : uuid</text>
+<text x="30" y="1115" font-size="13">position : int4</text>
+<text x="30" y="1135" font-size="13">label : varchar</text>
+<text x="30" y="1155" font-size="13">score : numeric</text>
+<text x="30" y="1175" font-size="13">source : content_tag_source</text>
+<text x="30" y="1195" font-size="13">algorithm_version : varchar</text>
+<text x="30" y="1215" font-size="13">source_hash : varchar</text>
+<text x="30" y="1235" font-size="13">generated_at : timestamptz</text>
+<rect x="540" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1052" font-size="14">onmaru.catalog_place_identity</text>
+<text x="550" y="1075" font-size="13">id : uuid</text>
+<text x="550" y="1095" font-size="13">created_at : timestamptz</text>
+<rect x="1060" y="1030" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1052" font-size="14">onmaru.catalog_place_image_versions</text>
+<text x="1070" y="1075" font-size="13">revision_id : uuid</text>
+<text x="1070" y="1095" font-size="13">place_id : uuid</text>
+<text x="1070" y="1115" font-size="13">position : int4</text>
+<text x="1070" y="1135" font-size="13">origin_img_url : text</text>
+<text x="1070" y="1155" font-size="13">small_image_url : text</text>
+<text x="1070" y="1175" font-size="13">image_name : varchar</text>
+<text x="1070" y="1195" font-size="13">source_ref_id : uuid</text>
+<text x="1070" y="1215" font-size="13">rights_note : text</text>
+<rect x="20" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1372" font-size="14">onmaru.catalog_place_public_ids</text>
+<text x="30" y="1395" font-size="13">public_id : varchar</text>
+<text x="30" y="1415" font-size="13">place_id : uuid</text>
+<text x="30" y="1435" font-size="13">created_at : timestamptz</text>
+<rect x="540" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1372" font-size="14">onmaru.catalog_place_sources</text>
+<text x="550" y="1395" font-size="13">id : uuid</text>
+<text x="550" y="1415" font-size="13">place_id : uuid</text>
+<text x="550" y="1435" font-size="13">provider : varchar</text>
+<text x="550" y="1455" font-size="13">dataset : varchar</text>
+<text x="550" y="1475" font-size="13">external_id : varchar</text>
+<text x="550" y="1495" font-size="13">language : varchar</text>
+<text x="550" y="1515" font-size="13">fetched_at : timestamptz</text>
+<text x="550" y="1535" font-size="13">payload_hash : varchar</text>
+<rect x="1060" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1372" font-size="14">onmaru.catalog_place_versions</text>
+<text x="1070" y="1395" font-size="13">revision_id : uuid</text>
+<text x="1070" y="1415" font-size="13">place_id : uuid</text>
+<text x="1070" y="1435" font-size="13">source_ref_id : uuid</text>
+<text x="1070" y="1455" font-size="13">region_id : uuid</text>
+<text x="1070" y="1475" font-size="13">name : varchar</text>
+<text x="1070" y="1495" font-size="13">category : varchar</text>
+<text x="1070" y="1515" font-size="13">address : text</text>
+<text x="1070" y="1535" font-size="13">location : geography</text>
+<text x="1070" y="1555" font-size="13">overview : text</text>
+<text x="1070" y="1585" font-size="13">+ 3 columns — see schema.md</text>
+<rect x="20" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="1692" font-size="14">onmaru.catalog_region_boundaries</text>
+<text x="30" y="1715" font-size="13">boundary_revision : varchar</text>
+<text x="30" y="1735" font-size="13">region_id : uuid</text>
+<text x="30" y="1755" font-size="13">geometry : geometry</text>
+<text x="30" y="1775" font-size="13">source_name : varchar</text>
+<text x="30" y="1795" font-size="13">rights_note : text</text>
+<text x="30" y="1815" font-size="13">observed_at : timestamptz</text>
+<rect x="540" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="1692" font-size="14">onmaru.catalog_region_source_code_verifications</text>
+<text x="550" y="1715" font-size="13">provider : varchar</text>
+<text x="550" y="1735" font-size="13">dataset : varchar</text>
+<text x="550" y="1755" font-size="13">source_code : varchar</text>
+<text x="550" y="1775" font-size="13">valid_from : date</text>
+<text x="550" y="1795" font-size="13">official_source_url : text</text>
+<text x="550" y="1815" font-size="13">verified_at : timestamptz</text>
+<text x="550" y="1835" font-size="13">verified_by : varchar</text>
+<rect x="1060" y="1670" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="1692" font-size="14">onmaru.catalog_region_source_codes</text>
+<text x="1070" y="1715" font-size="13">provider : varchar</text>
+<text x="1070" y="1735" font-size="13">dataset : varchar</text>
+<text x="1070" y="1755" font-size="13">source_code : varchar</text>
+<text x="1070" y="1775" font-size="13">valid_from : date</text>
+<text x="1070" y="1795" font-size="13">region_id : uuid</text>
+<text x="1070" y="1815" font-size="13">valid_to : date</text>
+<rect x="20" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="30" y="2012" font-size="14">onmaru.catalog_regions</text>
+<text x="30" y="2035" font-size="13">id : uuid</text>
+<text x="30" y="2055" font-size="13">parent_id : uuid</text>
+<text x="30" y="2075" font-size="13">code : varchar</text>
+<text x="30" y="2095" font-size="13">name : varchar</text>
+<text x="30" y="2115" font-size="13">level : catalog_region_level</text>
+<text x="30" y="2135" font-size="13">active : bool</text>
+<rect x="540" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="550" y="2012" font-size="14">onmaru.catalog_screen_hanok_placements</text>
+<text x="550" y="2035" font-size="13">place_id : varchar</text>
+<text x="550" y="2055" font-size="13">media_type : varchar</text>
+<text x="550" y="2075" font-size="13">work_title : varchar</text>
+<text x="550" y="2095" font-size="13">subtitle : text</text>
+<text x="550" y="2115" font-size="13">tags : jsonb</text>
+<text x="550" y="2135" font-size="13">source_url : text</text>
+<text x="550" y="2155" font-size="13">source_title : text</text>
+<text x="550" y="2175" font-size="13">published_at : timestamptz</text>
+<rect x="1060" y="1990" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
+<text x="1070" y="2012" font-size="14">onmaru.identity_admin_accounts</text>
+<text x="1070" y="2035" font-size="13">id : uuid</text>
+<text x="1070" y="2055" font-size="13">email : varchar</text>
+<text x="1070" y="2075" font-size="13">password_hash : varchar</text>
+<text x="1070" y="2095" font-size="13">nickname : varchar</text>
+<text x="1070" y="2115" font-size="13">role : identity_admin_role</text>
+<text x="1070" y="2135" font-size="13">status : identity_admin_account_status</text>
+<text x="1070" y="2155" font-size="13">last_login_at : timestamptz</text>
+<text x="1070" y="2175" font-size="13">created_at : timestamptz</text>
+<text x="1070" y="2195" font-size="13">updated_at : timestamptz</text>
+<text x="1070" y="2225" font-size="13">+ 1 columns — see schema.md</text>
+</svg>

@@ -19,6 +19,7 @@ from onmaru_ai.corpus.index import (
 from onmaru_ai.corpus.rest import install_corpus_rest
 from onmaru_ai.corpus.sync import InMemoryCorpusStore
 from onmaru_ai.observability import TelemetrySink, create_telemetry_sink, install_observability
+from onmaru_ai.planner import install_planner
 from onmaru_ai.providers.gemini.adapter import GeminiAdapter
 from onmaru_ai.providers.gemini.models import GeminiConfig, GeminiPricing
 from onmaru_ai.providers.gemini.transport import HttpxGeminiTransport
@@ -61,13 +62,29 @@ def create_app(
 
     app = FastAPI(title="OnMaru AI")
     install_observability(app, telemetry_sink or create_telemetry_sink())
+    journey = _journey_llm(provider, environ)
+    env = os.environ if environ is None else environ
+    writer = None
+    if journey is not None:
+        writer = GeminiAdapter(
+            GeminiConfig(
+                model_alias="planner-diary",
+                model_name=env.get("ONMARU_GEMINI_MODEL_NAME", "gemini-3.5-flash-lite"),
+                max_output_tokens=8192,
+                pricing=GeminiPricing(input_micros_per_million=0, output_micros_per_million=0),
+            ),
+            HttpxGeminiTransport(),
+            api_key=provider.get("gemini.api-key").current,
+            telemetry_sink=telemetry_sink or create_telemetry_sink(),
+        )
+    install_planner(app, provider, journey, writer, env)
     install_internal_auth(
         app,
         provider,
         rag_activation_log=rag_activation_log,
         rag_retriever=rag_retriever,
         rag_feature_enabled=_rag_feature_enabled(environ),
-        journey_llm=_journey_llm(provider, environ),
+        journey_llm=journey,
     )
     install_corpus_rest(
         app,
@@ -118,7 +135,7 @@ def _journey_llm(secret_provider: SecretProvider, environ: Mapping[str, str] | N
     config = GeminiConfig(
         model_alias="journey-planner",
         model_name=(os.environ if environ is None else environ).get(
-            "ONMARU_GEMINI_MODEL_NAME", "gemini-2.5-flash"
+            "ONMARU_GEMINI_MODEL_NAME", "gemini-3.5-flash-lite"
         ),
         max_output_tokens=2048,
         pricing=GeminiPricing(input_micros_per_million=0, output_micros_per_million=0),

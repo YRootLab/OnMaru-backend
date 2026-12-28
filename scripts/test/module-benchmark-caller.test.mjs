@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workflowPath = '.github/workflows/module-benchmark.yml';
-const toolkitSha = '7ecbb89aae771604d9c1c532cf123f239e279110';
+const toolkitSha = 'a1f6fdcc9c2d5c4f7a44edf2f0b5162ea084b23a';
 
 test('shadow benchmark caller uses the pinned read-only Toolkit contract', async () => {
   const workflow = await readFile(workflowPath, 'utf8');

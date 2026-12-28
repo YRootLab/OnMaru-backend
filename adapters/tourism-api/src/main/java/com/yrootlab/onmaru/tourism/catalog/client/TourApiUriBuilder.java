@@ -46,6 +46,12 @@ public final class TourApiUriBuilder {
         return build("searchKeyword2", params);
     }
 
+    public URI searchFestival(String eventStartDate, int pageNo, int numOfRows) {
+        Map<String, String> params = pageParams(pageNo, numOfRows);
+        params.put("eventStartDate", requireNonBlank(eventStartDate, "eventStartDate"));
+        return build("searchFestival2", params);
+    }
+
     public URI legalDistrictCodes(int pageNo, int numOfRows, boolean fullList) {
         Map<String, String> params = pageParams(pageNo, numOfRows);
         params.put("lDongListYn", fullList ? "Y" : "N");

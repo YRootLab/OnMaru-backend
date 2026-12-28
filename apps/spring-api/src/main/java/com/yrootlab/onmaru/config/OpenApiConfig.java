@@ -47,6 +47,24 @@ public class OpenApiConfig {
     }
 
     @Bean
+    public GroupedOpenApi stampApis() {
+        return GroupedOpenApi.builder().group("06-stamp-book")
+                .pathsToMatch("/api/v1/stamps", "/api/v1/stamps/**", "/api/v1/me/stamp-book",
+                        "/api/v1/me/stamp-ranking", "/api/v1/me/stamp-rewards", "/api/v1/me/stamp-rewards/**",
+                        "/api/v1/me/rewards/**", "/api/v1/places/*/check-ins")
+                .addOpenApiCustomizer(api -> {
+                    api.getComponents().addSecuritySchemes("cookieAuth", new SecurityScheme()
+                            .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.COOKIE).name("__Host-onmaru-session"));
+                    api.getPaths().forEach((path, item) -> {
+                        if (item.getGet() != null) {
+                            item.getGet().setSecurity(path.startsWith("/api/v1/stamps") ? java.util.List.of()
+                                    : java.util.List.of(new SecurityRequirement().addList("cookieAuth")));
+                        }
+                    });
+                }).build();
+    }
+
+    @Bean
     public GroupedOpenApi allApis() {
         return GroupedOpenApi.builder()
                 .group("00. 전체 API (All APIs)")

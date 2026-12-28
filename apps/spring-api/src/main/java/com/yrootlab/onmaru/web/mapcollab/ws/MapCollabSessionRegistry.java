@@ -15,6 +15,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
 import java.time.Instant;
+import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -48,6 +49,14 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
     // roomId -> memberId -> latest cursor
     private final Map<UUID, Map<UUID, CursorRecord>> pendingCursors = new ConcurrentHashMap<>();
 
+    // One active pointing tab per member. A stale tab must not clear another tab's cursor.
+    private final Map<UUID, Map<UUID, String>> pointingTabs = new ConcurrentHashMap<>();
+
+    @PreDestroy
+    void stopFlusher() {
+        cursorFlusher.shutdownNow();
+    }
+
     public record CursorRecord(
             UUID memberId,
             String displayName,
@@ -62,6 +71,7 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
         final UUID memberId;
         final String displayName;
         final Instant connectedAt;
+        volatile boolean retiring;
         final AtomicInteger pendingMessageCount = new AtomicInteger(0);
 
         public SessionContext(
@@ -114,6 +124,8 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
         // Check concurrent connections per member <= 3. If 4th, terminate oldest with SUPERSEDED
         while (sessionList.size() >= MapCollabLimits.MAX_CONCURRENT_WS_PER_MEMBER) {
             SessionContext oldest = sessionList.remove(0);
+            roomSessions.get(roomId).remove(oldest.session().getId());
+            clearPointingTab(oldest);
             try {
                 if (oldest.session().isOpen()) {
                     oldest.session().close(STATUS_SUPERSEDED);
@@ -133,6 +145,13 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
             var sessions = entry.getValue();
             SessionContext ctx = sessions.remove(session.getId());
             if (ctx != null) {
+                ctx.retiring = true;
+                clearPointingTab(ctx);
+                if (sessions.isEmpty()) {
+                    roomSessions.remove(roomId);
+                    pendingCursors.remove(roomId);
+                    pointingTabs.remove(roomId);
+                }
                 var memberMap = roomMemberSessions.get(roomId);
                 if (memberMap != null) {
                     var list = memberMap.get(ctx.memberId());
@@ -140,6 +159,9 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
                         list.remove(ctx);
                         if (list.isEmpty()) {
                             memberMap.remove(ctx.memberId());
+                            if (memberMap.isEmpty()) {
+                                roomMemberSessions.remove(roomId);
+                            }
                             return true; // No remaining connections for this member
                         }
                     }
@@ -150,15 +172,43 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
         return false;
     }
 
-    public void updateCursor(UUID roomId, UUID memberId, String displayName, Double lat, Double lng) {
-        pendingCursors.computeIfAbsent(roomId, r -> new ConcurrentHashMap<>())
-                .put(memberId, new CursorRecord(memberId, displayName, lat, lng, Instant.now()));
+    synchronized void updateCursor(UUID roomId, WebSocketSession session, Double lat, Double lng) {
+        var ctx = roomSessions.getOrDefault(roomId, Map.of()).get(session.getId());
+        if (ctx == null || ctx.session() != session) {
+            return;
+        }
+        if (lat == null) {
+            clearPointingTab(ctx);
+            return;
+        }
+        pointingTabs.computeIfAbsent(roomId, r -> new LinkedHashMap<>()).put(ctx.memberId(), session.getId());
+        queueCursor(ctx, lat, lng);
     }
 
-    private void flushPendingCursors() {
-        for (var entry : pendingCursors.entrySet()) {
-            UUID roomId = entry.getKey();
-            var cursorsMap = entry.getValue();
+    private void clearPointingTab(SessionContext ctx) {
+        var owners = pointingTabs.get(ctx.roomId());
+        if (owners != null && owners.remove(ctx.memberId(), ctx.session().getId())) {
+            queueCursor(ctx, null, null);
+        }
+    }
+
+    private void queueCursor(SessionContext ctx, Double lat, Double lng) {
+        pendingCursors.computeIfAbsent(ctx.roomId(), r -> new LinkedHashMap<>())
+                .put(ctx.memberId(), new CursorRecord(ctx.memberId(), ctx.displayName(), lat, lng, Instant.now()));
+    }
+
+    // Detach before serializing. Writes during delivery belong to the next batch.
+    synchronized Map<UUID, CursorRecord> drainCursors(UUID roomId) {
+        var batch = pendingCursors.remove(roomId);
+        return batch == null ? Map.of() : batch;
+    }
+
+    private volatile java.util.function.BiConsumer<UUID,String> remoteCursors=(room,json)->{};
+    public void onCursorBatch(java.util.function.BiConsumer<UUID,String> sink){remoteCursors=sink;}
+
+    void flushPendingCursors() {
+        for (var roomId : pendingCursors.keySet()) {
+            var cursorsMap = drainCursors(roomId);
             if (cursorsMap.isEmpty()) {
                 continue;
             }
@@ -171,7 +221,6 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
                 item.put("lng", cursor.lng());
                 cursorList.add(item);
             }
-            cursorsMap.clear();
 
             var payload = Map.of("cursors", cursorList);
             var msgMap = new LinkedHashMap<String, Object>();
@@ -182,6 +231,7 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
             try {
                 String json = objectMapper.writeValueAsString(msgMap);
                 broadcastText(roomId, json, null);
+                remoteCursors.accept(roomId,json);
             } catch (Exception e) {
                 log.error("Failed to broadcast cursors for room {}", roomId, e);
             }
@@ -240,9 +290,13 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
 
     @Override
     public void closeRoomSessions(UUID roomId, int closeCode, String reason) {
-        var sessions = roomSessions.remove(roomId);
-        roomMemberSessions.remove(roomId);
-        pendingCursors.remove(roomId);
+        Map<String, SessionContext> sessions;
+        synchronized (this) {
+            sessions = roomSessions.remove(roomId);
+            roomMemberSessions.remove(roomId);
+            pendingCursors.remove(roomId);
+            pointingTabs.remove(roomId);
+        }
 
         if (sessions != null) {
             CloseStatus status = new CloseStatus(closeCode, reason);
@@ -258,17 +312,29 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
         }
     }
 
-    public void sendToSession(WebSocketSession session, Object messageObject) {
+    public void evict(UUID roomId, UUID memberId) {
+        for(var ctx:roomSessions.getOrDefault(roomId,Map.of()).values()) {
+            if(!ctx.memberId().equals(memberId))continue;
+            unregisterSession(ctx.session());
+            try { ctx.session().close(new CloseStatus(4003,"MEMBER_REMOVED")); }
+            catch(IOException e){ log.warn("Failed to close removed member session",e); }
+        }
+        publishPresence(roomId,memberId,false);
+    }
+
+    public boolean sendToSession(WebSocketSession session, Object messageObject) {
         try {
             String json = objectMapper.writeValueAsString(messageObject);
             synchronized (session) {
                 if (session.isOpen()) {
                     session.sendMessage(new TextMessage(json));
+                    return true;
                 }
             }
         } catch (Exception e) {
-            log.error("Failed to send message to session {}", session.getId(), e);
+            log.warn("ws_send_failed cause={}",e.getClass().getSimpleName());
         }
+        return false;
     }
 
     public void broadcastText(UUID roomId, String text, WebSocketSession excludeSession) {
@@ -285,28 +351,36 @@ public class MapCollabSessionRegistry implements RoomSessionTracker, RoomEventPu
                 continue;
             }
 
-            // Outbound queue capacity check (T10: capacity 256)
+            if (ctx.retiring) continue;
             int count = ctx.pendingMessageCount.incrementAndGet();
-            if (count > MapCollabLimits.OUTBOX_CAPACITY) {
-                log.warn("Outbound queue overflow ({}) for session {}. Closing as SLOW_CONSUMER", count, ctx.session().getId());
-                try {
-                    ctx.session().close(STATUS_SLOW_CONSUMER);
-                } catch (IOException e) {
-                    // ignore
-                }
-                continue;
-            }
-
+            CloseStatus reason = null;
             try {
-                synchronized (ctx.session()) {
-                    if (ctx.session().isOpen()) {
-                        ctx.session().sendMessage(new TextMessage(text));
+                if (count > MapCollabLimits.OUTBOX_CAPACITY) {
+                    ctx.retiring = true;
+                    reason = STATUS_SLOW_CONSUMER;
+                } else {
+                    synchronized (ctx.session()) {
+                        if (ctx.retiring || !ctx.session().isOpen()) continue;
+                        try {
+                            ctx.session().sendMessage(new TextMessage(text));
+                        } catch (IOException | IllegalStateException failure) {
+                            // A concurrent close can race isOpen(). Do not retry a partial WebSocket frame.
+                            ctx.retiring = true;
+                            reason = CloseStatus.SERVER_ERROR;
+                            log.debug("Retiring socket after interrupted broadcast {}", ctx.session().getId(), failure);
+                        }
                     }
                 }
-            } catch (Exception e) {
-                log.warn("Error sending message to session {}", ctx.session().getId(), e);
             } finally {
                 ctx.pendingMessageCount.decrementAndGet();
+            }
+            // Close outside the send lock: the close callback can publish presence to other sessions.
+            if (reason != null && ctx.session().isOpen()) {
+                try {
+                    ctx.session().close(reason);
+                } catch (IOException | IllegalStateException failure) {
+                    log.warn("Could not close interrupted socket {}", ctx.session().getId(), failure);
+                }
             }
         }
     }
