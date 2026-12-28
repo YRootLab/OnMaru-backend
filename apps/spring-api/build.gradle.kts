@@ -56,6 +56,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-websocket")
+    implementation("redis.clients:jedis")
+    testImplementation("com.zaxxer:HikariCP")
     implementation("org.springframework.boot:spring-boot-flyway")
     implementation("org.springframework.security:spring-security-crypto")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5")
@@ -76,6 +78,10 @@ dependencies {
 val requestedSpringApiShard = providers.gradleProperty("onmaru.test.shard")
 
 tasks.named<Test>("test") {
+    // The planner load fixture alone enables a pool. Keep Boot datasource detection unchanged elsewhere.
+    if (!providers.environmentVariable("PLANNER_TEST_PORT").isPresent) {
+        classpath = classpath.filter { !it.name.startsWith("HikariCP-") }
+    }
     requestedSpringApiShard.orNull?.let { shard ->
         filter {
             when (shard) {
@@ -117,4 +123,35 @@ tasks.register<Test>("jdbcAcceptanceTest") {
     reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/jdbcAcceptanceTest"))
     reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/jdbcAcceptanceTest"))
     shouldRunAfter(tasks.named("testClasses"))
+}
+
+// The proposed wire contract is never packaged in the production bootJar.
+val plannerContract = tasks.register<Sync>("stagePlannerContract") {
+    from(rootProject.layout.projectDirectory.dir("docs/domains/journey/features/realtime-planner/contracts")) {
+        include("START-HERE.md", "api-index.md", "planner-room.openapi.json", "planner-room.ws.schema.json", "swagger.html", "Swagger-LICENSE.txt", "fe-handoff.md", "diary-example.json", "examples.json", "api-and-data-contracts.md")
+        into("static/planner-contract")
+    }
+    into(layout.buildDirectory.dir("planner-contract"))
+}
+
+if (providers.gradleProperty("plannerContract").isPresent) {
+    tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+        classpath(plannerContract)
+    }
+}
+tasks.named<Test>("test") {
+    classpath += files(plannerContract)
+}
+
+tasks.register<Zip>("plannerContractZip") {
+    from(plannerContract.map { it.destinationDir.resolve("static/planner-contract") })
+    archiveFileName.set("onmaru-planner-fe.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+}
+
+// Isolated lab only. Forked workers use the test classpath and loopback fixtures.
+tasks.register<JavaExec>("plannerFailoverLab") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.yrootlab.onmaru.web.planner.PlannerFailoverLab")
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
 }

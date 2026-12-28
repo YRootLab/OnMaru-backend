@@ -4,6 +4,8 @@ Flyway를 일회용 PostgreSQL 17/PostGIS에 적용한 실제 catalog가 기준�
 
 ## 도메인별 보기
 
+- [여행 플래너 · 공동 편집과 개인 일기](generated/planner-erd.svg)
+
 - [Identity](generated/identity-erd.svg)
 - [Catalog](generated/catalog-erd.svg)
 - [Journey](generated/journey-erd.svg)

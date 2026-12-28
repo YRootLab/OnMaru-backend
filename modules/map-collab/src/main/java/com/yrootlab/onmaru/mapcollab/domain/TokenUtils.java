@@ -50,6 +50,6 @@ public final class TokenUtils {
 
     public static Instant calculateInviteExpiresAt(Instant issuedAt, Instant roomExpiresAt) {
         Instant defaultExpiry = issuedAt.plus(72, ChronoUnit.HOURS);
-        return defaultExpiry.isBefore(roomExpiresAt) ? defaultExpiry : roomExpiresAt;
+        return roomExpiresAt == null || defaultExpiry.isBefore(roomExpiresAt) ? defaultExpiry : roomExpiresAt;
     }
 }

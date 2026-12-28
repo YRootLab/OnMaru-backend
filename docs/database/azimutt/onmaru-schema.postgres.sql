@@ -1332,6 +1332,293 @@ CREATE TABLE "ai_corpus_sync_runs" (
   "error_code" varchar
 );
 
+CREATE TABLE "map_rooms" (
+  "id" uuid NOT NULL,
+  "created_by" uuid NOT NULL,
+  "status" text NOT NULL,
+  "created_at" timestamptz NOT NULL,
+  "expires_at" timestamptz,
+  "closed_at" timestamptz,
+  "closed_by" uuid,
+  "last_event_seq" bigint NOT NULL,
+  "room_kind" text NOT NULL,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "map_room_invites" (
+  "id" uuid NOT NULL,
+  "room_id" uuid NOT NULL,
+  "token_hash" varchar(64) NOT NULL,
+  "created_by" uuid NOT NULL,
+  "created_at" timestamptz NOT NULL,
+  "expires_at" timestamptz NOT NULL,
+  "revoked_at" timestamptz,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "map_room_members" (
+  "room_id" uuid NOT NULL,
+  "member_id" uuid NOT NULL,
+  "role" text NOT NULL,
+  "joined_at" timestamptz NOT NULL,
+  PRIMARY KEY ("room_id", "member_id")
+);
+
+CREATE TABLE "map_room_sessions" (
+  "id" uuid NOT NULL,
+  "room_id" uuid NOT NULL,
+  "member_id" uuid NOT NULL,
+  "instance_id" varchar(64) NOT NULL,
+  "connected_at" timestamptz NOT NULL,
+  "disconnected_at" timestamptz,
+  "end_reason" varchar(32),
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "map_room_events" (
+  "room_id" uuid NOT NULL,
+  "seq" bigint NOT NULL,
+  "event_type" text NOT NULL,
+  "actor_member_id" uuid,
+  "session_id" uuid,
+  "client_op_id" uuid,
+  "pin_id" uuid,
+  "payload" jsonb NOT NULL,
+  "created_at" timestamptz NOT NULL,
+  PRIMARY KEY ("room_id", "seq")
+);
+
+CREATE TABLE "map_room_pins" (
+  "room_id" uuid NOT NULL,
+  "pin_id" uuid NOT NULL,
+  "place_public_id" varchar NOT NULL,
+  "place_name" varchar(80) NOT NULL,
+  "lat" numeric(9,6) NOT NULL,
+  "lng" numeric(9,6) NOT NULL,
+  "added_by" uuid NOT NULL,
+  "added_at" timestamptz NOT NULL,
+  "added_seq" bigint NOT NULL,
+  "removed_by" uuid,
+  "removed_at" timestamptz,
+  "removed_seq" bigint,
+  PRIMARY KEY ("room_id", "pin_id")
+);
+
+CREATE TABLE "trip_plans" (
+  "id" uuid NOT NULL,
+  "room_id" uuid NOT NULL,
+  "room_kind" text,
+  "title" text NOT NULL,
+  "start_date" date NOT NULL,
+  "end_date" date NOT NULL,
+  "time_zone" text NOT NULL,
+  "palette" text[] NOT NULL,
+  "revision" bigint NOT NULL,
+  "meta_version" bigint NOT NULL,
+  "created_at" timestamptz NOT NULL,
+  "updated_at" timestamptz NOT NULL,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "trip_days" (
+  "id" uuid NOT NULL,
+  "plan_id" uuid NOT NULL,
+  "service_date" date NOT NULL,
+  "day_version" bigint NOT NULL,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "trip_custom_places" (
+  "id" uuid NOT NULL,
+  "plan_id" uuid NOT NULL,
+  "name" varchar(80) NOT NULL,
+  "kind" text NOT NULL,
+  "lat" numeric(9,6),
+  "lng" numeric(9,6),
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "trip_stops" (
+  "id" uuid NOT NULL,
+  "plan_id" uuid NOT NULL,
+  "day_id" uuid NOT NULL,
+  "position" integer NOT NULL,
+  "place_public_id" varchar,
+  "custom_place_id" uuid,
+  "catalog_revision_id" uuid,
+  "catalog_provider" text,
+  "catalog_category" text,
+  "catalog_data_as_of" date,
+  "catalog_name" text,
+  "catalog_lat" numeric(9,6),
+  "catalog_lng" numeric(9,6),
+  "stay_min" integer NOT NULL,
+  "fixed_start_min" integer,
+  "cost_krw" bigint,
+  "stop_version" bigint NOT NULL,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "trip_legs" (
+  "day_id" uuid NOT NULL,
+  "from_stop_id" uuid NOT NULL,
+  "to_stop_id" uuid NOT NULL,
+  "mode" text NOT NULL,
+  "travel_min" integer,
+  PRIMARY KEY ("from_stop_id")
+);
+
+CREATE TABLE "trip_memos" (
+  "stop_id" uuid NOT NULL,
+  "body" varchar(240),
+  "memo_version" bigint NOT NULL,
+  PRIMARY KEY ("stop_id")
+);
+
+CREATE TABLE "trip_leases" (
+  "stop_id" uuid NOT NULL,
+  "holder_id" uuid NOT NULL,
+  "session_id" uuid NOT NULL,
+  "lease_id" uuid NOT NULL,
+  "expires_at" timestamptz NOT NULL,
+  PRIMARY KEY ("stop_id")
+);
+
+CREATE TABLE "trip_events" (
+  "plan_id" uuid NOT NULL,
+  "revision" bigint NOT NULL,
+  "op_id" uuid NOT NULL,
+  "actor_id" uuid,
+  "kind" text NOT NULL,
+  "request_fingerprint" bytea NOT NULL,
+  "receipt" jsonb NOT NULL,
+  "changed_day_ids" uuid[] NOT NULL,
+  "meta_changed" boolean NOT NULL,
+  "created_at" timestamptz NOT NULL,
+  "published_at" timestamptz,
+  "attempts" integer NOT NULL,
+  "next_attempt_at" timestamptz NOT NULL,
+  PRIMARY KEY ("plan_id", "revision")
+);
+
+CREATE TABLE "trip_exports" (
+  "id" uuid NOT NULL,
+  "owner_id" uuid NOT NULL,
+  "source_plan_id" uuid NOT NULL,
+  "current_version" bigint NOT NULL,
+  "updated_at" timestamptz NOT NULL,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "trip_export_versions" (
+  "export_id" uuid NOT NULL,
+  "version" bigint NOT NULL,
+  "source_revision" bigint NOT NULL,
+  "schema_version" integer NOT NULL,
+  "snapshot" jsonb NOT NULL,
+  "created_at" timestamptz NOT NULL,
+  PRIMARY KEY ("export_id", "version")
+);
+
+CREATE TABLE "trip_export_receipts" (
+  "owner_id" uuid NOT NULL,
+  "op_id" uuid NOT NULL,
+  "request_fingerprint" bytea NOT NULL,
+  "export_id" uuid NOT NULL,
+  "version" bigint NOT NULL,
+  PRIMARY KEY ("owner_id", "op_id")
+);
+
+CREATE TABLE "diary_months" (
+  "owner_id" uuid NOT NULL,
+  "month_kst" date NOT NULL,
+  "reserved" integer NOT NULL,
+  "used" integer NOT NULL,
+  PRIMARY KEY ("owner_id", "month_kst")
+);
+
+CREATE TABLE "diary_jobs" (
+  "id" uuid NOT NULL,
+  "owner_id" uuid NOT NULL,
+  "month_kst" date NOT NULL,
+  "op_id" uuid NOT NULL,
+  "request_fingerprint" bytea NOT NULL,
+  "export_id" uuid NOT NULL,
+  "version" bigint NOT NULL,
+  "state" text NOT NULL,
+  "generation" integer NOT NULL,
+  "expires_at" timestamptz NOT NULL,
+  "result" jsonb,
+  "created_at" timestamptz NOT NULL,
+  PRIMARY KEY ("id")
+);
+
+CREATE TABLE "planner_place_search" (
+  "revision_id" uuid NOT NULL,
+  "place_id" uuid NOT NULL,
+  "region_id" uuid NOT NULL,
+  "category" varchar NOT NULL,
+  "normalized_name" text NOT NULL,
+  "branch_name" text,
+  "industry_code" varchar,
+  PRIMARY KEY ("revision_id", "place_id")
+);
+
+CREATE TABLE "planner_region_coverage" (
+  "revision_id" uuid NOT NULL,
+  "region_id" uuid NOT NULL,
+  "category" varchar NOT NULL,
+  "data_as_of" date NOT NULL,
+  PRIMARY KEY ("revision_id", "region_id", "category")
+);
+
+CREATE TABLE "planner_catalog" (
+  "public_id" varchar PRIMARY KEY,
+  "revision_id" uuid NOT NULL,
+  "provider" text NOT NULL,
+  "category" text NOT NULL,
+  "data_as_of" date NOT NULL,
+  "name" text NOT NULL,
+  "address" text NOT NULL,
+  "region_code" text NOT NULL,
+  "lat" double NOT NULL,
+  "lng" double NOT NULL,
+  "terms" text NOT NULL,
+  "active" boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE "planner_grid" (
+  "level" integer NOT NULL,
+  "category" text NOT NULL,
+  "cell_id" text NOT NULL,
+  "lat" double NOT NULL,
+  "lng" double NOT NULL,
+  "total" integer NOT NULL,
+  PRIMARY KEY ("level", "category", "cell_id")
+);
+
+CREATE TABLE "planner_turns" (
+  "id" BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  "owner_id" uuid NOT NULL,
+  "plan_id" uuid NOT NULL,
+  "thread_id" uuid NOT NULL,
+  "op_id" uuid NOT NULL,
+  "day_id" uuid NOT NULL,
+  "fingerprint" bytea NOT NULL,
+  "question" varchar(500) NOT NULL,
+  "state" text NOT NULL,
+  "response" jsonb,
+  "created_at" timestamptz NOT NULL DEFAULT (now())
+);
+
+CREATE TABLE "diary_art" (
+  "job_id" uuid NOT NULL,
+  "page" smallint NOT NULL,
+  "mime" text NOT NULL,
+  "content" bytea NOT NULL,
+  PRIMARY KEY ("job_id", "page")
+);
+
 CREATE UNIQUE INDEX ON "identity_external_accounts" ("provider", "issuer", "subject");
 
 CREATE INDEX ON "identity_external_accounts" ("member_id");
@@ -1558,6 +1845,46 @@ CREATE INDEX ON "ai_place_revocations" ("revoked_at");
 
 CREATE UNIQUE INDEX ON "ai_corpus_sync_runs" ("revision_id", "manifest_hash");
 
+CREATE UNIQUE INDEX ON "map_rooms" ("id", "room_kind");
+
+CREATE UNIQUE INDEX ON "map_room_invites" ("token_hash");
+
+CREATE UNIQUE INDEX ON "map_room_pins" ("room_id", "added_seq");
+
+CREATE UNIQUE INDEX ON "trip_plans" ("room_id");
+
+CREATE UNIQUE INDEX ON "trip_days" ("plan_id", "id");
+
+CREATE UNIQUE INDEX ON "trip_days" ("plan_id", "service_date");
+
+CREATE UNIQUE INDEX ON "trip_custom_places" ("plan_id", "id");
+
+CREATE UNIQUE INDEX ON "trip_stops" ("day_id", "id");
+
+CREATE UNIQUE INDEX ON "trip_stops" ("day_id", "position");
+
+CREATE UNIQUE INDEX ON "trip_legs" ("to_stop_id");
+
+CREATE UNIQUE INDEX ON "trip_leases" ("lease_id");
+
+CREATE UNIQUE INDEX ON "trip_events" ("plan_id", "op_id");
+
+CREATE UNIQUE INDEX ON "trip_exports" ("owner_id", "id");
+
+CREATE UNIQUE INDEX ON "trip_exports" ("owner_id", "source_plan_id");
+
+CREATE UNIQUE INDEX ON "trip_export_versions" ("export_id", "source_revision");
+
+CREATE UNIQUE INDEX ON "diary_jobs" ("owner_id", "op_id");
+
+CREATE INDEX ON "planner_place_search" ("revision_id", "region_id", "category");
+
+CREATE UNIQUE INDEX ON "planner_turns" ("owner_id", "plan_id", "op_id");
+
+CREATE INDEX ON "planner_turns" ("owner_id", "plan_id", "thread_id", "id");
+
+CREATE INDEX ON "planner_turns" ("owner_id", "created_at");
+
 COMMENT ON COLUMN "identity_external_accounts"."provider" IS 'KAKAO active for MVP; GOOGLE/NAVER can be added through allowlist';
 
 COMMENT ON COLUMN "identity_oauth_states"."pkce_verifier_hash" IS 'SHA-256 hash used for one-time OAuth PKCE verification';
@@ -1636,6 +1963,20 @@ COMMENT ON COLUMN "ai_revocation_events"."scope" IS 'SOURCE_REVISION or PLACE';
 
 COMMENT ON COLUMN "ai_corpus_sync_runs"."state" IS 'RUNNING, SUCCEEDED, FAILED';
 
+COMMENT ON COLUMN "trip_custom_places"."kind" IS 'HANOK, FOOD, CAFE, STAY, SIGHT, OTHER';
+
+COMMENT ON COLUMN "trip_stops"."catalog_revision_id" IS '저장 시 검증한 발행 UUID. 구버전 정리와 독립된 스냅샷';
+
+COMMENT ON COLUMN "planner_place_search"."category" IS 'HANOK, FOOD, CAFE, STAY';
+
+COMMENT ON COLUMN "planner_turns"."day_id" IS '대화 당시 날짜 ID';
+
+COMMENT ON COLUMN "planner_turns"."state" IS 'RUNNING, DONE, FAILED. 대화별 RUNNING 한 건';
+
+COMMENT ON COLUMN "diary_art"."page" IS '1~4';
+
+COMMENT ON COLUMN "diary_art"."content" IS 'PNG 또는 JPEG, 최대 3 MiB';
+
 ALTER TABLE "identity_oauth_states" ADD FOREIGN KEY ("exploration_id") REFERENCES "discovery_explorations" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "identity_exploration_grants" ADD FOREIGN KEY ("exploration_id") REFERENCES "discovery_explorations" ("id") DEFERRABLE INITIALLY IMMEDIATE;
@@ -1689,6 +2030,96 @@ ALTER TABLE "k_content_place_relations" ADD FOREIGN KEY ("place_id") REFERENCES 
 ALTER TABLE "k_content_research_jobs" ADD FOREIGN KEY ("place_id") REFERENCES "catalog_place_identity" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "selected_discovery_public_items" ADD FOREIGN KEY ("place_id") REFERENCES "catalog_place_identity" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_rooms" ADD FOREIGN KEY ("created_by") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_rooms" ADD FOREIGN KEY ("closed_by") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_invites" ADD FOREIGN KEY ("room_id") REFERENCES "map_rooms" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_invites" ADD FOREIGN KEY ("created_by") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_members" ADD FOREIGN KEY ("room_id") REFERENCES "map_rooms" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_members" ADD FOREIGN KEY ("member_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_sessions" ADD FOREIGN KEY ("room_id") REFERENCES "map_rooms" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_sessions" ADD FOREIGN KEY ("member_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_events" ADD FOREIGN KEY ("room_id") REFERENCES "map_rooms" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_events" ADD FOREIGN KEY ("actor_member_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_events" ADD FOREIGN KEY ("session_id") REFERENCES "map_room_sessions" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_pins" ADD FOREIGN KEY ("room_id") REFERENCES "map_rooms" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_pins" ADD FOREIGN KEY ("place_public_id") REFERENCES "catalog_place_public_ids" ("public_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_pins" ADD FOREIGN KEY ("added_by") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "map_room_pins" ADD FOREIGN KEY ("removed_by") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_plans" ADD FOREIGN KEY ("room_id", "room_kind") REFERENCES "map_rooms" ("id", "room_kind") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_days" ADD FOREIGN KEY ("plan_id") REFERENCES "trip_plans" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_custom_places" ADD FOREIGN KEY ("plan_id") REFERENCES "trip_plans" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_stops" ADD FOREIGN KEY ("place_public_id") REFERENCES "planner_catalog" ("public_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_stops" ADD FOREIGN KEY ("plan_id", "custom_place_id") REFERENCES "trip_custom_places" ("plan_id", "id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_stops" ADD FOREIGN KEY ("plan_id", "day_id") REFERENCES "trip_days" ("plan_id", "id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_legs" ADD FOREIGN KEY ("day_id", "from_stop_id") REFERENCES "trip_stops" ("day_id", "id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_legs" ADD FOREIGN KEY ("day_id", "to_stop_id") REFERENCES "trip_stops" ("day_id", "id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_memos" ADD FOREIGN KEY ("stop_id") REFERENCES "trip_stops" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_leases" ADD FOREIGN KEY ("holder_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_leases" ADD FOREIGN KEY ("session_id") REFERENCES "map_room_sessions" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_leases" ADD FOREIGN KEY ("stop_id") REFERENCES "trip_stops" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_events" ADD FOREIGN KEY ("actor_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_events" ADD FOREIGN KEY ("plan_id") REFERENCES "trip_plans" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_exports" ADD FOREIGN KEY ("id", "current_version") REFERENCES "trip_export_versions" ("export_id", "version") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_exports" ADD FOREIGN KEY ("owner_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_export_versions" ADD FOREIGN KEY ("export_id") REFERENCES "trip_exports" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_export_receipts" ADD FOREIGN KEY ("export_id", "version") REFERENCES "trip_export_versions" ("export_id", "version") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "trip_export_receipts" ADD FOREIGN KEY ("owner_id", "export_id") REFERENCES "trip_exports" ("owner_id", "id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "diary_months" ADD FOREIGN KEY ("owner_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "diary_jobs" ADD FOREIGN KEY ("export_id", "version") REFERENCES "trip_export_versions" ("export_id", "version") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "diary_jobs" ADD FOREIGN KEY ("owner_id", "export_id") REFERENCES "trip_exports" ("owner_id", "id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "diary_jobs" ADD FOREIGN KEY ("owner_id", "month_kst") REFERENCES "diary_months" ("owner_id", "month_kst") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "planner_place_search" ADD FOREIGN KEY ("revision_id", "place_id") REFERENCES "catalog_place_versions" ("revision_id", "place_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "planner_place_search" ADD FOREIGN KEY ("revision_id", "region_id", "category") REFERENCES "planner_region_coverage" ("revision_id", "region_id", "category") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "planner_region_coverage" ADD FOREIGN KEY ("region_id") REFERENCES "catalog_regions" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "planner_region_coverage" ADD FOREIGN KEY ("revision_id") REFERENCES "catalog_dataset_revisions" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "planner_turns" ADD FOREIGN KEY ("owner_id") REFERENCES "identity_members" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "planner_turns" ADD FOREIGN KEY ("plan_id") REFERENCES "trip_plans" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "diary_art" ADD FOREIGN KEY ("job_id") REFERENCES "diary_jobs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "identity_external_accounts" ADD FOREIGN KEY ("member_id") REFERENCES "identity_members" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 

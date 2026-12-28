@@ -1,0 +1,789 @@
+{
+  "before": {
+    "schemaVersion": "1.2",
+    "data": {
+      "meta": {
+        "title": "전주에서, 느리게",
+        "startDate": "2027-01-16",
+        "endDate": "2027-01-17",
+        "timeZone": "Asia/Seoul",
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "planRevision": 41,
+        "metaVersion": 1,
+        "palette": [
+          "TANGERINE",
+          "INDIGO",
+          "JADE",
+          "PLUM",
+          "OCHRE",
+          "ROSE",
+          "SEA"
+        ]
+      },
+      "summary": [
+        {
+          "dayId": "00000000-0000-4000-8000-000000000003",
+          "dayVersion": 7,
+          "date": "2027-01-16",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 140,
+            "knownTravelMin": 30,
+            "unknownLegCount": 0,
+            "waitMin": 0,
+            "costKrw": 0,
+            "costCount": 0
+          }
+        },
+        {
+          "dayId": "00000000-0000-4000-8000-000000000004",
+          "dayVersion": 3,
+          "date": "2027-01-17",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 130,
+            "knownTravelMin": 20,
+            "unknownLegCount": 0,
+            "waitMin": 90,
+            "costKrw": 10000,
+            "costCount": 1
+          }
+        }
+      ],
+      "days": [
+        {
+          "dayId": "00000000-0000-4000-8000-000000000003",
+          "dayVersion": 7,
+          "date": "2027-01-16",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 140,
+            "knownTravelMin": 30,
+            "unknownLegCount": 0,
+            "waitMin": 0,
+            "costKrw": 0,
+            "costCount": 0
+          },
+          "stops": [
+            {
+              "stopId": "00000000-0000-4000-8000-000000000011",
+              "stopVersion": 2,
+              "placeId": "p-sample-gyeonggi",
+              "customPlaceId": null,
+              "name": "경기전",
+              "kind": "문화유산",
+              "point": {
+                "lat": 35.815,
+                "lng": 127.149
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": null,
+              "position": 1,
+              "arrivalMin": 600,
+              "departureMin": 640,
+              "stayMin": 40
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000012",
+              "stopVersion": 2,
+              "placeId": "p-sample-omok",
+              "customPlaceId": null,
+              "name": "오목대",
+              "kind": "전망대",
+              "point": {
+                "lat": 35.814,
+                "lng": 127.154
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": null,
+              "position": 2,
+              "arrivalMin": 660,
+              "departureMin": 700,
+              "stayMin": 40
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000007",
+              "stopVersion": 2,
+              "placeId": "p-sample-village",
+              "customPlaceId": null,
+              "name": "전주한옥마을",
+              "kind": "한옥 거리",
+              "point": {
+                "lat": 35.815,
+                "lng": 127.152
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": "사진 남기기",
+              "memoVersion": 1,
+              "fixedStartMin": null,
+              "position": 3,
+              "arrivalMin": 710,
+              "departureMin": 770,
+              "stayMin": 60
+            }
+          ],
+          "legs": [
+            {
+              "mode": "WALK",
+              "travelMin": 20,
+              "fromStopId": "00000000-0000-4000-8000-000000000011",
+              "toStopId": "00000000-0000-4000-8000-000000000012"
+            },
+            {
+              "mode": "WALK",
+              "travelMin": 10,
+              "fromStopId": "00000000-0000-4000-8000-000000000012",
+              "toStopId": "00000000-0000-4000-8000-000000000007"
+            }
+          ]
+        },
+        {
+          "dayId": "00000000-0000-4000-8000-000000000004",
+          "dayVersion": 3,
+          "date": "2027-01-17",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 130,
+            "knownTravelMin": 20,
+            "unknownLegCount": 0,
+            "waitMin": 90,
+            "costKrw": 10000,
+            "costCount": 1
+          },
+          "stops": [
+            {
+              "stopId": "00000000-0000-4000-8000-000000000013",
+              "stopVersion": 2,
+              "placeId": "p-sample-gate",
+              "customPlaceId": null,
+              "name": "풍남문",
+              "kind": "문화유산",
+              "point": {
+                "lat": 35.813,
+                "lng": 127.147
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": 540,
+              "position": 1,
+              "arrivalMin": 540,
+              "departureMin": 570,
+              "stayMin": 30
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000008",
+              "stopVersion": 2,
+              "placeId": "p-sample-market",
+              "customPlaceId": null,
+              "name": "남부시장",
+              "kind": "전통시장",
+              "point": {
+                "lat": 35.812,
+                "lng": 127.146
+              },
+              "costKrw": 10000,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": null,
+              "position": 2,
+              "arrivalMin": 580,
+              "departureMin": 640,
+              "stayMin": 60
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000230",
+              "stopVersion": 1,
+              "placeId": "p-sample-tea",
+              "customPlaceId": null,
+              "name": "한옥 다도 체험",
+              "kind": "전통 체험",
+              "point": null,
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": 740,
+              "position": 3,
+              "arrivalMin": 740,
+              "departureMin": 780,
+              "stayMin": 40
+            }
+          ],
+          "legs": [
+            {
+              "mode": "WALK",
+              "travelMin": 10,
+              "fromStopId": "00000000-0000-4000-8000-000000000013",
+              "toStopId": "00000000-0000-4000-8000-000000000008"
+            },
+            {
+              "mode": "WALK",
+              "travelMin": 10,
+              "fromStopId": "00000000-0000-4000-8000-000000000008",
+              "toStopId": "00000000-0000-4000-8000-000000000230"
+            }
+          ]
+        }
+      ],
+      "roomId": "00000000-0000-4000-8000-000000000002",
+      "roomSeq": 2,
+      "expiresAt": null,
+      "nextCursor": null
+    }
+  },
+  "preview": {
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000231",
+      "baseRevision": 41,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 3
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": "00000000-0000-4000-8000-000000000230"
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": {
+            "mode": "WALK",
+            "travelMin": 20
+          },
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "status": 200,
+    "response": {
+      "schemaVersion": "1.2",
+      "data": {
+        "atRevision": 41,
+        "opId": "00000000-0000-4000-8000-000000000231",
+        "days": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "visits": [
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000011",
+                "arrivalMin": 600,
+                "departureMin": 640
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000012",
+                "arrivalMin": 660,
+                "departureMin": 700
+              }
+            ],
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 80,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            }
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "visits": [
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000013",
+                "arrivalMin": 540,
+                "departureMin": 570
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000008",
+                "arrivalMin": 580,
+                "departureMin": 640
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000007",
+                "arrivalMin": 650,
+                "departureMin": 710
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000230",
+                "arrivalMin": 740,
+                "departureMin": 780
+              }
+            ],
+            "totals": {
+              "stopCount": 4,
+              "stayMin": 190,
+              "knownTravelMin": 40,
+              "unknownLegCount": 0,
+              "waitMin": 10,
+              "costKrw": 10000,
+              "costCount": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "remote": {
+    "schemaVersion": "1.2",
+    "data": {
+      "meta": {
+        "title": "전주에서, 느리게",
+        "startDate": "2027-01-16",
+        "endDate": "2027-01-17",
+        "timeZone": "Asia/Seoul",
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "planRevision": 42,
+        "metaVersion": 1,
+        "palette": [
+          "TANGERINE",
+          "INDIGO",
+          "JADE",
+          "PLUM",
+          "OCHRE",
+          "ROSE",
+          "SEA"
+        ]
+      },
+      "summary": [
+        {
+          "dayId": "00000000-0000-4000-8000-000000000003",
+          "dayVersion": 7,
+          "date": "2027-01-16",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 140,
+            "knownTravelMin": 30,
+            "unknownLegCount": 0,
+            "waitMin": 0,
+            "costKrw": 0,
+            "costCount": 0
+          }
+        },
+        {
+          "dayId": "00000000-0000-4000-8000-000000000004",
+          "dayVersion": 4,
+          "date": "2027-01-17",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 150,
+            "knownTravelMin": 20,
+            "unknownLegCount": 0,
+            "waitMin": 70,
+            "costKrw": 10000,
+            "costCount": 1
+          }
+        }
+      ],
+      "days": [
+        {
+          "dayId": "00000000-0000-4000-8000-000000000003",
+          "dayVersion": 7,
+          "date": "2027-01-16",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 140,
+            "knownTravelMin": 30,
+            "unknownLegCount": 0,
+            "waitMin": 0,
+            "costKrw": 0,
+            "costCount": 0
+          },
+          "stops": [
+            {
+              "stopId": "00000000-0000-4000-8000-000000000011",
+              "stopVersion": 2,
+              "placeId": "p-sample-gyeonggi",
+              "customPlaceId": null,
+              "name": "경기전",
+              "kind": "문화유산",
+              "point": {
+                "lat": 35.815,
+                "lng": 127.149
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": null,
+              "position": 1,
+              "arrivalMin": 600,
+              "departureMin": 640,
+              "stayMin": 40
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000012",
+              "stopVersion": 2,
+              "placeId": "p-sample-omok",
+              "customPlaceId": null,
+              "name": "오목대",
+              "kind": "전망대",
+              "point": {
+                "lat": 35.814,
+                "lng": 127.154
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": null,
+              "position": 2,
+              "arrivalMin": 660,
+              "departureMin": 700,
+              "stayMin": 40
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000007",
+              "stopVersion": 2,
+              "placeId": "p-sample-village",
+              "customPlaceId": null,
+              "name": "전주한옥마을",
+              "kind": "한옥 거리",
+              "point": {
+                "lat": 35.815,
+                "lng": 127.152
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": "사진 남기기",
+              "memoVersion": 1,
+              "fixedStartMin": null,
+              "position": 3,
+              "arrivalMin": 710,
+              "departureMin": 770,
+              "stayMin": 60
+            }
+          ],
+          "legs": [
+            {
+              "mode": "WALK",
+              "travelMin": 20,
+              "fromStopId": "00000000-0000-4000-8000-000000000011",
+              "toStopId": "00000000-0000-4000-8000-000000000012"
+            },
+            {
+              "mode": "WALK",
+              "travelMin": 10,
+              "fromStopId": "00000000-0000-4000-8000-000000000012",
+              "toStopId": "00000000-0000-4000-8000-000000000007"
+            }
+          ]
+        },
+        {
+          "dayId": "00000000-0000-4000-8000-000000000004",
+          "dayVersion": 4,
+          "date": "2027-01-17",
+          "totals": {
+            "stopCount": 3,
+            "stayMin": 150,
+            "knownTravelMin": 20,
+            "unknownLegCount": 0,
+            "waitMin": 70,
+            "costKrw": 10000,
+            "costCount": 1
+          },
+          "stops": [
+            {
+              "stopId": "00000000-0000-4000-8000-000000000013",
+              "stopVersion": 2,
+              "placeId": "p-sample-gate",
+              "customPlaceId": null,
+              "name": "풍남문",
+              "kind": "문화유산",
+              "point": {
+                "lat": 35.813,
+                "lng": 127.147
+              },
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": 540,
+              "position": 1,
+              "arrivalMin": 540,
+              "departureMin": 570,
+              "stayMin": 30
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000008",
+              "stopVersion": 3,
+              "placeId": "p-sample-market",
+              "customPlaceId": null,
+              "name": "남부시장",
+              "kind": "전통시장",
+              "point": {
+                "lat": 35.812,
+                "lng": 127.146
+              },
+              "costKrw": 10000,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": null,
+              "position": 2,
+              "arrivalMin": 580,
+              "departureMin": 660,
+              "stayMin": 80
+            },
+            {
+              "stopId": "00000000-0000-4000-8000-000000000230",
+              "stopVersion": 1,
+              "placeId": "p-sample-tea",
+              "customPlaceId": null,
+              "name": "한옥 다도 체험",
+              "kind": "전통 체험",
+              "point": null,
+              "costKrw": null,
+              "thumbnailUrl": null,
+              "memo": null,
+              "memoVersion": 0,
+              "fixedStartMin": 740,
+              "position": 3,
+              "arrivalMin": 740,
+              "departureMin": 780,
+              "stayMin": 40
+            }
+          ],
+          "legs": [
+            {
+              "mode": "WALK",
+              "travelMin": 10,
+              "fromStopId": "00000000-0000-4000-8000-000000000013",
+              "toStopId": "00000000-0000-4000-8000-000000000008"
+            },
+            {
+              "mode": "WALK",
+              "travelMin": 10,
+              "fromStopId": "00000000-0000-4000-8000-000000000008",
+              "toStopId": "00000000-0000-4000-8000-000000000230"
+            }
+          ]
+        }
+      ],
+      "roomId": "00000000-0000-4000-8000-000000000002",
+      "roomSeq": 2,
+      "expiresAt": null,
+      "nextCursor": null
+    }
+  },
+  "stale": {
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000231",
+      "baseRevision": 41,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 3
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": "00000000-0000-4000-8000-000000000230"
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": {
+            "mode": "WALK",
+            "travelMin": 20
+          },
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "status": 409,
+    "response": {
+      "schemaVersion": "1.2",
+      "code": "DAY_VERSION_CONFLICT",
+      "message": "둘째 날 방문 시간이 변경됐어요.",
+      "requestId": "test-c23-stale",
+      "details": {
+        "currentRevision": 42,
+        "dayIds": [
+          "00000000-0000-4000-8000-000000000004"
+        ]
+      }
+    }
+  },
+  "conflict": {
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000232",
+      "baseRevision": 42,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 4
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": "00000000-0000-4000-8000-000000000230"
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": {
+            "mode": "WALK",
+            "travelMin": 20
+          },
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "status": 422,
+    "response": {
+      "schemaVersion": "1.2",
+      "requestId": "test-c23",
+      "code": "INVALID_SCHEDULE",
+      "message": "다도 체험 시작에 10분 늦어요.",
+      "details": {
+        "stopId": "00000000-0000-4000-8000-000000000230",
+        "earliestMin": 750,
+        "deadlineMin": 740,
+        "lateByMin": 10,
+        "dayIds": [
+          "00000000-0000-4000-8000-000000000004"
+        ],
+        "reason": "FIXED_START"
+      }
+    }
+  },
+  "alternative": {
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000233",
+      "baseRevision": 42,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 4
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000230",
+            "beforeStopId": null
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": null,
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "status": 200,
+    "response": {
+      "schemaVersion": "1.2",
+      "data": {
+        "atRevision": 42,
+        "opId": "00000000-0000-4000-8000-000000000233",
+        "days": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "visits": [
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000011",
+                "arrivalMin": 600,
+                "departureMin": 640
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000012",
+                "arrivalMin": 660,
+                "departureMin": 700
+              }
+            ],
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 80,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            }
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "visits": [
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000013",
+                "arrivalMin": 540,
+                "departureMin": 570
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000008",
+                "arrivalMin": 580,
+                "departureMin": 660
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000230",
+                "arrivalMin": 740,
+                "departureMin": 780
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000007",
+                "arrivalMin": 790,
+                "departureMin": 850
+              }
+            ],
+            "totals": {
+              "stopCount": 4,
+              "stayMin": 210,
+              "knownTravelMin": 30,
+              "unknownLegCount": 0,
+              "waitMin": 70,
+              "costKrw": 10000,
+              "costCount": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -2791,6 +2791,186 @@
     "udt_name" : "timestamptz"
   }, {
     "column_default" : null,
+    "column_name" : "job_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "diary_art",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "page",
+    "data_type" : "smallint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "diary_art",
+    "table_schema" : "onmaru",
+    "udt_name" : "int2"
+  }, {
+    "column_default" : null,
+    "column_name" : "mime",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "diary_art",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "content",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "diary_art",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "owner_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "month_kst",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : null,
+    "column_name" : "op_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "request_fingerprint",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
+    "column_default" : null,
+    "column_name" : "export_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "state",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 8,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "1",
+    "column_name" : "generation",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 9,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "expires_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 10,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "result",
+    "data_type" : "jsonb",
+    "is_nullable" : "YES",
+    "ordinal_position" : 11,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "jsonb"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "created_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 12,
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "owner_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "diary_months",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "month_kst",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "diary_months",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : "0",
+    "column_name" : "reserved",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "diary_months",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : "0",
+    "column_name" : "used",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "diary_months",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
     "column_name" : "id",
     "data_type" : "uuid",
     "is_nullable" : "NO",
@@ -8751,7 +8931,7 @@
     "column_default" : null,
     "column_name" : "expires_at",
     "data_type" : "timestamp with time zone",
-    "is_nullable" : "NO",
+    "is_nullable" : "YES",
     "ordinal_position" : 5,
     "table_name" : "map_rooms",
     "table_schema" : "onmaru",
@@ -8783,6 +8963,15 @@
     "table_name" : "map_rooms",
     "table_schema" : "onmaru",
     "udt_name" : "int8"
+  }, {
+    "column_default" : "'MAP'::text",
+    "column_name" : "room_kind",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 9,
+    "table_name" : "map_rooms",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
   }, {
     "column_default" : null,
     "column_name" : "revision_id",
@@ -9729,6 +9918,366 @@
     "table_schema" : "onmaru",
     "udt_name" : "uuid"
   }, {
+    "column_default" : null,
+    "column_name" : "public_id",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "revision_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "provider",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "category",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "data_as_of",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : null,
+    "column_name" : "name",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "address",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "region_code",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 8,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "lat",
+    "data_type" : "double precision",
+    "is_nullable" : "NO",
+    "ordinal_position" : 9,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "float8"
+  }, {
+    "column_default" : null,
+    "column_name" : "lng",
+    "data_type" : "double precision",
+    "is_nullable" : "NO",
+    "ordinal_position" : 10,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "float8"
+  }, {
+    "column_default" : null,
+    "column_name" : "terms",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 11,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "true",
+    "column_name" : "active",
+    "data_type" : "boolean",
+    "is_nullable" : "NO",
+    "ordinal_position" : 12,
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "udt_name" : "bool"
+  }, {
+    "column_default" : null,
+    "column_name" : "level",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "category",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "cell_id",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "lat",
+    "data_type" : "double precision",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "udt_name" : "float8"
+  }, {
+    "column_default" : null,
+    "column_name" : "lng",
+    "data_type" : "double precision",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "udt_name" : "float8"
+  }, {
+    "column_default" : null,
+    "column_name" : "total",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "revision_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "place_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "region_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "category",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "normalized_name",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "branch_name",
+    "data_type" : "text",
+    "is_nullable" : "YES",
+    "ordinal_position" : 6,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "industry_code",
+    "data_type" : "character varying",
+    "is_nullable" : "YES",
+    "ordinal_position" : 7,
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "revision_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "planner_region_coverage",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "region_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "planner_region_coverage",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "category",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "planner_region_coverage",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "data_as_of",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "planner_region_coverage",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "owner_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "plan_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "thread_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "op_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "day_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "fingerprint",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
+    "column_default" : null,
+    "column_name" : "question",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 8,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "state",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 9,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "response",
+    "data_type" : "jsonb",
+    "is_nullable" : "YES",
+    "ordinal_position" : 10,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "jsonb"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "created_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 11,
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
     "column_default" : "true",
     "column_name" : "singleton",
     "data_type" : "boolean",
@@ -10477,6 +11026,60 @@
     "udt_name" : "timestamptz"
   }, {
     "column_default" : null,
+    "column_name" : "member_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "activity_date",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : null,
+    "column_name" : "source",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "source_id",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "occurred_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "recorded_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
     "column_name" : "id",
     "data_type" : "uuid",
     "is_nullable" : "NO",
@@ -10724,6 +11327,69 @@
     "data_type" : "uuid",
     "is_nullable" : "NO",
     "ordinal_position" : 1,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "session_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "story_id",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "position_seconds",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "started_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "touched_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "false",
+    "column_name" : "completed",
+    "data_type" : "boolean",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "udt_name" : "bool"
+  }, {
+    "column_default" : null,
+    "column_name" : "member_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
     "table_name" : "stamp_ranking_profiles",
     "table_schema" : "onmaru",
     "udt_name" : "uuid"
@@ -10826,6 +11492,105 @@
     "table_name" : "stamp_region_rules",
     "table_schema" : "onmaru",
     "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "member_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "stamp_reward_claims",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "code",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "stamp_reward_claims",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "claimed_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "stamp_reward_claims",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "code",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "stamp_reward_definitions",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "days_required",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "stamp_reward_definitions",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "slot",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "stamp_reward_definitions",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "display_name",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "stamp_reward_definitions",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "member_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "stamp_reward_equipment",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "slot",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "stamp_reward_equipment",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "code",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "stamp_reward_equipment",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "applied_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "stamp_reward_equipment",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
   }, {
     "column_default" : null,
     "column_name" : "content_id",
@@ -10943,6 +11708,735 @@
     "table_name" : "tourapi_detail_snapshots",
     "table_schema" : "onmaru",
     "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "plan_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "name",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "kind",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "lat",
+    "data_type" : "numeric",
+    "is_nullable" : "YES",
+    "ordinal_position" : 5,
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "udt_name" : "numeric"
+  }, {
+    "column_default" : null,
+    "column_name" : "lng",
+    "data_type" : "numeric",
+    "is_nullable" : "YES",
+    "ordinal_position" : 6,
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "udt_name" : "numeric"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "plan_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "service_date",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : "1",
+    "column_name" : "day_version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_days",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "plan_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "revision",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "op_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "actor_id",
+    "data_type" : "uuid",
+    "is_nullable" : "YES",
+    "ordinal_position" : 4,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "kind",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "request_fingerprint",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
+    "column_default" : null,
+    "column_name" : "receipt",
+    "data_type" : "jsonb",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "jsonb"
+  }, {
+    "column_default" : null,
+    "column_name" : "changed_day_ids",
+    "data_type" : "ARRAY",
+    "is_nullable" : "NO",
+    "ordinal_position" : 8,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "_uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "meta_changed",
+    "data_type" : "boolean",
+    "is_nullable" : "NO",
+    "ordinal_position" : 9,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "bool"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "created_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 10,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "published_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "YES",
+    "ordinal_position" : 11,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "0",
+    "column_name" : "attempts",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 12,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "next_attempt_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 13,
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "owner_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_export_receipts",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "op_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_export_receipts",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "request_fingerprint",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_export_receipts",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
+    "column_default" : null,
+    "column_name" : "export_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_export_receipts",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "trip_export_receipts",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "export_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "source_revision",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "schema_version",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "snapshot",
+    "data_type" : "jsonb",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "udt_name" : "jsonb"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "created_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_exports",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "owner_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_exports",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "source_plan_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_exports",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "current_version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_exports",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "updated_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "trip_exports",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "stop_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_leases",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "holder_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_leases",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "session_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_leases",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "lease_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_leases",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "expires_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "trip_leases",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "day_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_legs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "from_stop_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_legs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "to_stop_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_legs",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "mode",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_legs",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "travel_min",
+    "data_type" : "integer",
+    "is_nullable" : "YES",
+    "ordinal_position" : 5,
+    "table_name" : "trip_legs",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "stop_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_memos",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "body",
+    "data_type" : "character varying",
+    "is_nullable" : "YES",
+    "ordinal_position" : 2,
+    "table_name" : "trip_memos",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "memo_version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_memos",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "room_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "room_kind",
+    "data_type" : "text",
+    "is_nullable" : "YES",
+    "ordinal_position" : 3,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "title",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "start_date",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : null,
+    "column_name" : "end_date",
+    "data_type" : "date",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : "'Asia/Seoul'::text",
+    "column_name" : "time_zone",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "ARRAY['TANGERINE'::text, 'INDIGO'::text, 'JADE'::text, 'PLUM'::text, 'OCHRE'::text, 'ROSE'::text, 'SEA'::text]",
+    "column_name" : "palette",
+    "data_type" : "ARRAY",
+    "is_nullable" : "NO",
+    "ordinal_position" : 8,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "_text"
+  }, {
+    "column_default" : "1",
+    "column_name" : "revision",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 9,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : "1",
+    "column_name" : "meta_version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 10,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "created_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 11,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "updated_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 12,
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "plan_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "day_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "position",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "place_public_id",
+    "data_type" : "character varying",
+    "is_nullable" : "YES",
+    "ordinal_position" : 5,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "custom_place_id",
+    "data_type" : "uuid",
+    "is_nullable" : "YES",
+    "ordinal_position" : 6,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_revision_id",
+    "data_type" : "uuid",
+    "is_nullable" : "YES",
+    "ordinal_position" : 7,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_provider",
+    "data_type" : "text",
+    "is_nullable" : "YES",
+    "ordinal_position" : 8,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_category",
+    "data_type" : "text",
+    "is_nullable" : "YES",
+    "ordinal_position" : 9,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_data_as_of",
+    "data_type" : "date",
+    "is_nullable" : "YES",
+    "ordinal_position" : 10,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "date"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_name",
+    "data_type" : "text",
+    "is_nullable" : "YES",
+    "ordinal_position" : 11,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_lat",
+    "data_type" : "numeric",
+    "is_nullable" : "YES",
+    "ordinal_position" : 12,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "numeric"
+  }, {
+    "column_default" : null,
+    "column_name" : "catalog_lng",
+    "data_type" : "numeric",
+    "is_nullable" : "YES",
+    "ordinal_position" : 13,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "numeric"
+  }, {
+    "column_default" : null,
+    "column_name" : "stay_min",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 14,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "fixed_start_min",
+    "data_type" : "integer",
+    "is_nullable" : "YES",
+    "ordinal_position" : 15,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "cost_krw",
+    "data_type" : "bigint",
+    "is_nullable" : "YES",
+    "ordinal_position" : 16,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
+  }, {
+    "column_default" : "1",
+    "column_name" : "stop_version",
+    "data_type" : "bigint",
+    "is_nullable" : "NO",
+    "ordinal_position" : 17,
+    "table_name" : "trip_stops",
+    "table_schema" : "onmaru",
+    "udt_name" : "int8"
   }, {
     "column_default" : null,
     "column_name" : "subject_id",
@@ -12334,6 +13828,146 @@
     "referenced_table" : "",
     "schema_name" : "onmaru",
     "table_name" : "content_tag_overrides"
+  }, {
+    "definition" : "CHECK (octet_length(content) >= 1 AND octet_length(content) <= 3145728)",
+    "kind" : "c",
+    "name" : "diary_art_content_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_art"
+  }, {
+    "definition" : "FOREIGN KEY (job_id) REFERENCES onmaru.diary_jobs(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "diary_art_job_id_fkey",
+    "referenced_table" : "onmaru.diary_jobs",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_art"
+  }, {
+    "definition" : "CHECK (mime = ANY (ARRAY['image/png'::text, 'image/jpeg'::text]))",
+    "kind" : "c",
+    "name" : "diary_art_mime_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_art"
+  }, {
+    "definition" : "CHECK (page >= 1 AND page <= 4)",
+    "kind" : "c",
+    "name" : "diary_art_page_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_art"
+  }, {
+    "definition" : "PRIMARY KEY (job_id, page)",
+    "kind" : "p",
+    "name" : "diary_art_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_art"
+  }, {
+    "definition" : "CHECK ((state = 'SUCCEEDED'::text) = (result IS NOT NULL))",
+    "kind" : "c",
+    "name" : "diary_jobs_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "FOREIGN KEY (export_id, version) REFERENCES onmaru.trip_export_versions(export_id, version) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "diary_jobs_export_id_version_fkey",
+    "referenced_table" : "onmaru.trip_export_versions",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "CHECK (generation > 0)",
+    "kind" : "c",
+    "name" : "diary_jobs_generation_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "FOREIGN KEY (owner_id, export_id) REFERENCES onmaru.trip_exports(owner_id, id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "diary_jobs_owner_id_export_id_fkey",
+    "referenced_table" : "onmaru.trip_exports",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "FOREIGN KEY (owner_id, month_kst) REFERENCES onmaru.diary_months(owner_id, month_kst) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "diary_jobs_owner_id_month_kst_fkey",
+    "referenced_table" : "onmaru.diary_months",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "UNIQUE (owner_id, op_id)",
+    "kind" : "u",
+    "name" : "diary_jobs_owner_id_op_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "diary_jobs_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "CHECK (result IS NULL OR jsonb_typeof(result) = 'array'::text AND jsonb_array_length(result) = 4)",
+    "kind" : "c",
+    "name" : "diary_jobs_result_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "CHECK (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text, 'SUCCEEDED'::text, 'FAILED'::text, 'EXPIRED'::text]))",
+    "kind" : "c",
+    "name" : "diary_jobs_state_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_jobs"
+  }, {
+    "definition" : "CHECK ((used + reserved) <= 3)",
+    "kind" : "c",
+    "name" : "diary_months_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_months"
+  }, {
+    "definition" : "CHECK (EXTRACT(day FROM month_kst) = 1::numeric)",
+    "kind" : "c",
+    "name" : "diary_months_month_kst_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_months"
+  }, {
+    "definition" : "FOREIGN KEY (owner_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "diary_months_owner_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_months"
+  }, {
+    "definition" : "PRIMARY KEY (owner_id, month_kst)",
+    "kind" : "p",
+    "name" : "diary_months_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_months"
+  }, {
+    "definition" : "CHECK (reserved >= 0 AND reserved <= 3)",
+    "kind" : "c",
+    "name" : "diary_months_reserved_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_months"
+  }, {
+    "definition" : "CHECK (used >= 0 AND used <= 3)",
+    "kind" : "c",
+    "name" : "diary_months_used_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "diary_months"
   }, {
     "definition" : "CHECK (board IS NULL OR jsonb_typeof(board) = 'object'::text)",
     "kind" : "c",
@@ -15289,6 +16923,20 @@
     "schema_name" : "onmaru",
     "table_name" : "map_room_sessions"
   }, {
+    "definition" : "UNIQUE (id, room_kind)",
+    "kind" : "u",
+    "name" : "map_room_kind_uk",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "map_rooms"
+  }, {
+    "definition" : "CHECK (room_kind = 'MAP'::text AND expires_at IS NOT NULL OR room_kind = 'PLANNER'::text AND expires_at IS NULL)",
+    "kind" : "c",
+    "name" : "map_room_lifetime_ck",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "map_rooms"
+  }, {
     "definition" : "FOREIGN KEY (closed_by) REFERENCES onmaru.identity_members(id)",
     "kind" : "f",
     "name" : "map_rooms_closed_by_fkey",
@@ -15751,6 +17399,174 @@
     "schema_name" : "onmaru",
     "table_name" : "operations_sync_watermarks"
   }, {
+    "definition" : "CHECK (category = ANY (ARRAY['HANOK'::text, 'FOOD'::text, 'CAFE'::text, 'STAY'::text]))",
+    "kind" : "c",
+    "name" : "planner_catalog_category_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_catalog"
+  }, {
+    "definition" : "CHECK (lat >= '-90'::integer::double precision AND lat <= 90::double precision)",
+    "kind" : "c",
+    "name" : "planner_catalog_lat_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_catalog"
+  }, {
+    "definition" : "CHECK (lng >= '-180'::integer::double precision AND lng <= 180::double precision)",
+    "kind" : "c",
+    "name" : "planner_catalog_lng_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_catalog"
+  }, {
+    "definition" : "PRIMARY KEY (public_id)",
+    "kind" : "p",
+    "name" : "planner_catalog_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_catalog"
+  }, {
+    "definition" : "CHECK (provider = ANY (ARRAY['ONMARU'::text, 'SEMAS'::text]))",
+    "kind" : "c",
+    "name" : "planner_catalog_provider_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_catalog"
+  }, {
+    "definition" : "CHECK (public_id::text ~ '^p-[a-z0-9]+(-[a-z0-9]+)*$'::text AND public_id::text !~~ 'p-ext-%'::text)",
+    "kind" : "c",
+    "name" : "planner_catalog_public_id_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_catalog"
+  }, {
+    "definition" : "CHECK (level = ANY (ARRAY[3, 4]))",
+    "kind" : "c",
+    "name" : "planner_grid_level_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_grid"
+  }, {
+    "definition" : "PRIMARY KEY (level, category, cell_id)",
+    "kind" : "p",
+    "name" : "planner_grid_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_grid"
+  }, {
+    "definition" : "CHECK (total > 0)",
+    "kind" : "c",
+    "name" : "planner_grid_total_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_grid"
+  }, {
+    "definition" : "CHECK (btrim(normalized_name) <> ''::text)",
+    "kind" : "c",
+    "name" : "planner_place_search_normalized_name_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_place_search"
+  }, {
+    "definition" : "PRIMARY KEY (revision_id, place_id)",
+    "kind" : "p",
+    "name" : "planner_place_search_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_place_search"
+  }, {
+    "definition" : "FOREIGN KEY (revision_id, place_id) REFERENCES onmaru.catalog_place_versions(revision_id, place_id)",
+    "kind" : "f",
+    "name" : "planner_place_search_revision_id_place_id_fkey",
+    "referenced_table" : "onmaru.catalog_place_versions",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_place_search"
+  }, {
+    "definition" : "FOREIGN KEY (revision_id, region_id, category) REFERENCES onmaru.planner_region_coverage(revision_id, region_id, category)",
+    "kind" : "f",
+    "name" : "planner_place_search_revision_id_region_id_category_fkey",
+    "referenced_table" : "onmaru.planner_region_coverage",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_place_search"
+  }, {
+    "definition" : "CHECK (category::text = ANY (ARRAY['HANOK'::character varying, 'FOOD'::character varying, 'CAFE'::character varying, 'STAY'::character varying]::text[]))",
+    "kind" : "c",
+    "name" : "planner_region_coverage_category_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_region_coverage"
+  }, {
+    "definition" : "PRIMARY KEY (revision_id, region_id, category)",
+    "kind" : "p",
+    "name" : "planner_region_coverage_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_region_coverage"
+  }, {
+    "definition" : "FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)",
+    "kind" : "f",
+    "name" : "planner_region_coverage_region_id_fkey",
+    "referenced_table" : "onmaru.catalog_regions",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_region_coverage"
+  }, {
+    "definition" : "FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)",
+    "kind" : "f",
+    "name" : "planner_region_coverage_revision_id_fkey",
+    "referenced_table" : "onmaru.catalog_dataset_revisions",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_region_coverage"
+  }, {
+    "definition" : "CHECK ((state = 'DONE'::text) = (response IS NOT NULL))",
+    "kind" : "c",
+    "name" : "planner_turns_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
+    "definition" : "FOREIGN KEY (owner_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "planner_turns_owner_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
+    "definition" : "UNIQUE (owner_id, plan_id, op_id)",
+    "kind" : "u",
+    "name" : "planner_turns_owner_id_plan_id_op_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "planner_turns_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
+    "definition" : "FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "planner_turns_plan_id_fkey",
+    "referenced_table" : "onmaru.trip_plans",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
+    "definition" : "CHECK (btrim(question::text) <> ''::text)",
+    "kind" : "c",
+    "name" : "planner_turns_question_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
+    "definition" : "CHECK (state = ANY (ARRAY['RUNNING'::text, 'DONE'::text, 'FAILED'::text]))",
+    "kind" : "c",
+    "name" : "planner_turns_state_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "planner_turns"
+  }, {
     "definition" : "PRIMARY KEY (singleton)",
     "kind" : "p",
     "name" : "selected_discovery_active_pkey",
@@ -16010,6 +17826,48 @@
     "schema_name" : "onmaru",
     "table_name" : "selected_discovery_runs"
   }, {
+    "definition" : "CHECK (activity_date = (occurred_at AT TIME ZONE 'Asia/Seoul'::text)::date)",
+    "kind" : "c",
+    "name" : "stamp_activity_days_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_activity_days"
+  }, {
+    "definition" : "FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "stamp_activity_days_member_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_activity_days"
+  }, {
+    "definition" : "UNIQUE (member_id, source, source_id)",
+    "kind" : "u",
+    "name" : "stamp_activity_days_member_id_source_source_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_activity_days"
+  }, {
+    "definition" : "PRIMARY KEY (member_id, activity_date)",
+    "kind" : "p",
+    "name" : "stamp_activity_days_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_activity_days"
+  }, {
+    "definition" : "CHECK (source = ANY (ARRAY['CHECK_IN'::text, 'AUDIO_COMPLETE'::text, 'PLAN_CREATE'::text, 'REVIEW_CREATE'::text, 'DIARY_CREATE'::text]))",
+    "kind" : "c",
+    "name" : "stamp_activity_days_source_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_activity_days"
+  }, {
+    "definition" : "CHECK (length(source_id) >= 1 AND length(source_id) <= 160)",
+    "kind" : "c",
+    "name" : "stamp_activity_days_source_id_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_activity_days"
+  }, {
     "definition" : "FOREIGN KEY (member_id, trigger_check_in_id) REFERENCES onmaru.stamp_check_ins(member_id, id) ON DELETE CASCADE",
     "kind" : "f",
     "name" : "stamp_awards_check_in_fk",
@@ -16173,6 +18031,27 @@
   }, {
     "definition" : "FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
     "kind" : "f",
+    "name" : "stamp_listening_member_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_listening"
+  }, {
+    "definition" : "PRIMARY KEY (member_id)",
+    "kind" : "p",
+    "name" : "stamp_listening_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_listening"
+  }, {
+    "definition" : "CHECK (position_seconds >= 0)",
+    "kind" : "c",
+    "name" : "stamp_listening_position_seconds_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_listening"
+  }, {
+    "definition" : "FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
     "name" : "stamp_ranking_profiles_member_id_fkey",
     "referenced_table" : "onmaru.identity_members",
     "schema_name" : "onmaru",
@@ -16219,6 +18098,90 @@
     "referenced_table" : "onmaru.stamp_definitions",
     "schema_name" : "onmaru",
     "table_name" : "stamp_region_rules"
+  }, {
+    "definition" : "FOREIGN KEY (code) REFERENCES onmaru.stamp_reward_definitions(code)",
+    "kind" : "f",
+    "name" : "stamp_reward_claims_code_fkey",
+    "referenced_table" : "onmaru.stamp_reward_definitions",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_claims"
+  }, {
+    "definition" : "FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "stamp_reward_claims_member_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_claims"
+  }, {
+    "definition" : "PRIMARY KEY (member_id, code)",
+    "kind" : "p",
+    "name" : "stamp_reward_claims_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_claims"
+  }, {
+    "definition" : "UNIQUE (code, slot)",
+    "kind" : "u",
+    "name" : "stamp_reward_definitions_code_slot_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_definitions"
+  }, {
+    "definition" : "CHECK (days_required > 0)",
+    "kind" : "c",
+    "name" : "stamp_reward_definitions_days_required_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_definitions"
+  }, {
+    "definition" : "UNIQUE (days_required)",
+    "kind" : "u",
+    "name" : "stamp_reward_definitions_days_required_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_definitions"
+  }, {
+    "definition" : "PRIMARY KEY (code)",
+    "kind" : "p",
+    "name" : "stamp_reward_definitions_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_definitions"
+  }, {
+    "definition" : "CHECK (slot = ANY (ARRAY['PROFILE'::text, 'COVER'::text, 'POSTCARD'::text]))",
+    "kind" : "c",
+    "name" : "stamp_reward_definitions_slot_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_definitions"
+  }, {
+    "definition" : "FOREIGN KEY (code, slot) REFERENCES onmaru.stamp_reward_definitions(code, slot)",
+    "kind" : "f",
+    "name" : "stamp_reward_equipment_code_slot_fkey",
+    "referenced_table" : "onmaru.stamp_reward_definitions",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_equipment"
+  }, {
+    "definition" : "FOREIGN KEY (member_id, code) REFERENCES onmaru.stamp_reward_claims(member_id, code) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "stamp_reward_equipment_member_id_code_fkey",
+    "referenced_table" : "onmaru.stamp_reward_claims",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_equipment"
+  }, {
+    "definition" : "PRIMARY KEY (member_id, slot)",
+    "kind" : "p",
+    "name" : "stamp_reward_equipment_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_equipment"
+  }, {
+    "definition" : "CHECK (slot = ANY (ARRAY['PROFILE'::text, 'COVER'::text]))",
+    "kind" : "c",
+    "name" : "stamp_reward_equipment_slot_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "stamp_reward_equipment"
   }, {
     "definition" : "CHECK (attempts >= 0)",
     "kind" : "c",
@@ -16268,6 +18231,545 @@
     "referenced_table" : "",
     "schema_name" : "onmaru",
     "table_name" : "tourapi_detail_snapshots"
+  }, {
+    "definition" : "CHECK ((lat IS NULL) = (lng IS NULL))",
+    "kind" : "c",
+    "name" : "trip_custom_places_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "CHECK (lat >= '-90'::integer::numeric AND lat <= 90::numeric AND lng >= '-180'::integer::numeric AND lng <= 180::numeric)",
+    "kind" : "c",
+    "name" : "trip_custom_places_check1",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "CHECK (kind = ANY (ARRAY['HANOK'::text, 'FOOD'::text, 'CAFE'::text, 'STAY'::text, 'SIGHT'::text, 'OTHER'::text]))",
+    "kind" : "c",
+    "name" : "trip_custom_places_kind_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "CHECK (btrim(name::text) <> ''::text)",
+    "kind" : "c",
+    "name" : "trip_custom_places_name_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "trip_custom_places_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_custom_places_plan_id_fkey",
+    "referenced_table" : "onmaru.trip_plans",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "UNIQUE (plan_id, id)",
+    "kind" : "u",
+    "name" : "trip_custom_places_plan_id_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_custom_places"
+  }, {
+    "definition" : "CHECK (day_version > 0)",
+    "kind" : "c",
+    "name" : "trip_days_day_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_days"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "trip_days_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_days"
+  }, {
+    "definition" : "FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_days_plan_id_fkey",
+    "referenced_table" : "onmaru.trip_plans",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_days"
+  }, {
+    "definition" : "UNIQUE (plan_id, id)",
+    "kind" : "u",
+    "name" : "trip_days_plan_id_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_days"
+  }, {
+    "definition" : "UNIQUE (plan_id, service_date) DEFERRABLE",
+    "kind" : "u",
+    "name" : "trip_service_date_uk",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_days"
+  }, {
+    "definition" : "FOREIGN KEY (actor_id) REFERENCES onmaru.identity_members(id) ON DELETE SET NULL",
+    "kind" : "f",
+    "name" : "trip_events_actor_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "CHECK (attempts >= 0)",
+    "kind" : "c",
+    "name" : "trip_events_attempts_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "CHECK (kind = ANY (ARRAY['create'::text, 'edit'::text, 'memo'::text]))",
+    "kind" : "c",
+    "name" : "trip_events_kind_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "PRIMARY KEY (plan_id, revision)",
+    "kind" : "p",
+    "name" : "trip_events_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_events_plan_id_fkey",
+    "referenced_table" : "onmaru.trip_plans",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "UNIQUE (plan_id, op_id)",
+    "kind" : "u",
+    "name" : "trip_events_plan_id_op_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "CHECK (jsonb_typeof(receipt) = 'object'::text)",
+    "kind" : "c",
+    "name" : "trip_events_receipt_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "CHECK (revision > 0)",
+    "kind" : "c",
+    "name" : "trip_events_revision_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_events"
+  }, {
+    "definition" : "FOREIGN KEY (export_id, version) REFERENCES onmaru.trip_export_versions(export_id, version) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_export_receipts_export_id_version_fkey",
+    "referenced_table" : "onmaru.trip_export_versions",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_receipts"
+  }, {
+    "definition" : "FOREIGN KEY (owner_id, export_id) REFERENCES onmaru.trip_exports(owner_id, id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_export_receipts_owner_id_export_id_fkey",
+    "referenced_table" : "onmaru.trip_exports",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_receipts"
+  }, {
+    "definition" : "PRIMARY KEY (owner_id, op_id)",
+    "kind" : "p",
+    "name" : "trip_export_receipts_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_receipts"
+  }, {
+    "definition" : "FOREIGN KEY (export_id) REFERENCES onmaru.trip_exports(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_export_versions_export_id_fkey",
+    "referenced_table" : "onmaru.trip_exports",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "UNIQUE (export_id, source_revision)",
+    "kind" : "u",
+    "name" : "trip_export_versions_export_id_source_revision_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "PRIMARY KEY (export_id, version)",
+    "kind" : "p",
+    "name" : "trip_export_versions_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "CHECK (schema_version > 0)",
+    "kind" : "c",
+    "name" : "trip_export_versions_schema_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "CHECK (jsonb_typeof(snapshot) = 'object'::text)",
+    "kind" : "c",
+    "name" : "trip_export_versions_snapshot_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "CHECK (source_revision > 0)",
+    "kind" : "c",
+    "name" : "trip_export_versions_source_revision_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "CHECK (version > 0)",
+    "kind" : "c",
+    "name" : "trip_export_versions_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_export_versions"
+  }, {
+    "definition" : "FOREIGN KEY (id, current_version) REFERENCES onmaru.trip_export_versions(export_id, version) DEFERRABLE INITIALLY DEFERRED",
+    "kind" : "f",
+    "name" : "trip_current_fk",
+    "referenced_table" : "onmaru.trip_export_versions",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_exports"
+  }, {
+    "definition" : "CHECK (current_version > 0)",
+    "kind" : "c",
+    "name" : "trip_exports_current_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_exports"
+  }, {
+    "definition" : "FOREIGN KEY (owner_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_exports_owner_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_exports"
+  }, {
+    "definition" : "UNIQUE (owner_id, id)",
+    "kind" : "u",
+    "name" : "trip_exports_owner_id_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_exports"
+  }, {
+    "definition" : "UNIQUE (owner_id, source_plan_id)",
+    "kind" : "u",
+    "name" : "trip_exports_owner_id_source_plan_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_exports"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "trip_exports_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_exports"
+  }, {
+    "definition" : "FOREIGN KEY (holder_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_leases_holder_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_leases"
+  }, {
+    "definition" : "UNIQUE (lease_id)",
+    "kind" : "u",
+    "name" : "trip_leases_lease_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_leases"
+  }, {
+    "definition" : "PRIMARY KEY (stop_id)",
+    "kind" : "p",
+    "name" : "trip_leases_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_leases"
+  }, {
+    "definition" : "FOREIGN KEY (session_id) REFERENCES onmaru.map_room_sessions(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_leases_session_id_fkey",
+    "referenced_table" : "onmaru.map_room_sessions",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_leases"
+  }, {
+    "definition" : "FOREIGN KEY (stop_id) REFERENCES onmaru.trip_stops(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_leases_stop_id_fkey",
+    "referenced_table" : "onmaru.trip_stops",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_leases"
+  }, {
+    "definition" : "CHECK (from_stop_id <> to_stop_id)",
+    "kind" : "c",
+    "name" : "trip_legs_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "FOREIGN KEY (day_id, from_stop_id) REFERENCES onmaru.trip_stops(day_id, id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_legs_day_id_from_stop_id_fkey",
+    "referenced_table" : "onmaru.trip_stops",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "FOREIGN KEY (day_id, to_stop_id) REFERENCES onmaru.trip_stops(day_id, id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_legs_day_id_to_stop_id_fkey",
+    "referenced_table" : "onmaru.trip_stops",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "CHECK (mode = ANY (ARRAY['WALK'::text, 'CAR'::text, 'TRANSIT'::text, 'BUS'::text, 'SUBWAY'::text]))",
+    "kind" : "c",
+    "name" : "trip_legs_mode_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "PRIMARY KEY (from_stop_id)",
+    "kind" : "p",
+    "name" : "trip_legs_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "UNIQUE (to_stop_id)",
+    "kind" : "u",
+    "name" : "trip_legs_to_stop_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "CHECK (travel_min >= 0 AND travel_min <= 1440)",
+    "kind" : "c",
+    "name" : "trip_legs_travel_min_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_legs"
+  }, {
+    "definition" : "CHECK (body IS NULL OR btrim(body::text) <> ''::text)",
+    "kind" : "c",
+    "name" : "trip_memos_body_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_memos"
+  }, {
+    "definition" : "CHECK (memo_version > 0)",
+    "kind" : "c",
+    "name" : "trip_memos_memo_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_memos"
+  }, {
+    "definition" : "PRIMARY KEY (stop_id)",
+    "kind" : "p",
+    "name" : "trip_memos_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_memos"
+  }, {
+    "definition" : "FOREIGN KEY (stop_id) REFERENCES onmaru.trip_stops(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_memos_stop_id_fkey",
+    "referenced_table" : "onmaru.trip_stops",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_memos"
+  }, {
+    "definition" : "CHECK ((end_date - start_date) >= 0 AND (end_date - start_date) <= 59)",
+    "kind" : "c",
+    "name" : "trip_plans_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "CHECK (meta_version > 0)",
+    "kind" : "c",
+    "name" : "trip_plans_meta_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "CHECK (cardinality(palette) = 7 AND array_ndims(palette) = 1 AND array_position(palette, NULL::text) IS NULL AND palette <@ ARRAY['TANGERINE'::text, 'INDIGO'::text, 'JADE'::text, 'PLUM'::text, 'OCHRE'::text, 'ROSE'::text, 'SEA'::text])",
+    "kind" : "c",
+    "name" : "trip_plans_palette_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "trip_plans_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "CHECK (revision > 0)",
+    "kind" : "c",
+    "name" : "trip_plans_revision_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "UNIQUE (room_id)",
+    "kind" : "u",
+    "name" : "trip_plans_room_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "FOREIGN KEY (room_id, room_kind) REFERENCES onmaru.map_rooms(id, room_kind) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_plans_room_id_room_kind_fkey",
+    "referenced_table" : "onmaru.map_rooms",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "CHECK (time_zone = 'Asia/Seoul'::text)",
+    "kind" : "c",
+    "name" : "trip_plans_time_zone_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "CHECK (btrim(title) <> ''::text)",
+    "kind" : "c",
+    "name" : "trip_plans_title_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_plans"
+  }, {
+    "definition" : "CHECK (place_public_id::text !~~ 'p-ext-%'::text)",
+    "kind" : "c",
+    "name" : "trip_catalog_source_ck",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (place_public_id IS NULL AND num_nonnulls(catalog_revision_id, catalog_provider, catalog_category, catalog_data_as_of) = 0 OR place_public_id IS NOT NULL AND catalog_revision_id IS NOT NULL AND catalog_data_as_of IS NOT NULL AND NULLIF(btrim(catalog_provider), ''::text) IS NOT NULL AND NULLIF(btrim(catalog_category), ''::text) IS NOT NULL)",
+    "kind" : "c",
+    "name" : "trip_snapshot_ck",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (num_nonnulls(place_public_id, custom_place_id) = 1)",
+    "kind" : "c",
+    "name" : "trip_stops_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (place_public_id IS NOT NULL AND catalog_name IS NOT NULL AND btrim(catalog_name) <> ''::text AND catalog_lat IS NOT NULL AND catalog_lng IS NOT NULL OR place_public_id IS NULL AND num_nonnulls(catalog_name, catalog_lat, catalog_lng) = 0)",
+    "kind" : "c",
+    "name" : "trip_stops_check1",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (catalog_lat >= '-90'::integer::numeric AND catalog_lat <= 90::numeric AND catalog_lng >= '-180'::integer::numeric AND catalog_lng <= 180::numeric)",
+    "kind" : "c",
+    "name" : "trip_stops_check2",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (cost_krw >= 0 AND cost_krw <= 999999999)",
+    "kind" : "c",
+    "name" : "trip_stops_cost_krw_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "UNIQUE (day_id, id)",
+    "kind" : "u",
+    "name" : "trip_stops_day_id_id_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "UNIQUE (day_id, \"position\") DEFERRABLE INITIALLY DEFERRED",
+    "kind" : "u",
+    "name" : "trip_stops_day_id_position_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (fixed_start_min >= 0 AND fixed_start_min <= 1439)",
+    "kind" : "c",
+    "name" : "trip_stops_fixed_start_min_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "trip_stops_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "FOREIGN KEY (place_public_id) REFERENCES onmaru.planner_catalog(public_id)",
+    "kind" : "f",
+    "name" : "trip_stops_place_public_id_fkey",
+    "referenced_table" : "onmaru.planner_catalog",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "FOREIGN KEY (plan_id, custom_place_id) REFERENCES onmaru.trip_custom_places(plan_id, id) DEFERRABLE INITIALLY DEFERRED",
+    "kind" : "f",
+    "name" : "trip_stops_plan_id_custom_place_id_fkey",
+    "referenced_table" : "onmaru.trip_custom_places",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "FOREIGN KEY (plan_id, day_id) REFERENCES onmaru.trip_days(plan_id, id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "trip_stops_plan_id_day_id_fkey",
+    "referenced_table" : "onmaru.trip_days",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (\"position\" > 0)",
+    "kind" : "c",
+    "name" : "trip_stops_position_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (stay_min >= 1 AND stay_min <= 1440)",
+    "kind" : "c",
+    "name" : "trip_stops_stay_min_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
+  }, {
+    "definition" : "CHECK (stop_version > 0)",
+    "kind" : "c",
+    "name" : "trip_stops_stop_version_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "trip_stops"
   }, {
     "definition" : "CHECK (jsonb_typeof(response_headers) = 'object'::text)",
     "kind" : "c",
@@ -17154,6 +19656,31 @@
     "indexname" : "content_tag_overrides_target_label_action_uq",
     "schemaname" : "onmaru",
     "tablename" : "content_tag_overrides"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX diary_art_pkey ON onmaru.diary_art USING btree (job_id, page)",
+    "indexname" : "diary_art_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "diary_art"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX diary_jobs_owner_id_op_id_key ON onmaru.diary_jobs USING btree (owner_id, op_id)",
+    "indexname" : "diary_jobs_owner_id_op_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "diary_jobs"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX diary_jobs_pkey ON onmaru.diary_jobs USING btree (id)",
+    "indexname" : "diary_jobs_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "diary_jobs"
+  }, {
+    "indexdef" : "CREATE INDEX diary_pending_idx ON onmaru.diary_jobs USING btree (expires_at) WHERE (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text]))",
+    "indexname" : "diary_pending_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "diary_jobs"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX diary_months_pkey ON onmaru.diary_months USING btree (owner_id, month_kst)",
+    "indexname" : "diary_months_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "diary_months"
   }, {
     "indexdef" : "CREATE INDEX discovery_explorations_active_guest_idx ON onmaru.discovery_explorations USING btree (owner_guest_id, updated_at DESC, id DESC) WHERE (deleted_at IS NULL)",
     "indexname" : "discovery_explorations_active_guest_idx",
@@ -18190,6 +20717,11 @@
     "schemaname" : "onmaru",
     "tablename" : "map_room_sessions"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX map_room_kind_uk ON onmaru.map_rooms USING btree (id, room_kind)",
+    "indexname" : "map_room_kind_uk",
+    "schemaname" : "onmaru",
+    "tablename" : "map_rooms"
+  }, {
     "indexdef" : "CREATE INDEX map_rooms_active_expires_at_idx ON onmaru.map_rooms USING btree (expires_at) WHERE (status = 'ACTIVE'::onmaru.map_room_status)",
     "indexname" : "map_rooms_active_expires_at_idx",
     "schemaname" : "onmaru",
@@ -18360,6 +20892,76 @@
     "schemaname" : "onmaru",
     "tablename" : "operations_sync_watermarks"
   }, {
+    "indexdef" : "CREATE INDEX planner_catalog_bigrams ON onmaru.planner_catalog USING gin (onmaru.planner_bigrams(terms)) WHERE active",
+    "indexname" : "planner_catalog_bigrams",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_catalog"
+  }, {
+    "indexdef" : "CREATE INDEX planner_catalog_geo ON onmaru.planner_catalog USING btree (lat, lng) WHERE active",
+    "indexname" : "planner_catalog_geo",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_catalog"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_catalog_pkey ON onmaru.planner_catalog USING btree (public_id)",
+    "indexname" : "planner_catalog_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_catalog"
+  }, {
+    "indexdef" : "CREATE INDEX planner_catalog_rank_prefix ON onmaru.planner_catalog USING btree ((\nCASE\n    WHEN (category = 'HANOK'::text) THEN 0\n    ELSE 1\nEND), name, public_id) WHERE active",
+    "indexname" : "planner_catalog_rank_prefix",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_catalog"
+  }, {
+    "indexdef" : "CREATE INDEX planner_catalog_region ON onmaru.planner_catalog USING btree (region_code, category, name, public_id) WHERE active",
+    "indexname" : "planner_catalog_region",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_catalog"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_grid_pkey ON onmaru.planner_grid USING btree (level, category, cell_id)",
+    "indexname" : "planner_grid_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_grid"
+  }, {
+    "indexdef" : "CREATE INDEX planner_area_idx ON onmaru.planner_place_search USING btree (revision_id, region_id, category)",
+    "indexname" : "planner_area_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_place_search"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_place_search_pkey ON onmaru.planner_place_search USING btree (revision_id, place_id)",
+    "indexname" : "planner_place_search_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_place_search"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_region_coverage_pkey ON onmaru.planner_region_coverage USING btree (revision_id, region_id, category)",
+    "indexname" : "planner_region_coverage_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_region_coverage"
+  }, {
+    "indexdef" : "CREATE INDEX planner_history ON onmaru.planner_turns USING btree (owner_id, plan_id, thread_id, id DESC)",
+    "indexname" : "planner_history",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_turns"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_turn_active ON onmaru.planner_turns USING btree (owner_id, plan_id, thread_id) WHERE (state = 'RUNNING'::text)",
+    "indexname" : "planner_turn_active",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_turns"
+  }, {
+    "indexdef" : "CREATE INDEX planner_turn_budget ON onmaru.planner_turns USING btree (owner_id, created_at DESC)",
+    "indexname" : "planner_turn_budget",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_turns"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_turns_owner_id_plan_id_op_id_key ON onmaru.planner_turns USING btree (owner_id, plan_id, op_id)",
+    "indexname" : "planner_turns_owner_id_plan_id_op_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_turns"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX planner_turns_pkey ON onmaru.planner_turns USING btree (id)",
+    "indexname" : "planner_turns_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "planner_turns"
+  }, {
     "indexdef" : "CREATE UNIQUE INDEX selected_discovery_active_pkey ON onmaru.selected_discovery_active USING btree (singleton)",
     "indexname" : "selected_discovery_active_pkey",
     "schemaname" : "onmaru",
@@ -18435,6 +21037,16 @@
     "schemaname" : "onmaru",
     "tablename" : "selected_discovery_runs"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_activity_days_member_id_source_source_id_key ON onmaru.stamp_activity_days USING btree (member_id, source, source_id)",
+    "indexname" : "stamp_activity_days_member_id_source_source_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_activity_days"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_activity_days_pkey ON onmaru.stamp_activity_days USING btree (member_id, activity_date)",
+    "indexname" : "stamp_activity_days_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_activity_days"
+  }, {
     "indexdef" : "CREATE INDEX stamp_awards_member_awarded_idx ON onmaru.stamp_awards USING btree (member_id, awarded_at DESC, id DESC)",
     "indexname" : "stamp_awards_member_awarded_idx",
     "schemaname" : "onmaru",
@@ -18480,6 +21092,11 @@
     "schemaname" : "onmaru",
     "tablename" : "stamp_definitions"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_listening_pkey ON onmaru.stamp_listening USING btree (member_id)",
+    "indexname" : "stamp_listening_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_listening"
+  }, {
     "indexdef" : "CREATE UNIQUE INDEX stamp_ranking_profiles_nickname_uq ON onmaru.stamp_ranking_profiles USING btree (nickname_normalized) WHERE participating",
     "indexname" : "stamp_ranking_profiles_nickname_uq",
     "schemaname" : "onmaru",
@@ -18510,6 +21127,31 @@
     "schemaname" : "onmaru",
     "tablename" : "stamp_region_rules"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_reward_claims_pkey ON onmaru.stamp_reward_claims USING btree (member_id, code)",
+    "indexname" : "stamp_reward_claims_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_reward_claims"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_reward_definitions_code_slot_key ON onmaru.stamp_reward_definitions USING btree (code, slot)",
+    "indexname" : "stamp_reward_definitions_code_slot_key",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_reward_definitions"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_reward_definitions_days_required_key ON onmaru.stamp_reward_definitions USING btree (days_required)",
+    "indexname" : "stamp_reward_definitions_days_required_key",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_reward_definitions"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_reward_definitions_pkey ON onmaru.stamp_reward_definitions USING btree (code)",
+    "indexname" : "stamp_reward_definitions_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_reward_definitions"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX stamp_reward_equipment_pkey ON onmaru.stamp_reward_equipment USING btree (member_id, slot)",
+    "indexname" : "stamp_reward_equipment_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "stamp_reward_equipment"
+  }, {
     "indexdef" : "CREATE INDEX tourapi_detail_snapshots_attempted_idx ON onmaru.tourapi_detail_snapshots USING btree (last_attempted_at)",
     "indexname" : "tourapi_detail_snapshots_attempted_idx",
     "schemaname" : "onmaru",
@@ -18519,6 +21161,156 @@
     "indexname" : "tourapi_detail_snapshots_pkey",
     "schemaname" : "onmaru",
     "tablename" : "tourapi_detail_snapshots"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_custom_places_pkey ON onmaru.trip_custom_places USING btree (id)",
+    "indexname" : "trip_custom_places_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_custom_places"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_custom_places_plan_id_id_key ON onmaru.trip_custom_places USING btree (plan_id, id)",
+    "indexname" : "trip_custom_places_plan_id_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_custom_places"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_days_pkey ON onmaru.trip_days USING btree (id)",
+    "indexname" : "trip_days_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_days"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_days_plan_id_id_key ON onmaru.trip_days USING btree (plan_id, id)",
+    "indexname" : "trip_days_plan_id_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_days"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_service_date_uk ON onmaru.trip_days USING btree (plan_id, service_date)",
+    "indexname" : "trip_service_date_uk",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_days"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_events_pkey ON onmaru.trip_events USING btree (plan_id, revision)",
+    "indexname" : "trip_events_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_events"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_events_plan_id_op_id_key ON onmaru.trip_events USING btree (plan_id, op_id)",
+    "indexname" : "trip_events_plan_id_op_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_events"
+  }, {
+    "indexdef" : "CREATE INDEX trip_pending_idx ON onmaru.trip_events USING btree (next_attempt_at, plan_id, revision) WHERE (published_at IS NULL)",
+    "indexname" : "trip_pending_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_events"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_export_receipts_pkey ON onmaru.trip_export_receipts USING btree (owner_id, op_id)",
+    "indexname" : "trip_export_receipts_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_export_receipts"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_export_versions_export_id_source_revision_key ON onmaru.trip_export_versions USING btree (export_id, source_revision)",
+    "indexname" : "trip_export_versions_export_id_source_revision_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_export_versions"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_export_versions_pkey ON onmaru.trip_export_versions USING btree (export_id, version)",
+    "indexname" : "trip_export_versions_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_export_versions"
+  }, {
+    "indexdef" : "CREATE INDEX trip_exports_list_idx ON onmaru.trip_exports USING btree (owner_id, updated_at DESC, id DESC)",
+    "indexname" : "trip_exports_list_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_exports"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_exports_owner_id_id_key ON onmaru.trip_exports USING btree (owner_id, id)",
+    "indexname" : "trip_exports_owner_id_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_exports"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_exports_owner_id_source_plan_id_key ON onmaru.trip_exports USING btree (owner_id, source_plan_id)",
+    "indexname" : "trip_exports_owner_id_source_plan_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_exports"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_exports_pkey ON onmaru.trip_exports USING btree (id)",
+    "indexname" : "trip_exports_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_exports"
+  }, {
+    "indexdef" : "CREATE INDEX trip_leases_expiry_idx ON onmaru.trip_leases USING btree (expires_at)",
+    "indexname" : "trip_leases_expiry_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_leases"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_leases_lease_id_key ON onmaru.trip_leases USING btree (lease_id)",
+    "indexname" : "trip_leases_lease_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_leases"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_leases_pkey ON onmaru.trip_leases USING btree (stop_id)",
+    "indexname" : "trip_leases_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_leases"
+  }, {
+    "indexdef" : "CREATE INDEX trip_leases_session_idx ON onmaru.trip_leases USING btree (session_id)",
+    "indexname" : "trip_leases_session_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_leases"
+  }, {
+    "indexdef" : "CREATE INDEX trip_legs_day_idx ON onmaru.trip_legs USING btree (day_id)",
+    "indexname" : "trip_legs_day_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_legs"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_legs_pkey ON onmaru.trip_legs USING btree (from_stop_id)",
+    "indexname" : "trip_legs_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_legs"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_legs_to_stop_id_key ON onmaru.trip_legs USING btree (to_stop_id)",
+    "indexname" : "trip_legs_to_stop_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_legs"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_memos_pkey ON onmaru.trip_memos USING btree (stop_id)",
+    "indexname" : "trip_memos_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_memos"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_plans_pkey ON onmaru.trip_plans USING btree (id)",
+    "indexname" : "trip_plans_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_plans"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_plans_room_id_key ON onmaru.trip_plans USING btree (room_id)",
+    "indexname" : "trip_plans_room_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_plans"
+  }, {
+    "indexdef" : "CREATE INDEX trip_stops_catalog_idx ON onmaru.trip_stops USING btree (place_public_id) WHERE (place_public_id IS NOT NULL)",
+    "indexname" : "trip_stops_catalog_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_stops"
+  }, {
+    "indexdef" : "CREATE INDEX trip_stops_custom_idx ON onmaru.trip_stops USING btree (plan_id, custom_place_id) WHERE (custom_place_id IS NOT NULL)",
+    "indexname" : "trip_stops_custom_idx",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_stops"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_stops_day_id_id_key ON onmaru.trip_stops USING btree (day_id, id)",
+    "indexname" : "trip_stops_day_id_id_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_stops"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_stops_day_id_position_key ON onmaru.trip_stops USING btree (day_id, \"position\")",
+    "indexname" : "trip_stops_day_id_position_key",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_stops"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX trip_stops_pkey ON onmaru.trip_stops USING btree (id)",
+    "indexname" : "trip_stops_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "trip_stops"
   }, {
     "indexdef" : "CREATE UNIQUE INDEX web_idempotency_receipts_pkey ON onmaru.web_idempotency_receipts USING btree (subject_id, idempotency_key, method, path)",
     "indexname" : "web_idempotency_receipts_pkey",
@@ -18679,6 +21471,18 @@
     "table_type" : "BASE TABLE"
   }, {
     "table_name" : "content_tag_overrides",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "diary_art",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "diary_jobs",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "diary_months",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {
@@ -19054,6 +21858,26 @@
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {
+    "table_name" : "planner_catalog",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "planner_grid",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "planner_place_search",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "planner_region_coverage",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
     "table_name" : "selected_discovery_active",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
@@ -19094,6 +21918,10 @@
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {
+    "table_name" : "stamp_activity_days",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
     "table_name" : "stamp_awards",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
@@ -19106,6 +21934,10 @@
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {
+    "table_name" : "stamp_listening",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
     "table_name" : "stamp_ranking_profiles",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
@@ -19114,7 +21946,63 @@
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {
+    "table_name" : "stamp_reward_claims",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "stamp_reward_definitions",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "stamp_reward_equipment",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
     "table_name" : "tourapi_detail_snapshots",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_custom_places",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_days",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_events",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_export_receipts",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_export_versions",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_exports",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_leases",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_legs",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_memos",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_plans",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "trip_stops",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {

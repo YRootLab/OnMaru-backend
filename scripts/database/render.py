@@ -27,6 +27,7 @@ for section in ['views', 'enums', 'extensions']:
 (out / 'schema.md').write_text('\n'.join(lines))
 # Domain diagrams expose actual FK relations, with endpoints and definitions in readable text.
 def domain(name):
+    if name.startswith(('planner_', 'diary_', 'trip_')): return 'planner'
     for d in ['identity','catalog','journey','community','operations','audio','map','stamp','k_content','discovery','insights']:
         if name.startswith(d+'_'): return d
     return 'other'

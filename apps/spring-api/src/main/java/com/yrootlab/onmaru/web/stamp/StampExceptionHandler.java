@@ -29,9 +29,15 @@ import java.util.UUID;
 
 import static com.yrootlab.onmaru.web.stamp.StampApiContract.SCHEMA_VERSION;
 
-@RestControllerAdvice(assignableTypes = {StampController.class, StampRankingController.class})
+@RestControllerAdvice(assignableTypes = {StampController.class, StampRankingController.class, StampRewardController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 final class StampExceptionHandler {
+
+    @ExceptionHandler(com.yrootlab.onmaru.stamp.StampRewards.Failure.class)
+    ResponseEntity<ApiErrorResponse> reward(com.yrootlab.onmaru.stamp.StampRewards.Failure ex,
+                                            HttpServletRequest request) {
+        return error(HttpStatus.valueOf(ex.status), ex.getMessage(), "Stamp reward request rejected", request, Map.of());
+    }
 
     @ExceptionHandler(IdempotencyConflictException.class)
     ResponseEntity<ApiErrorResponse> idempotencyConflict(HttpServletRequest request) {

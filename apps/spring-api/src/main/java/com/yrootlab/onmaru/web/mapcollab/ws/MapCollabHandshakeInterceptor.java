@@ -122,6 +122,12 @@ public class MapCollabHandshakeInterceptor implements HandshakeInterceptor {
             return false;
         }
 
+        boolean planner=java.util.Arrays.asList(Objects.toString(request.getURI().getRawQuery(),"").split("&")).contains("planner=1");
+        if ((room.expiresAt()==null)!=planner) {
+            writeError(response,HttpStatus.CONFLICT,"ROOM_MODE_MISMATCH","room mode mismatch",requestId);
+            return false;
+        }
+        attributes.put("planner",planner);
         // Parse optional lastSeq from query
         Long lastSeq = extractLastSeq(request.getURI());
 
@@ -129,7 +135,7 @@ public class MapCollabHandshakeInterceptor implements HandshakeInterceptor {
         attributes.put("roomId", roomId);
         attributes.put("memberId", member.id());
         attributes.put("displayName", member.displayName() != null ? member.displayName() : "사용자");
-        attributes.put("roomExpiresAt", room.expiresAt());
+        if (room.expiresAt() != null) attributes.put("roomExpiresAt", room.expiresAt());
         attributes.put("lastSeq", lastSeq);
         attributes.put("requestId", requestId);
 

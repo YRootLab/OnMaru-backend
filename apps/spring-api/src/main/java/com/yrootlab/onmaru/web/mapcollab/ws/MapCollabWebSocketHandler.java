@@ -54,12 +54,14 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
     private final RoomRepository roomRepository;
     private final RoomRegistry roomRegistry;
     private final MemberProfilePort memberProfilePort;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.yrootlab.onmaru.web.planner.PlannerRealtime planner;
     private final MapCollabSessionRegistry sessionRegistry;
     private final RoomSessionStore roomSessionStore;
     private final Clock clock;
 
     private final ScheduledExecutorService heartbeatExecutor = Executors.newSingleThreadScheduledExecutor();
-    private final Map<String, Instant> lastPongTimes = new ConcurrentHashMap<>();
+    private final Map<WebSocketSession, Instant> lastPongTimes = new ConcurrentHashMap<>();
 
     public MapCollabWebSocketHandler(
             ObjectMapper objectMapper,
@@ -90,10 +92,11 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
         UUID dbSessionId = UUID.randomUUID();
         session.getAttributes().put("dbSessionId", dbSessionId);
         Instant now = clock.instant();
-        lastPongTimes.put(session.getId(), now);
+
 
         roomSessionStore.insertSession(dbSessionId, roomId, memberId, "spring-1", now);
 
+        lastPongTimes.put(session, now);
         var context = new MapCollabSessionRegistry.SessionContext(
                 session, roomId, memberId, displayName, now
         );
@@ -108,6 +111,7 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
         } else {
             replayOrResync(session, roomId, lastSeq);
         }
+        if (planner!=null && Boolean.TRUE.equals(session.getAttributes().get("planner"))) planner.connect(session);
     }
 
     @Override
@@ -157,6 +161,11 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
         JsonNode payload = root.get("payload");
         Instant now = clock.instant();
 
+        if ("PLAN_FOCUS".equals(type) && planner!=null) {
+            try { planner.focus(session,payload); }
+            catch (IllegalArgumentException e) { sendError(session,null,"VALIDATION_ERROR","invalid focus",null); }
+            return;
+        }
         switch (type) {
             case "PIN_ADD" -> {
                 if (opId == null) {
@@ -221,8 +230,14 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
                 }
                 JsonNode latNode = payload.get("lat");
                 JsonNode lngNode = payload.get("lng");
-                Double lat = (latNode != null && !latNode.isNull() && latNode.isNumber()) ? latNode.asDouble() : null;
-                Double lng = (lngNode != null && !lngNode.isNull() && lngNode.isNumber()) ? lngNode.asDouble() : null;
+                if (!(latNode.isNull() && lngNode.isNull())
+                        && !(latNode.isNumber() && lngNode.isNumber()
+                        && Double.isFinite(latNode.asDouble()) && Double.isFinite(lngNode.asDouble()))) {
+                    sendError(session, null, "VALIDATION_ERROR", "expected two coordinates or two nulls", null);
+                    return;
+                }
+                Double lat = latNode.isNull() ? null : latNode.asDouble();
+                Double lng = lngNode.isNull() ? null : lngNode.asDouble();
 
                 if (lat != null && (lat < -90 || lat > 90)) {
                     sendError(session, null, "VALIDATION_ERROR", "lat out of range", null);
@@ -233,7 +248,7 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
                     return;
                 }
 
-                sessionRegistry.updateCursor(roomId, memberId, displayName, lat, lng);
+                sessionRegistry.updateCursor(roomId, session, lat, lng);
             }
 
             case "RESUME" -> {
@@ -254,7 +269,7 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     protected void handlePongMessage(WebSocketSession session, PongMessage message) {
-        lastPongTimes.put(session.getId(), clock.instant());
+        lastPongTimes.replace(session, clock.instant());
     }
 
     @Override
@@ -263,32 +278,44 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
         UUID roomId = (UUID) session.getAttributes().get("roomId");
         UUID memberId = (UUID) session.getAttributes().get("memberId");
 
-        lastPongTimes.remove(session.getId());
+        if (planner!=null) planner.disconnect(session);
+        lastPongTimes.remove(session);
 
         String endReason = mapCloseStatus(status);
-        if (dbSessionId != null) {
-            roomSessionStore.updateDisconnected(dbSessionId, clock.instant(), endReason);
-        }
-
         boolean lastConnection = sessionRegistry.unregisterSession(session);
         if (lastConnection && roomId != null && memberId != null) {
             sessionRegistry.publishPresence(roomId, memberId, false);
         }
+        if (dbSessionId != null) {
+            roomSessionStore.updateDisconnected(dbSessionId, clock.instant(), endReason);
+        }
     }
 
-    private void checkHeartbeats() {
-        Instant now = clock.instant();
-        for (var entry : lastPongTimes.entrySet()) {
-            String sessionId = entry.getKey();
-            Instant lastPong = entry.getValue();
+    @jakarta.annotation.PreDestroy
+    void stopHeartbeats() {
+        heartbeatExecutor.shutdownNow();
+        lastPongTimes.clear();
+    }
 
-            // Ping every 25s, close if pong missing for > 60s
-            if (now.isAfter(lastPong.plusSeconds(60))) {
-                log.warn("Heartbeat timeout for session {}", sessionId);
-                // Close session
-                // We'll let Spring handle close or notify
+    void checkHeartbeats() {
+        Instant now = clock.instant();
+        lastPongTimes.forEach((session, lastPong) -> {
+            try {
+                synchronized (session) {
+                    if (!session.isOpen()) {
+                        lastPongTimes.remove(session);
+                    } else if (now.isAfter(lastPong.plusSeconds(60))) {
+                        if (lastPongTimes.remove(session, lastPong)) {
+                            session.close(new CloseStatus(1001, "HEARTBEAT_TIMEOUT"));
+                        }
+                    } else {
+                        session.sendMessage(new PingMessage());
+                    }
+                }
+            } catch (Exception failure) {
+                log.warn("Heartbeat unavailable for session {}", session.getId(), failure);
             }
-        }
+        });
     }
 
     private void sendWelcome(WebSocketSession session, UUID roomId, UUID memberId, String displayName) {
@@ -317,11 +344,11 @@ public class MapCollabWebSocketHandler extends TextWebSocketHandler {
 
         var payload = new LinkedHashMap<String, Object>();
         payload.put("me", Map.of("memberId", memberId.toString(), "displayName", displayName));
-        payload.put("room", Map.of(
-                "id", roomId.toString(),
-                "status", room.status().name(),
-                "expiresAt", room.expiresAt().toString()
-        ));
+        var metadata = new LinkedHashMap<String,Object>();
+        metadata.put("id", roomId.toString());
+        metadata.put("status", room.status().name());
+        metadata.put("expiresAt", room.expiresAt() == null ? null : room.expiresAt().toString());
+        payload.put("room", metadata);
         payload.put("members", memberList);
         payload.put("pins", pinList);
         payload.put("lastSeq", lastSeq);

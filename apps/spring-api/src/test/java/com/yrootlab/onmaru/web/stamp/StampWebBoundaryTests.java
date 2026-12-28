@@ -60,15 +60,106 @@ class StampWebBoundaryTests {
 
     private final TokenHasher hasher = new TokenHasher("fake-oauth-client-secret-current");
 
+    @Autowired
+    private com.yrootlab.onmaru.stamp.LocalStampRewards rewards;
+
+    private UUID account;
+
     @BeforeEach
     void setUp() {
         identityStore.clear();
         stampStore.clear();
         placeLookup.clear();
         var memberId = identityStore.createMember(clock.instant());
+        account = memberId;
         identityStore.saveSession(new SessionRecord(
                 hasher.hash(SESSION), memberId, clock.instant(), clock.instant(), clock.instant().plusSeconds(3600)));
         placeLookup.put(PLACE, "kr-11-jongno-bukchon", 42);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions rewardPut(String route, String body, String key)
+            throws Exception {
+        return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/api/v1/me/stamp-rewards/" + route)
+                .cookie(new jakarta.servlet.http.Cookie("__Host-onmaru-session", SESSION),
+                        new jakarta.servlet.http.Cookie("__Host-onmaru-csrf", "csrf-token"))
+                .header("X-CSRF-TOKEN", "csrf-token").header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void malformedSelectionCannotClearEquipmentOrReuseAKeyForAnotherWrite() throws Exception {
+        for (int i = 0; i < 30; i++) rewards.credit(account, clock.instant().minusSeconds(i * 86400L));
+        rewards.change(account, com.yrootlab.onmaru.stamp.StampRewards.Change.claim("smile_profile", true), clock.instant());
+        String path = "equipment/PROFILE";
+        for (String body : java.util.List.of("{}", "null", "{", "{\"code\":false}", "{\"code\":null,\"memberId\":1}")) {
+            rewardPut(path, body, UUID.randomUUID().toString()).andExpect(status().isBadRequest());
+        }
+        rewardPut(path, "{\"code\":null}", "invalid").andExpect(status().isBadRequest());
+        String key = UUID.randomUUID().toString();
+        rewardPut(path, "{\"code\":\"smile_profile\"}", key).andExpect(status().isOk());
+        rewardPut(path, "{\"code\":null}", key).andExpect(status().isConflict());
+        mockMvc.perform(get("/api/v1/me/stamp-rewards").cookie(new jakarta.servlet.http.Cookie("__Host-onmaru-session", SESSION)))
+                .andExpect(jsonPath("$.rewards[0].equipped").value(true));
+    }
+
+    @Test
+    void playbackSeparatesInvalidInputFromMissingStoriesAndUnavailableCatalog() throws Exception {
+        String body = "{\"sessionId\":\"%s\",\"storyId\":\"odii-story-unknown\",\"positionSeconds\":%d}";
+        rewardPut("listening", body.formatted(UUID.randomUUID(), -1), UUID.randomUUID().toString())
+                .andExpect(status().isBadRequest());
+        rewardPut("listening", body.formatted("000000000-000-0000-0000-000000000000", 0), UUID.randomUUID().toString())
+                .andExpect(status().isBadRequest());
+        rewardPut("listening", body.replace("odii-story-unknown", "invalid").formatted(UUID.randomUUID(), 0),
+                UUID.randomUUID().toString()).andExpect(status().isNotFound());
+        // The local test profile has no active Odii dataset.
+        rewardPut("listening", body.formatted(UUID.randomUUID(), 0), UUID.randomUUID().toString())
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
+        mockMvc.perform(get("/api/v1/me/stamp-rewards").cookie(new jakarta.servlet.http.Cookie("__Host-onmaru-session", SESSION)))
+                .andExpect(jsonPath("$.visitDays").value(0));
+    }
+
+    @Test
+    void rewardsArePrivateIdempotentAndIndependentOfAwards() throws Exception {
+        String path = "/api/v1/me/stamp-rewards";
+        var auth = new jakarta.servlet.http.Cookie("__Host-onmaru-session", SESSION);
+        var csrf = new jakarta.servlet.http.Cookie("__Host-onmaru-csrf", "csrf-token");
+        mockMvc.perform(get("/api/v1/stamps/eligibility").param("placeIds", PLACE+",p-unknown"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].regionCodes[0]").value("stamp_bukchon"));
+        mockMvc.perform(get("/api/v1/stamps/eligibility").param("placeIds", PLACE+","+PLACE))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        String claim = "/api/v1/me/rewards/smile_profile/claim";
+        mockMvc.perform(post(claim).cookie(auth)).andExpect(status().isForbidden());
+        mockMvc.perform(post(claim).cookie(auth, csrf).header("X-CSRF-TOKEN","csrf-token")
+                .header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"equip\":true}")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REWARD_LOCKED"));
+        for (int i = 1; i < 30; i++) rewards.credit(account, clock.instant().minusSeconds(i * 86400L));
+        checkIn(PLACE, UUID.randomUUID().toString(), 37.5826, 126.9831, 10).andExpect(status().isCreated());
+        mockMvc.perform(get(path).cookie(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.visitDays").value(30)).andExpect(jsonPath("$.creditedToday").value(true))
+                .andExpect(jsonPath("$.rewards[0].state").value("AVAILABLE"));
+        String key = UUID.randomUUID().toString();
+        for (int i=0; i<2; i++) {
+            mockMvc.perform(post(claim).cookie(auth,csrf).header("X-CSRF-TOKEN","csrf-token")
+                    .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"equip\":true}")).andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.rewards[0].equipped").value(true));
+        }
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path+"/equipment/PROFILE")
+                .cookie(auth,csrf).header("X-CSRF-TOKEN","csrf-token").header("Idempotency-Key",UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\":null}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rewards[0].equipped").value(false));
+    }
+
+    @Test
+    void stampSwaggerIncludesProgressAndAudio() throws Exception {
+        mockMvc.perform(get("/v3/api-docs/06-stamp-book")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/me/stamp-rewards'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/me/stamp-rewards/listening'].put").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.cookieAuth.name").value("__Host-onmaru-session"));
     }
 
     @Test

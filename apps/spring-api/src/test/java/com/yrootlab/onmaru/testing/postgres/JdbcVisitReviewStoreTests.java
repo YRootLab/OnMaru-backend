@@ -73,6 +73,10 @@ class JdbcVisitReviewStoreTests {
                 VisitReviewStatus.PUBLISHED);
 
         new JdbcVisitReviewStore(dataSource, publicPlaceIds).add(review);
+        var rewards = new com.yrootlab.onmaru.persistence.stamp.JdbcStampRewards(
+                new com.yrootlab.onmaru.persistence.jdbc.JdbcTransactionRunner(dataSource));
+        assertThat(rewards.progress(authorId, review.createdAt()).visitDays()).isOne();
+        assertThat(rewards.progress(likerId, review.createdAt()).visitDays()).isZero();
 
         assertThat(new JdbcVisitReviewStore(dataSource, publicPlaceIds).findSnapshot())
                 .containsExactly(review);

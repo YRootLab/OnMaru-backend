@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.Map;
+import com.yrootlab.onmaru.observability.planner.PlannerOperations;
 import java.util.UUID;
 
 @Tag(name = "AdminDashboard", description = "관리자 대시보드 집계")
@@ -25,10 +26,28 @@ public final class AdminDashboardController {
 
     private final AdminAuthenticator authenticator;
     private final AdminDashboardService dashboardService;
+    private final PlannerOperations planner;
 
-    public AdminDashboardController(AdminAuthenticator authenticator, AdminDashboardService dashboardService) {
+    public AdminDashboardController(AdminAuthenticator authenticator, AdminDashboardService dashboardService, PlannerOperations planner) {
+        this.planner=planner;
         this.authenticator = authenticator;
         this.dashboardService = dashboardService;
+    }
+
+    @Operation(summary = "여행 플래너 상태 · 현재 서버의 연결과 공유 Outbox", responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="200",content=
+            @io.swagger.v3.oas.annotations.media.Content(schema=@io.swagger.v3.oas.annotations.media.Schema(implementation=PlannerOperations.Status.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="401",description="관리자 인증 필요")
+    })
+    @GetMapping("/api/v1/admin/dashboard/planner")
+    public ResponseEntity<?> plannerStatus(
+            @RequestHeader(name="Authorization", required=false) String authorization, HttpServletRequest request) {
+        try {
+            authenticator.authenticate(authorization);
+        } catch (RuntimeException denied) {
+            return error(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", request);
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(planner.status());
     }
 
     @Operation(summary = "관리자 대시보드 요약 조회")
