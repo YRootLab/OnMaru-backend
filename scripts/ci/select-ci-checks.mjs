@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const allChecks = Object.freeze({ hygiene: true, java: true, contract: true, ai: true });
-const globalPrefixes = ['.github/', 'build-logic/', 'gradle/', 'scripts/ci/', 'scripts/test/'];
+const globalPrefixes = ['.github/', 'build-logic/', 'gradle/', 'scripts/benchmark/', 'scripts/ci/', 'scripts/test/'];
 const globalFiles = new Set([
   'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'scripts/verify-contracts',
 ]);

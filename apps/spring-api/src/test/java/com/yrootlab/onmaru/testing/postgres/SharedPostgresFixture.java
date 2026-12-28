@@ -8,6 +8,7 @@ import org.flywaydb.core.Flyway;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
+import com.yrootlab.onmaru.testing.performance.CiLayerEvidence;
 
 /**
  * One PostgreSQL container and one migrated template database per test JVM.
@@ -47,20 +48,20 @@ public final class SharedPostgresFixture {
                 .withEnv("POSTGRES_USER", USERNAME)
                 .withEnv("POSTGRES_PASSWORD", PASSWORD)
                 .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-        container.start();
+        CiLayerEvidence.measure("testcontainers", "postgis", container::start);
         try (Connection admin = adminConnection()) {
             admin.createStatement().execute("CREATE DATABASE " + TEMPLATE);
         }
         try (Connection template = DriverManager.getConnection(jdbcUrl(TEMPLATE), USERNAME, PASSWORD)) {
             PostgresTestDatabase.reset(template);
         }
-        Flyway.configure()
+        Flyway flyway = Flyway.configure()
                 .dataSource(jdbcUrl(TEMPLATE), USERNAME, PASSWORD)
                 .locations("classpath:db/migration/baseline")
                 .baselineOnMigrate(true)
                 .baselineVersion("0")
-                .load()
-                .migrate();
+                .load();
+        CiLayerEvidence.measure("flyway", "template_migration", flyway::migrate);
     }
 
     private static Connection adminConnection() throws SQLException {

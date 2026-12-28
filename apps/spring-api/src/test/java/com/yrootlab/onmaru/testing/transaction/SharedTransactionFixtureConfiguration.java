@@ -42,7 +42,7 @@ public class SharedTransactionFixtureConfiguration {
             .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
 
     static {
-        POSTGRES.start();
+        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", POSTGRES::start);
     }
 
     @Bean
@@ -59,7 +59,7 @@ public class SharedTransactionFixtureConfiguration {
                 .baselineOnMigrate(true)
                 .baselineVersion("0")
                 .load();
-        flyway.migrate();
+        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("flyway", "migration_contract", flyway::migrate);
         return flyway;
     }
 
