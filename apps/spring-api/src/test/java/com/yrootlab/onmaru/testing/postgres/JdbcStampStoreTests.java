@@ -4,6 +4,9 @@ import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.persistence.jdbc.JdbcTransactionRunner;
 import com.yrootlab.onmaru.persistence.stamp.JdbcCheckInPlaceLookup;
 import com.yrootlab.onmaru.persistence.stamp.JdbcStampStore;
+import com.yrootlab.onmaru.persistence.stamp.JdbcStampRewards;
+import com.yrootlab.onmaru.stamp.StampRewards;
+import java.util.List;
 import com.yrootlab.onmaru.persistence.web.JdbcIdempotencyStore;
 import com.yrootlab.onmaru.stamp.CheckInCommand;
 import com.yrootlab.onmaru.stamp.CheckInPlaceNotFoundException;
@@ -51,6 +54,110 @@ class JdbcStampStoreTests {
     }
 
     @Test
+    void milestoneTransitionsAndSlotRemovalAreIsolatedByMember() throws Exception {
+        var store = new JdbcStampRewards(new JdbcTransactionRunner(dataSource));
+        var other = UUID.randomUUID();
+        seedMember(other);
+        try (var c = dataSource.getConnection(); var p = c.prepareStatement("""
+                SELECT onmaru.stamp_credit_day(?, 'CHECK_IN', i::text, ?::timestamptz-i*interval '1 day')
+                FROM generate_series(1,?) i
+                """)) {
+            p.setObject(1, memberId);
+            p.setObject(2, NOW.atOffset(ZoneOffset.UTC));
+            for (int days : List.of(29, 30, 89, 90, 119, 120)) {
+                p.setInt(3, days);
+                p.execute();
+                var progress = store.progress(memberId, NOW);
+                assertThat(progress.visitDays()).isEqualTo(days);
+                assertThat(progress.creditedToday()).isFalse();
+                for (var gift : progress.rewards()) {
+                    assertThat(gift.state()).isEqualTo(days < gift.requiredDays() ? "LOCKED" : "AVAILABLE");
+                }
+            }
+        }
+        store.change(memberId, StampRewards.Change.claim("smile_profile", true), NOW);
+        store.change(memberId, StampRewards.Change.claim("hanok_cover", false), NOW);
+        var cover = StampRewards.Change.select("COVER", "hanok_cover");
+        store.change(memberId, cover, NOW);
+        assertThatThrownBy(() -> store.change(other, cover, NOW)).hasMessage("NOT_CLAIMED");
+        assertThat(store.progress(other, NOW).visitDays()).isZero();
+        assertThatThrownBy(() -> store.change(memberId, StampRewards.Change.claim("travel_postcard", true), NOW))
+                .hasMessage("SLOT_MISMATCH");
+        assertThat(store.change(memberId, StampRewards.Change.claim("travel_postcard", false), NOW).created()).isTrue();
+        for (int i = 0; i < 2; i++) {
+            store.change(memberId, StampRewards.Change.select("PROFILE", null), NOW);
+        }
+        var saved = new JdbcStampRewards(new JdbcTransactionRunner(dataSource)).progress(memberId, NOW);
+        assertThat(saved.gift("hanok_cover").equipped()).isTrue();
+        assertThat(saved.gift("smile_profile").equipped()).isFalse();
+        assertThat(saved.rewards()).allMatch(g -> g.state().equals("CLAIMED"));
+    }
+
+    @Test
+    void playbackAcrossKoreanMidnightCountsDistinctSessionsOnly() {
+        var store = new JdbcStampRewards(new JdbcTransactionRunner(dataSource));
+        var midnight = Instant.parse("2026-10-01T15:00:00Z");
+        var first = UUID.randomUUID();
+        store.listen(memberId, first, "story", 0, 10, midnight.minusSeconds(10));
+        store.listen(memberId, first, "story", 9, 10, midnight.minusSeconds(1));
+        store.listen(memberId, first, "story", 10, 10, midnight);
+        assertThat(store.progress(memberId, midnight).creditedToday()).isFalse();
+        var second = UUID.randomUUID();
+        store.listen(memberId, second, "story", 0, 10, midnight);
+        assertThatThrownBy(() -> store.listen(memberId, first, "story", 10, 10, midnight.plusSeconds(2)))
+                .hasMessage("PLAYBACK_RESTART");
+        store.listen(memberId, second, "story", 9, 10, midnight.plusSeconds(9));
+        assertThat(store.progress(memberId, midnight.plusSeconds(9)).visitDays()).isEqualTo(2);
+    }
+
+    @Test
+    void sameDayAudioCheckInAndPlaybackBoundaries() throws Exception {
+        var tx = new JdbcTransactionRunner(dataSource);
+        var store = new JdbcStampRewards(tx);
+        var session = UUID.randomUUID();
+        store.listen(memberId, session, "story", 0, 20, NOW);
+        assertThatThrownBy(() -> store.listen(memberId, session, "story", 18, 20, NOW.plusSeconds(1)))
+                .hasMessage("PLAYBACK_RESTART");
+        assertThat(store.listen(memberId, session, "story", 18, 20, NOW.plusSeconds(18)).completed()).isTrue();
+        assertThat(store.progress(memberId, NOW).creditedToday()).isTrue();
+        seedPlace("p-house", "kr-11-jongno", "HANOK", 37.5826, 126.9831, true);
+        var candidate = store.eligibility(List.of("p-house", "p-missing")).items();
+        assertThat(candidate.getFirst().regionCodes()).containsExactly("stamp_bukchon");
+        assertThat(candidate.getLast().reason()).isEqualTo("NOT_FOUND");
+        new StampService(new JdbcCheckInPlaceLookup(dataSource, tx), new JdbcStampStore(dataSource, tx),
+                Clock.fixed(NOW, ZoneOffset.UTC)).checkIn(memberId, new CheckInCommand("p-house", 37.5826, 126.9831, 18));
+        assertThat(store.progress(memberId, NOW).visitDays()).isOne();
+    }
+
+    @Test
+    void concurrentClaimsAreUniqueAndReplayingDoesNotReequip() throws Exception {
+        var store = new JdbcStampRewards(new JdbcTransactionRunner(dataSource));
+        var claim = StampRewards.Change.claim("smile_profile", true);
+        assertThatThrownBy(() -> store.change(memberId, claim, NOW)).hasMessage("REWARD_LOCKED");
+        try (var c = dataSource.getConnection(); var p = c.prepareStatement("""
+                SELECT onmaru.stamp_credit_day(?, 'CHECK_IN', i::text, now()-i*interval '1 day')
+                FROM generate_series(1,30) i
+                """)) {
+            p.setObject(1, memberId);
+            p.execute();
+        }
+        try (var workers = Executors.newFixedThreadPool(6)) {
+            var futures = java.util.stream.IntStream.range(0, 20)
+                    .mapToObj(i -> workers.submit(() -> store.change(memberId, claim, NOW))).toList();
+            int created = 0;
+            for (var future : futures) if (future.get(15, TimeUnit.SECONDS).created()) created++;
+            assertThat(created).isOne();
+        }
+        assertThat(store.progress(memberId, NOW).gift("smile_profile").equipped()).isTrue();
+        store.change(memberId, StampRewards.Change.select("PROFILE", null), NOW);
+        assertThat(store.change(memberId, claim, NOW).progress().gift("smile_profile").equipped()).isFalse();
+        assertThatThrownBy(() -> store.change(memberId, StampRewards.Change.select("COVER","smile_profile"), NOW))
+                .hasMessage("SLOT_MISMATCH");
+        assertThatThrownBy(() -> store.change(memberId, StampRewards.Change.select("COVER","hanok_cover"), NOW))
+                .hasMessage("NOT_CLAIMED");
+    }
+
+    @Test
     void verifiesActiveHanokWithPostgisAndPersistsOneCheckInAndAward() throws Exception {
         seedPlace("p-bukchon-house", "kr-11-jongno", "HANOK", 37.5826, 126.9831, true);
         var transactions = new JdbcTransactionRunner(dataSource);
@@ -71,6 +178,7 @@ class JdbcStampStoreTests {
         assertThat(repeated.newAwards()).isEmpty();
         assertThat(service.book(memberId).summary().collectedCount()).isEqualTo(1);
         assertThat(count("onmaru.stamp_check_ins")).isEqualTo(1);
+        assertThat(count("onmaru.stamp_activity_days")).isEqualTo(1);
         assertThat(count("onmaru.stamp_awards")).isEqualTo(1);
         assertThat(rawCoordinateColumns()).isZero();
     }

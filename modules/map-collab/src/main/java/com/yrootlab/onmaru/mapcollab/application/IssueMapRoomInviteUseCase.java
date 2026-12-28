@@ -24,6 +24,7 @@ public final class IssueMapRoomInviteUseCase {
     private final RoomRegistry roomRegistry;
 
     public record IssueInviteResult(
+            UUID inviteId,
             String token,
             String shareUrl,
             Instant expiresAt) {
@@ -78,9 +79,10 @@ public final class IssueMapRoomInviteUseCase {
                     now
             );
             roomRepository.saveInvite(invite, inviteEvent);
+            actor.observeCommittedSequence(nextSeq);
         }
 
         String shareUrl = "https://onmaru.site/map?invite=" + rawToken;
-        return new IssueInviteResult(rawToken, shareUrl, inviteExpiresAt);
+        return new IssueInviteResult(inviteId, rawToken, shareUrl, inviteExpiresAt);
     }
 }

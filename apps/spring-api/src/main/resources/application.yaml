@@ -29,6 +29,8 @@ springdoc:
     display-request-duration: true
 
 onmaru:
+  planner:
+    ai-enabled: ${ONMARU_PLANNER_AI_ENABLED:false}
   web:
     cors:
       allowed-origins: "${ONMARU_CORS_ALLOWED_ORIGINS:https://onmaru-web.onrender.com,https://onmaru-frontend.vercel.app,https://www.onmaru.site,https://onmaru.site,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://localhost:3004,http://localhost:3005,http://localhost:3006,http://localhost:3007,http://localhost:3008}"

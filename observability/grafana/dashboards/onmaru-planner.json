@@ -1,0 +1,247 @@
+{
+  "uid": "onmaru-planner",
+  "title": "온마루 · 여행 플래너",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "prom",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "env",
+        "type": "custom",
+        "query": "staging,production,local",
+        "current": {
+          "text": "staging",
+          "value": "staging"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "연결된 소켓",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(onmaru_planner_ws_sessions{deployment_environment=\"$env\"})",
+          "instant": true,
+          "range": false,
+          "legendFormat": "연결된 소켓"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Redis 구독 · 전체 정상 1",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(onmaru_planner_redis_subscribed{deployment_environment=\"$env\"})",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Redis 구독 · 전체 정상 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "DB 관측 유효 · 전체 정상 1",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(onmaru_planner_sample_valid{deployment_environment=\"$env\"})",
+          "instant": true,
+          "range": false,
+          "legendFormat": "DB 관측 유효 · 전체 정상 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "미발행 이벤트",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(onmaru_planner_outbox_pending{deployment_environment=\"$env\"})",
+          "instant": true,
+          "range": false,
+          "legendFormat": "미발행 이벤트"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "가장 오래 대기한 이벤트 (초)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(onmaru_planner_outbox_oldest_seconds{deployment_environment=\"$env\"})",
+          "instant": false,
+          "range": true,
+          "legendFormat": "가장 오래 대기한 이벤트 (초)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "인스턴스별 연결",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "onmaru_planner_ws_sessions{deployment_environment=\"$env\"}",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "최근 5분 이벤트 증가량",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (kind) (increase(onmaru_planner_events_total{deployment_environment=\"$env\"}[5m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "관측 없음",
+          "min": 0
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

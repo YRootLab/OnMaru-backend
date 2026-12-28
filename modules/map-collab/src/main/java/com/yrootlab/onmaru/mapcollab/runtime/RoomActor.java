@@ -112,7 +112,7 @@ public final class RoomActor {
             UUID sessionId,
             Instant now,
             Instant roomExpiresAt) {
-        if (!now.isBefore(roomExpiresAt)) {
+        if (roomExpiresAt != null && !now.isBefore(roomExpiresAt)) {
             throw new RoomExpiredException();
         }
 
@@ -206,7 +206,7 @@ public final class RoomActor {
             UUID sessionId,
             Instant now,
             Instant roomExpiresAt) {
-        if (!now.isBefore(roomExpiresAt)) {
+        if (roomExpiresAt != null && !now.isBefore(roomExpiresAt)) {
             throw new RoomExpiredException();
         }
 
@@ -272,6 +272,10 @@ public final class RoomActor {
         var list = new ArrayList<>(activePinsById.values());
         list.sort(Comparator.comparingLong(Pin::order));
         return Collections.unmodifiableList(list);
+    }
+
+    public synchronized void observeCommittedSequence(long seq) {
+        lastEventSeq = Math.max(lastEventSeq, seq);
     }
 
     public synchronized long getLastEventSeq() {

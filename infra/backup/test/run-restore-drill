@@ -89,7 +89,7 @@ SQL
 
 for migration in "$root"/apps/spring-api/src/main/resources/db/migration/baseline/V*.sql; do
   docker exec -i "$source_container" \
-    psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" < "$migration" >/dev/null
+    psql -X --single-transaction -f - -v ON_ERROR_STOP=1 -U postgres -d "$database" < "$migration" >/dev/null
   version=$(basename "$migration" | sed -E 's/^V([0-9]+)__.*/\1/')
   docker exec "$source_container" \
     psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" \

@@ -1,0 +1,3397 @@
+openapi: 3.1.0
+info:
+  title: 온마루 플래너 신규 제안 · 미구현
+  version: 0.3.0
+servers:
+- url: /api/v1
+security:
+- sessionCookie: []
+paths:
+  /map-rooms/{roomId}/trip-plans:
+    post:
+      operationId: createPlan
+      summary: 방의 초안 생성
+      parameters:
+      - in: path
+        name: roomId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '201':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/PlanRef'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  planId: 00000000-0000-4000-8000-000000000001
+                  roomId: 00000000-0000-4000-8000-000000000002
+                  planRevision: 1
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Create'
+            example:
+              title: 전주에서, 느리게
+              startDate: '2027-01-16'
+              endDate: '2027-01-17'
+              timeZone: Asia/Seoul
+              opId: 00000000-0000-4000-8000-000000000020
+      description: 소유자 1명만 있는 유효한 임시방에서 기존 초대를 전부 철회하고 PLANNER로 전환해 공동 원본을 만든다. 기존 참여자가 있으면 409 ROOM_NOT_PRIVATE.
+    get:
+      operationId: findRoomPlan
+      summary: 방에서 초안 찾기
+      parameters:
+      - in: path
+        name: roomId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/PlanRef'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  planId: 00000000-0000-4000-8000-000000000001
+                  roomId: 00000000-0000-4000-8000-000000000002
+                  planRevision: 1
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /trip-plans/{planId}:
+    get:
+      operationId: readPlan
+      summary: 일자 요약과 주간 상세
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 7
+      - in: query
+        name: anchorDayId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Page'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  meta:
+                    title: 전주에서, 느리게
+                    startDate: '2027-01-16'
+                    endDate: '2027-01-17'
+                    timeZone: Asia/Seoul
+                    planId: 00000000-0000-4000-8000-000000000001
+                    planRevision: 41
+                    metaVersion: 1
+                    palette:
+                    - TANGERINE
+                    - INDIGO
+                    - JADE
+                    - PLUM
+                    - OCHRE
+                    - ROSE
+                    - SEA
+                  summary:
+                  - dayId: 00000000-0000-4000-8000-000000000003
+                    dayVersion: 7
+                    date: '2027-01-16'
+                    totals:
+                      stopCount: 3
+                      stayMin: 140
+                      knownTravelMin: 30
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 0
+                      costCount: 0
+                  - dayId: 00000000-0000-4000-8000-000000000004
+                    dayVersion: 3
+                    date: '2027-01-17'
+                    totals:
+                      stopCount: 2
+                      stayMin: 90
+                      knownTravelMin: 10
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 10000
+                      costCount: 1
+                  days:
+                  - dayId: 00000000-0000-4000-8000-000000000003
+                    dayVersion: 7
+                    date: '2027-01-16'
+                    totals:
+                      stopCount: 3
+                      stayMin: 140
+                      knownTravelMin: 30
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 0
+                      costCount: 0
+                    stops:
+                    - stopId: 00000000-0000-4000-8000-000000000011
+                      stopVersion: 2
+                      placeId: p-sample-gyeonggi
+                      customPlaceId: null
+                      name: 경기전
+                      kind: 문화유산
+                      point:
+                        lat: 35.815
+                        lng: 127.149
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: null
+                      position: 1
+                      arrivalMin: 600
+                      departureMin: 640
+                      stayMin: 40
+                    - stopId: 00000000-0000-4000-8000-000000000012
+                      stopVersion: 2
+                      placeId: p-sample-omok
+                      customPlaceId: null
+                      name: 오목대
+                      kind: 전망대
+                      point:
+                        lat: 35.814
+                        lng: 127.154
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: null
+                      position: 2
+                      arrivalMin: 660
+                      departureMin: 700
+                      stayMin: 40
+                    - stopId: 00000000-0000-4000-8000-000000000007
+                      stopVersion: 2
+                      placeId: p-sample-village
+                      customPlaceId: null
+                      name: 전주한옥마을
+                      kind: 한옥 거리
+                      point:
+                        lat: 35.815
+                        lng: 127.152
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: 사진 남기기
+                      memoVersion: 1
+                      fixedStartMin: null
+                      position: 3
+                      arrivalMin: 710
+                      departureMin: 770
+                      stayMin: 60
+                    legs:
+                    - mode: WALK
+                      travelMin: 20
+                      fromStopId: 00000000-0000-4000-8000-000000000011
+                      toStopId: 00000000-0000-4000-8000-000000000012
+                    - mode: WALK
+                      travelMin: 10
+                      fromStopId: 00000000-0000-4000-8000-000000000012
+                      toStopId: 00000000-0000-4000-8000-000000000007
+                  - dayId: 00000000-0000-4000-8000-000000000004
+                    dayVersion: 3
+                    date: '2027-01-17'
+                    totals:
+                      stopCount: 2
+                      stayMin: 90
+                      knownTravelMin: 10
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 10000
+                      costCount: 1
+                    stops:
+                    - stopId: 00000000-0000-4000-8000-000000000013
+                      stopVersion: 2
+                      placeId: p-sample-gate
+                      customPlaceId: null
+                      name: 풍남문
+                      kind: 문화유산
+                      point:
+                        lat: 35.813
+                        lng: 127.147
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: 540
+                      position: 1
+                      arrivalMin: 540
+                      departureMin: 570
+                      stayMin: 30
+                    - stopId: 00000000-0000-4000-8000-000000000008
+                      stopVersion: 2
+                      placeId: p-sample-market
+                      customPlaceId: null
+                      name: 남부시장
+                      kind: 전통시장
+                      point:
+                        lat: 35.812
+                        lng: 127.146
+                      costKrw: 10000
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: null
+                      position: 2
+                      arrivalMin: 580
+                      departureMin: 640
+                      stayMin: 60
+                    legs:
+                    - mode: WALK
+                      travelMin: 10
+                      fromStopId: 00000000-0000-4000-8000-000000000013
+                      toStopId: 00000000-0000-4000-8000-000000000008
+                  roomId: 00000000-0000-4000-8000-000000000002
+                  roomSeq: 2
+                  expiresAt: null
+                  nextCursor: null
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /trip-plans/{planId}/commands:
+    post:
+      description: addVisit은 검색의 placeId와 catalogRevisionId를 사용한다. 409 PLACE_CHANGED는 재검색, 422 PLACE_UNAVAILABLE은 대체 선택. 동일 opId·동일 본문은 기존 Receipt를 반환한다. 성공 후 changedDayIds를 다시 읽는다.
+      operationId: editPlan
+      summary: 공동 초안 원자 편집
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Receipt'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  opId: 00000000-0000-4000-8000-000000000009
+                  planId: 00000000-0000-4000-8000-000000000001
+                  planRevision: 42
+                  changedDayIds:
+                  - 00000000-0000-4000-8000-000000000003
+                  - 00000000-0000-4000-8000-000000000004
+                  createdStops: []
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+            example:
+              opId: 00000000-0000-4000-8000-000000000009
+              baseRevision: 41
+              expectedMetaVersion: 1
+              expectedDayVersions:
+                00000000-0000-4000-8000-000000000003: 7
+                00000000-0000-4000-8000-000000000004: 3
+              operations:
+              - type: moveVisit
+                stopId: 00000000-0000-4000-8000-000000000007
+                fromDayId: 00000000-0000-4000-8000-000000000003
+                toDayId: 00000000-0000-4000-8000-000000000004
+                expectedStopVersion: 2
+                anchor:
+                  afterStopId: 00000000-0000-4000-8000-000000000008
+                  beforeStopId: null
+                incomingLeg:
+                  mode: WALK
+                  travelMin: 10
+                outgoingLeg: null
+                bridgeLeg: null
+                fixedStartMin: null
+              leaseProofs: []
+  /trip-plans/{planId}/changes:
+    get:
+      operationId: listChanges
+      summary: 누락된 변경 이력
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: after
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/ChangePage'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  items:
+                  - planId: 00000000-0000-4000-8000-000000000001
+                    revision: 42
+                    opId: 00000000-0000-4000-8000-000000000009
+                    actorId: 00000000-0000-4000-8000-000000000005
+                    kind: edit
+                    changedDayIds:
+                    - 00000000-0000-4000-8000-000000000003
+                    - 00000000-0000-4000-8000-000000000004
+                    metaChanged: false
+                    createdAt: '2026-12-23T01:00:00Z'
+                  throughRevision: 42
+                  hasMore: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /trip-plans/{planId}/leases:
+    get:
+      operationId: listLeases
+      summary: 임대 현황
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/LeaseList'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  items:
+                  - stopId: 00000000-0000-4000-8000-000000000007
+                    holderId: 00000000-0000-4000-8000-000000000005
+                    expiresAt: '2026-12-23T01:00:30Z'
+                  serverTime: '2026-12-23T01:00:00Z'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /trip-plans/{planId}/stops/{stopId}/lease:
+    post:
+      operationId: acquireLease
+      summary: 선점
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: stopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Lease'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  stopId: 00000000-0000-4000-8000-000000000007
+                  holderId: 00000000-0000-4000-8000-000000000005
+                  expiresAt: '2026-12-23T01:00:30Z'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Acquire'
+            example:
+              sessionId: 00000000-0000-4000-8000-000000000006
+              leaseId: 00000000-0000-4000-8000-000000000011
+    put:
+      operationId: renewLease
+      summary: 연장
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: stopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Lease'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  stopId: 00000000-0000-4000-8000-000000000007
+                  holderId: 00000000-0000-4000-8000-000000000005
+                  expiresAt: '2026-12-23T01:00:40Z'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Acquire'
+            example:
+              sessionId: 00000000-0000-4000-8000-000000000006
+              leaseId: 00000000-0000-4000-8000-000000000011
+    delete:
+      operationId: releaseLease
+      summary: 반환
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: stopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - in: header
+        name: X-Plan-Session
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-Plan-Lease
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: 성공
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /trip-plans/{planId}/stops/{stopId}/memo:
+    put:
+      operationId: saveMemo
+      summary: 팀 메모 변경
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: stopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Receipt'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  opId: 00000000-0000-4000-8000-000000000021
+                  planId: 00000000-0000-4000-8000-000000000001
+                  planRevision: 43
+                  changedDayIds:
+                  - 00000000-0000-4000-8000-000000000004
+                  createdStops: []
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoInput'
+            example:
+              sessionId: 00000000-0000-4000-8000-000000000006
+              leaseId: 00000000-0000-4000-8000-000000000011
+              opId: 00000000-0000-4000-8000-000000000021
+              expectedMemoVersion: 0
+              text: 동문에서 만나요
+  /trip-plans/{planId}/review:
+    get:
+      operationId: reviewPlan
+      summary: 검토와 PDF용 전체 여행
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: revision
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Review'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  meta:
+                    title: 전주에서, 느리게
+                    startDate: '2027-01-16'
+                    endDate: '2027-01-17'
+                    timeZone: Asia/Seoul
+                    planId: 00000000-0000-4000-8000-000000000001
+                    planRevision: 42
+                    metaVersion: 1
+                    palette:
+                    - TANGERINE
+                    - INDIGO
+                    - JADE
+                    - PLUM
+                    - OCHRE
+                    - ROSE
+                    - SEA
+                  totals:
+                    stopCount: 5
+                    stayMin: 230
+                    knownTravelMin: 40
+                    unknownLegCount: 0
+                    waitMin: 0
+                    costKrw: 10000
+                    costCount: 1
+                  summary:
+                  - dayId: 00000000-0000-4000-8000-000000000003
+                    dayVersion: 8
+                    date: '2027-01-16'
+                    totals:
+                      stopCount: 2
+                      stayMin: 80
+                      knownTravelMin: 20
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 0
+                      costCount: 0
+                  - dayId: 00000000-0000-4000-8000-000000000004
+                    dayVersion: 4
+                    date: '2027-01-17'
+                    totals:
+                      stopCount: 3
+                      stayMin: 150
+                      knownTravelMin: 20
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 10000
+                      costCount: 1
+                  days:
+                  - dayId: 00000000-0000-4000-8000-000000000003
+                    dayVersion: 8
+                    date: '2027-01-16'
+                    totals:
+                      stopCount: 2
+                      stayMin: 80
+                      knownTravelMin: 20
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 0
+                      costCount: 0
+                    stops:
+                    - stopId: 00000000-0000-4000-8000-000000000011
+                      stopVersion: 2
+                      placeId: p-sample-gyeonggi
+                      customPlaceId: null
+                      name: 경기전
+                      kind: 문화유산
+                      point:
+                        lat: 35.815
+                        lng: 127.149
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: null
+                      position: 1
+                      arrivalMin: 600
+                      departureMin: 640
+                      stayMin: 40
+                    - stopId: 00000000-0000-4000-8000-000000000012
+                      stopVersion: 2
+                      placeId: p-sample-omok
+                      customPlaceId: null
+                      name: 오목대
+                      kind: 전망대
+                      point:
+                        lat: 35.814
+                        lng: 127.154
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: null
+                      position: 2
+                      arrivalMin: 660
+                      departureMin: 700
+                      stayMin: 40
+                    legs:
+                    - mode: WALK
+                      travelMin: 20
+                      fromStopId: 00000000-0000-4000-8000-000000000011
+                      toStopId: 00000000-0000-4000-8000-000000000012
+                  - dayId: 00000000-0000-4000-8000-000000000004
+                    dayVersion: 4
+                    date: '2027-01-17'
+                    totals:
+                      stopCount: 3
+                      stayMin: 150
+                      knownTravelMin: 20
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 10000
+                      costCount: 1
+                    stops:
+                    - stopId: 00000000-0000-4000-8000-000000000013
+                      stopVersion: 2
+                      placeId: p-sample-gate
+                      customPlaceId: null
+                      name: 풍남문
+                      kind: 문화유산
+                      point:
+                        lat: 35.813
+                        lng: 127.147
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: 540
+                      position: 1
+                      arrivalMin: 540
+                      departureMin: 570
+                      stayMin: 30
+                    - stopId: 00000000-0000-4000-8000-000000000008
+                      stopVersion: 2
+                      placeId: p-sample-market
+                      customPlaceId: null
+                      name: 남부시장
+                      kind: 전통시장
+                      point:
+                        lat: 35.812
+                        lng: 127.146
+                      costKrw: 10000
+                      thumbnailUrl: null
+                      memo: null
+                      memoVersion: 0
+                      fixedStartMin: null
+                      position: 2
+                      arrivalMin: 580
+                      departureMin: 640
+                      stayMin: 60
+                    - stopId: 00000000-0000-4000-8000-000000000007
+                      stopVersion: 3
+                      placeId: p-sample-village
+                      customPlaceId: null
+                      name: 전주한옥마을
+                      kind: 한옥 거리
+                      point:
+                        lat: 35.815
+                        lng: 127.152
+                      costKrw: null
+                      thumbnailUrl: null
+                      memo: 사진 남기기
+                      memoVersion: 1
+                      fixedStartMin: null
+                      position: 3
+                      arrivalMin: 650
+                      departureMin: 710
+                      stayMin: 60
+                    legs:
+                    - mode: WALK
+                      travelMin: 10
+                      fromStopId: 00000000-0000-4000-8000-000000000013
+                      toStopId: 00000000-0000-4000-8000-000000000008
+                    - mode: WALK
+                      travelMin: 10
+                      fromStopId: 00000000-0000-4000-8000-000000000008
+                      toStopId: 00000000-0000-4000-8000-000000000007
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /map-rooms/{roomId}/trip-plan-exports:
+    post:
+      operationId: saveExport
+      summary: 개인 보관본 확정
+      parameters:
+      - in: path
+        name: roomId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/ExportRef'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  exportId: 00000000-0000-4000-8000-000000000010
+                  version: 1
+                  sourceRevision: 42
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportInput'
+            example:
+              opId: 00000000-0000-4000-8000-000000000022
+              planId: 00000000-0000-4000-8000-000000000001
+              expectedRevision: 42
+              replaceExportId: null
+              expectedExportVersion: null
+  /me/trip-plan-exports:
+    get:
+      operationId: listExports
+      summary: 내 플랜 목록
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/ExportList'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  items:
+                  - exportId: 00000000-0000-4000-8000-000000000010
+                    version: 1
+                    sourceRevision: 42
+                    title: 전주에서, 느리게
+                    startDate: '2027-01-16'
+                    endDate: '2027-01-17'
+                    savedAt: '2026-12-23T01:00:00Z'
+                    coverUrl: null
+                    diary: null
+                  nextCursor: null
+                  diaryRemaining: 3
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/trip-plan-exports/{exportId}:
+    get:
+      operationId: getExport
+      summary: 내 플랜 상세
+      parameters:
+      - in: path
+        name: exportId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: version
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/ExportDetail'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  exportId: 00000000-0000-4000-8000-000000000010
+                  version: 1
+                  sourceRevision: 42
+                  snapshot:
+                    meta:
+                      title: 전주에서, 느리게
+                      startDate: '2027-01-16'
+                      endDate: '2027-01-17'
+                      timeZone: Asia/Seoul
+                      planId: 00000000-0000-4000-8000-000000000001
+                      planRevision: 42
+                      metaVersion: 1
+                      palette:
+                      - TANGERINE
+                      - INDIGO
+                      - JADE
+                      - PLUM
+                      - OCHRE
+                      - ROSE
+                      - SEA
+                    summary:
+                    - dayId: 00000000-0000-4000-8000-000000000003
+                      dayVersion: 8
+                      date: '2027-01-16'
+                      totals:
+                        stopCount: 2
+                        stayMin: 80
+                        knownTravelMin: 20
+                        unknownLegCount: 0
+                        waitMin: 0
+                        costKrw: 0
+                        costCount: 0
+                    - dayId: 00000000-0000-4000-8000-000000000004
+                      dayVersion: 4
+                      date: '2027-01-17'
+                      totals:
+                        stopCount: 3
+                        stayMin: 150
+                        knownTravelMin: 20
+                        unknownLegCount: 0
+                        waitMin: 0
+                        costKrw: 10000
+                        costCount: 1
+                    totals:
+                      stopCount: 5
+                      stayMin: 230
+                      knownTravelMin: 40
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 10000
+                      costCount: 1
+                    days:
+                    - dayId: 00000000-0000-4000-8000-000000000003
+                      dayVersion: 8
+                      date: '2027-01-16'
+                      totals:
+                        stopCount: 2
+                        stayMin: 80
+                        knownTravelMin: 20
+                        unknownLegCount: 0
+                        waitMin: 0
+                        costKrw: 0
+                        costCount: 0
+                      stops:
+                      - stopId: 00000000-0000-4000-8000-000000000011
+                        stopVersion: 2
+                        placeId: p-sample-gyeonggi
+                        customPlaceId: null
+                        name: 경기전
+                        kind: 문화유산
+                        point:
+                          lat: 35.815
+                          lng: 127.149
+                        costKrw: null
+                        thumbnailUrl: null
+                        memo: null
+                        memoVersion: 0
+                        fixedStartMin: null
+                        position: 1
+                        arrivalMin: 600
+                        departureMin: 640
+                        stayMin: 40
+                      - stopId: 00000000-0000-4000-8000-000000000012
+                        stopVersion: 2
+                        placeId: p-sample-omok
+                        customPlaceId: null
+                        name: 오목대
+                        kind: 전망대
+                        point:
+                          lat: 35.814
+                          lng: 127.154
+                        costKrw: null
+                        thumbnailUrl: null
+                        memo: null
+                        memoVersion: 0
+                        fixedStartMin: null
+                        position: 2
+                        arrivalMin: 660
+                        departureMin: 700
+                        stayMin: 40
+                      legs:
+                      - mode: WALK
+                        travelMin: 20
+                        fromStopId: 00000000-0000-4000-8000-000000000011
+                        toStopId: 00000000-0000-4000-8000-000000000012
+                    - dayId: 00000000-0000-4000-8000-000000000004
+                      dayVersion: 4
+                      date: '2027-01-17'
+                      totals:
+                        stopCount: 3
+                        stayMin: 150
+                        knownTravelMin: 20
+                        unknownLegCount: 0
+                        waitMin: 0
+                        costKrw: 10000
+                        costCount: 1
+                      stops:
+                      - stopId: 00000000-0000-4000-8000-000000000013
+                        stopVersion: 2
+                        placeId: p-sample-gate
+                        customPlaceId: null
+                        name: 풍남문
+                        kind: 문화유산
+                        point:
+                          lat: 35.813
+                          lng: 127.147
+                        costKrw: null
+                        thumbnailUrl: null
+                        memo: null
+                        memoVersion: 0
+                        fixedStartMin: 540
+                        position: 1
+                        arrivalMin: 540
+                        departureMin: 570
+                        stayMin: 30
+                      - stopId: 00000000-0000-4000-8000-000000000008
+                        stopVersion: 2
+                        placeId: p-sample-market
+                        customPlaceId: null
+                        name: 남부시장
+                        kind: 전통시장
+                        point:
+                          lat: 35.812
+                          lng: 127.146
+                        costKrw: 10000
+                        thumbnailUrl: null
+                        memo: null
+                        memoVersion: 0
+                        fixedStartMin: null
+                        position: 2
+                        arrivalMin: 580
+                        departureMin: 640
+                        stayMin: 60
+                      - stopId: 00000000-0000-4000-8000-000000000007
+                        stopVersion: 3
+                        placeId: p-sample-village
+                        customPlaceId: null
+                        name: 전주한옥마을
+                        kind: 한옥 거리
+                        point:
+                          lat: 35.815
+                          lng: 127.152
+                        costKrw: null
+                        thumbnailUrl: null
+                        memo: 사진 남기기
+                        memoVersion: 1
+                        fixedStartMin: null
+                        position: 3
+                        arrivalMin: 650
+                        departureMin: 710
+                        stayMin: 60
+                      legs:
+                      - mode: WALK
+                        travelMin: 10
+                        fromStopId: 00000000-0000-4000-8000-000000000013
+                        toStopId: 00000000-0000-4000-8000-000000000008
+                      - mode: WALK
+                        travelMin: 10
+                        fromStopId: 00000000-0000-4000-8000-000000000008
+                        toStopId: 00000000-0000-4000-8000-000000000007
+                  savedAt: '2026-12-23T01:00:00Z'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/trip-plan-exports/{exportId}/diaries:
+    post:
+      operationId: requestDiary
+      summary: 후속 일기 생성
+      parameters:
+      - in: path
+        name: exportId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '202':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Diary'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  jobId: 00000000-0000-4000-8000-000000000012
+                  exportId: 00000000-0000-4000-8000-000000000010
+                  version: 1
+                  state: QUEUED
+                  remaining: 2
+                  result: null
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiaryInput'
+            example:
+              opId: 00000000-0000-4000-8000-000000000023
+              version: 1
+  /me/diary-jobs/{jobId}:
+    get:
+      operationId: getDiary
+      summary: 후속 일기 작업 조회
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Diary'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  jobId: 00000000-0000-4000-8000-000000000012
+                  exportId: 00000000-0000-4000-8000-000000000010
+                  version: 1
+                  state: QUEUED
+                  remaining: 2
+                  result: null
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /trip-plans/{planId}/preview:
+    post:
+      description: addVisit은 검색의 placeId와 catalogRevisionId를 사용한다. 409 PLACE_CHANGED는 재검색, 422 PLACE_UNAVAILABLE은 대체 선택. 미리보기는 저장하지 않는다.
+      operationId: previewPlan
+      summary: 방문 및 이동 변경 후 시간과 합계 미리보기
+      parameters:
+      - in: path
+        name: planId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-CSRF-TOKEN
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/Preview'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  opId: 00000000-0000-4000-8000-000000000009
+                  atRevision: 41
+                  days:
+                  - dayId: 00000000-0000-4000-8000-000000000003
+                    visits:
+                    - visitKey: 00000000-0000-4000-8000-000000000011
+                      arrivalMin: 600
+                      departureMin: 640
+                    - visitKey: 00000000-0000-4000-8000-000000000012
+                      arrivalMin: 660
+                      departureMin: 700
+                    totals:
+                      stopCount: 2
+                      stayMin: 80
+                      knownTravelMin: 20
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 0
+                      costCount: 0
+                  - dayId: 00000000-0000-4000-8000-000000000004
+                    visits:
+                    - visitKey: 00000000-0000-4000-8000-000000000013
+                      arrivalMin: 540
+                      departureMin: 570
+                    - visitKey: 00000000-0000-4000-8000-000000000008
+                      arrivalMin: 580
+                      departureMin: 640
+                    - visitKey: 00000000-0000-4000-8000-000000000007
+                      arrivalMin: 650
+                      departureMin: 710
+                    totals:
+                      stopCount: 3
+                      stayMin: 150
+                      knownTravelMin: 20
+                      unknownLegCount: 0
+                      waitMin: 0
+                      costKrw: 10000
+                      costCount: 1
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewCommand'
+            example:
+              opId: 00000000-0000-4000-8000-000000000009
+              baseRevision: 41
+              expectedMetaVersion: 1
+              expectedDayVersions:
+                00000000-0000-4000-8000-000000000003: 7
+                00000000-0000-4000-8000-000000000004: 3
+              operations:
+              - type: moveVisit
+                stopId: 00000000-0000-4000-8000-000000000007
+                fromDayId: 00000000-0000-4000-8000-000000000003
+                toDayId: 00000000-0000-4000-8000-000000000004
+                expectedStopVersion: 2
+                anchor:
+                  afterStopId: 00000000-0000-4000-8000-000000000008
+                  beforeStopId: null
+                incomingLeg:
+                  mode: WALK
+                  travelMin: 10
+                outgoingLeg: null
+                bridgeLeg: null
+                fixedStartMin: null
+              leaseProofs: []
+      description: 일정에 쓰지 않는다. addVisit, moveVisit, removeVisit, updateVisit, updateLeg만 허용. 편집과 동일한 검증 및 시간 계산을 한다. 확정 시
+        원래 Command를 재검증한다.
+  /me/trip-plans:
+    get:
+      operationId: listMyPlans
+      summary: 참여 중인 편집 가능한 플랜 조회
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - schemaVersion
+                - data
+                properties:
+                  schemaVersion:
+                    type: string
+                    const: '1.2'
+                  data:
+                    $ref: '#/components/schemas/MyPlans'
+              example:
+                schemaVersion: '1.2'
+                data:
+                  items:
+                  - planId: 00000000-0000-4000-8000-000000000001
+                    title: 전주에서, 느리게
+                    startDate: '2027-01-16'
+                    endDate: '2027-01-17'
+                    planRevision: 41
+                    roomId: 00000000-0000-4000-8000-000000000002
+                    role: MEMBER
+                    updatedAt: '2026-12-23T01:00:00Z'
+                  nextCursor: null
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+      description: 활성 PLANNER 방의 현재 회원만 조회. updatedAt, planId 내림차순. 기본 20건, 최대 50건. 개인 저장본과 분리한다.
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-onmaru-session
+  schemas:
+    Point:
+      type: object
+      additionalProperties: false
+      required:
+      - lat
+      - lng
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+    Custom:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - kind
+      - point
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+          - HANOK
+          - FOOD
+          - CAFE
+          - STAY
+          - SIGHT
+          - OTHER
+        point:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+    PlaceInput:
+      description: 저장 권한을 확인한 온마루 장소 또는 독립 입력만 가능. 검색 결과 복사·외부 ID·URL·후보 토큰 금지. 미리보기와 확정에 동일 적용.
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - placeId
+        properties:
+          placeId:
+            type: string
+            pattern: ^p-(?!ext-)[a-z0-9]+(-[a-z0-9]+)*$
+          catalogRevisionId:
+            type: string
+            format: uuid
+            description: 검색 결과가 반환한 발행 버전. SEMAS는 필수. 서버에서 현재 발행본과 대조하며 불일치 시 409 PLACE_CHANGED.
+      - type: object
+        additionalProperties: false
+        required:
+        - custom
+        properties:
+          custom:
+            $ref: '#/components/schemas/Custom'
+    LegInput:
+      type: object
+      additionalProperties: false
+      required:
+      - mode
+      - travelMin
+      properties:
+        mode:
+          type: string
+          enum:
+          - WALK
+          - CAR
+          - TRANSIT
+          - BUS
+          - SUBWAY
+        travelMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1440
+          - type: 'null'
+    Leg:
+      type: object
+      additionalProperties: false
+      required:
+      - fromStopId
+      - toStopId
+      - mode
+      - travelMin
+      properties:
+        fromStopId:
+          type: string
+          format: uuid
+        toStopId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+          - WALK
+          - CAR
+          - TRANSIT
+          - BUS
+          - SUBWAY
+        travelMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1440
+          - type: 'null'
+    Stop:
+      type: object
+      additionalProperties: false
+      required:
+      - stopId
+      - stopVersion
+      - position
+      - placeId
+      - customPlaceId
+      - name
+      - point
+      - kind
+      - stayMin
+      - fixedStartMin
+      - arrivalMin
+      - departureMin
+      - costKrw
+      - memo
+      - memoVersion
+      - thumbnailUrl
+      properties:
+        stopId:
+          type: string
+          format: uuid
+        stopVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        position:
+          type: integer
+          minimum: 1
+          maximum: 300
+        placeId:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 128
+          - type: 'null'
+        customPlaceId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 256
+        point:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 80
+        stayMin:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        fixedStartMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1439
+          - type: 'null'
+        arrivalMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1439
+          - type: 'null'
+        departureMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1440
+          - type: 'null'
+        costKrw:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 999999999
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 240
+          - type: 'null'
+        memoVersion:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        thumbnailUrl:
+          anyOf:
+          - type: string
+            format: uri
+          - type: 'null'
+        catalogSnapshot:
+          description: 저장 시점의 출처와 분류. 직접 입력과 과거 방문은 null 또는 생략. 최신 주소와 분리한다.
+          type: [object, 'null']
+          additionalProperties: false
+          required: [provider, catalogRevisionId, dataAsOf, category]
+          properties:
+            provider: {type: string, minLength: 1}
+            catalogRevisionId: {type: string, format: uuid}
+            dataAsOf: {type: string, format: date}
+            category: {type: string, minLength: 1}
+    Totals:
+      type: object
+      additionalProperties: false
+      required:
+      - stopCount
+      - stayMin
+      - knownTravelMin
+      - unknownLegCount
+      - waitMin
+      - costKrw
+      - costCount
+      properties:
+        stopCount:
+          type: integer
+          minimum: 0
+          maximum: 300
+        stayMin:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        knownTravelMin:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        unknownLegCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        waitMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        costKrw:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        costCount:
+          type: integer
+          minimum: 0
+          maximum: 300
+    Summary:
+      type: object
+      additionalProperties: false
+      required:
+      - dayId
+      - dayVersion
+      - date
+      - totals
+      properties:
+        dayId:
+          type: string
+          format: uuid
+        dayVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        date:
+          type: string
+          format: date
+        totals:
+          $ref: '#/components/schemas/Totals'
+    Day:
+      type: object
+      additionalProperties: false
+      required:
+      - dayId
+      - dayVersion
+      - date
+      - totals
+      - stops
+      - legs
+      properties:
+        dayId:
+          type: string
+          format: uuid
+        dayVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        date:
+          type: string
+          format: date
+        totals:
+          $ref: '#/components/schemas/Totals'
+        stops:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stop'
+          minItems: 0
+          maxItems: 300
+        legs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Leg'
+          minItems: 0
+          maxItems: 299
+    PlanMeta:
+      type: object
+      additionalProperties: false
+      required:
+      - planId
+      - planRevision
+      - metaVersion
+      - title
+      - startDate
+      - endDate
+      - timeZone
+      - palette
+      properties:
+        planId:
+          type: string
+          format: uuid
+        planRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        metaVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        title:
+          type: string
+          minLength: 1
+          description: 공백만 불가. 정규화 후 사용자 인식 문자 30개 이내
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        timeZone:
+          type: string
+          enum:
+          - Asia/Seoul
+        palette:
+          type: array
+          items:
+            type: string
+            enum:
+            - TANGERINE
+            - INDIGO
+            - JADE
+            - PLUM
+            - OCHRE
+            - ROSE
+            - SEA
+          minItems: 7
+          maxItems: 7
+    Create:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - title
+      - startDate
+      - endDate
+      - timeZone
+      properties:
+        opId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          description: 공백만 불가. 정규화 후 사용자 인식 문자 30개 이내
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        timeZone:
+          type: string
+          enum:
+          - Asia/Seoul
+    PlanRef:
+      type: object
+      additionalProperties: false
+      required:
+      - planId
+      - roomId
+      - planRevision
+      properties:
+        planId:
+          type: string
+          format: uuid
+        roomId:
+          type: string
+          format: uuid
+        planRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    Page:
+      type: object
+      additionalProperties: false
+      required:
+      - meta
+      - roomId
+      - roomSeq
+      - expiresAt
+      - summary
+      - days
+      - nextCursor
+      properties:
+        meta:
+          $ref: '#/components/schemas/PlanMeta'
+        roomId:
+          type: string
+          format: uuid
+        roomSeq:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: 'null'
+          description: 플래너 원본은 자동 만료되지 않는다.
+        summary:
+          type: array
+          items:
+            $ref: '#/components/schemas/Summary'
+          minItems: 1
+          maxItems: 60
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Day'
+          minItems: 1
+          maxItems: 7
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - meta
+      - summary
+      - totals
+      - days
+      properties:
+        meta:
+          $ref: '#/components/schemas/PlanMeta'
+        summary:
+          type: array
+          items:
+            $ref: '#/components/schemas/Summary'
+          minItems: 1
+          maxItems: 60
+        totals:
+          $ref: '#/components/schemas/Totals'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Day'
+          minItems: 1
+          maxItems: 60
+    Anchor:
+      type: object
+      additionalProperties: false
+      required:
+      - afterStopId
+      - beforeStopId
+      properties:
+        afterStopId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        beforeStopId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    LeaseProof:
+      type: object
+      additionalProperties: false
+      required:
+      - stopId
+      - sessionId
+      - leaseId
+      properties:
+        stopId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        leaseId:
+          type: string
+          format: uuid
+    Lease:
+      type: object
+      additionalProperties: false
+      required:
+      - stopId
+      - holderId
+      - expiresAt
+      properties:
+        stopId:
+          type: string
+          format: uuid
+        holderId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+    Acquire:
+      type: object
+      additionalProperties: false
+      required:
+      - sessionId
+      - leaseId
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        leaseId:
+          type: string
+          format: uuid
+    MemoInput:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - expectedMemoVersion
+      - text
+      - sessionId
+      - leaseId
+      properties:
+        opId:
+          type: string
+          format: uuid
+        expectedMemoVersion:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        text:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 240
+          - type: 'null'
+        sessionId:
+          type: string
+          format: uuid
+        leaseId:
+          type: string
+          format: uuid
+    AddVisit:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - clientId
+      - place
+      - toDayId
+      - anchor
+      - incomingLeg
+      - outgoingLeg
+      - stayMin
+      - fixedStartMin
+      - costKrw
+      - memo
+      properties:
+        type:
+          type: string
+          enum:
+          - addVisit
+        clientId:
+          type: string
+          format: uuid
+        place:
+          $ref: '#/components/schemas/PlaceInput'
+        toDayId:
+          type: string
+          format: uuid
+        anchor:
+          $ref: '#/components/schemas/Anchor'
+        incomingLeg:
+          anyOf:
+          - $ref: '#/components/schemas/LegInput'
+          - type: 'null'
+        outgoingLeg:
+          anyOf:
+          - $ref: '#/components/schemas/LegInput'
+          - type: 'null'
+        stayMin:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        fixedStartMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1439
+          - type: 'null'
+        costKrw:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 999999999
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 240
+          - type: 'null'
+    MoveVisit:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - stopId
+      - expectedStopVersion
+      - fromDayId
+      - toDayId
+      - anchor
+      - incomingLeg
+      - outgoingLeg
+      - bridgeLeg
+      - fixedStartMin
+      properties:
+        type:
+          type: string
+          enum:
+          - moveVisit
+        stopId:
+          type: string
+          format: uuid
+        expectedStopVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fromDayId:
+          type: string
+          format: uuid
+        toDayId:
+          type: string
+          format: uuid
+        anchor:
+          $ref: '#/components/schemas/Anchor'
+        incomingLeg:
+          anyOf:
+          - $ref: '#/components/schemas/LegInput'
+          - type: 'null'
+        outgoingLeg:
+          anyOf:
+          - $ref: '#/components/schemas/LegInput'
+          - type: 'null'
+        bridgeLeg:
+          anyOf:
+          - $ref: '#/components/schemas/LegInput'
+          - type: 'null'
+        fixedStartMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1439
+          - type: 'null'
+    RemoveVisit:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - stopId
+      - expectedStopVersion
+      - fromDayId
+      - bridgeLeg
+      properties:
+        type:
+          type: string
+          enum:
+          - removeVisit
+        stopId:
+          type: string
+          format: uuid
+        expectedStopVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fromDayId:
+          type: string
+          format: uuid
+        bridgeLeg:
+          anyOf:
+          - $ref: '#/components/schemas/LegInput'
+          - type: 'null'
+    UpdateVisit:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - stopId
+      - expectedStopVersion
+      - dayId
+      - stayMin
+      - fixedStartMin
+      - costKrw
+      properties:
+        type:
+          type: string
+          enum:
+          - updateVisit
+        stopId:
+          type: string
+          format: uuid
+        expectedStopVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        dayId:
+          type: string
+          format: uuid
+        stayMin:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        fixedStartMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1439
+          - type: 'null'
+        costKrw:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 999999999
+          - type: 'null'
+        custom:
+          $ref: '#/components/schemas/Custom'
+    UpdateLeg:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - dayId
+      - leg
+      properties:
+        type:
+          type: string
+          enum:
+          - updateLeg
+        dayId:
+          type: string
+          format: uuid
+        leg:
+          $ref: '#/components/schemas/Leg'
+    Rename:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - title
+      properties:
+        type:
+          type: string
+          enum:
+          - rename
+        title:
+          type: string
+          minLength: 1
+          description: 공백만 불가. 정규화 후 사용자 인식 문자 30개 이내
+    ResizeRange:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - startDate
+      - endDate
+      - confirmedRemovedDayIds
+      properties:
+        type:
+          type: string
+          enum:
+          - resizeRange
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        confirmedRemovedDayIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 0
+          maxItems: 60
+    SetPalette:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - palette
+      properties:
+        type:
+          type: string
+          enum:
+          - setPalette
+        palette:
+          type: array
+          items:
+            type: string
+            enum:
+            - TANGERINE
+            - INDIGO
+            - JADE
+            - PLUM
+            - OCHRE
+            - ROSE
+            - SEA
+          minItems: 7
+          maxItems: 7
+    Operation:
+      oneOf:
+      - $ref: '#/components/schemas/AddVisit'
+      - $ref: '#/components/schemas/MoveVisit'
+      - $ref: '#/components/schemas/RemoveVisit'
+      - $ref: '#/components/schemas/UpdateVisit'
+      - $ref: '#/components/schemas/UpdateLeg'
+      - $ref: '#/components/schemas/Rename'
+      - $ref: '#/components/schemas/ResizeRange'
+      - $ref: '#/components/schemas/SetPalette'
+      - $ref: '#/components/schemas/ShiftRange'
+      discriminator:
+        propertyName: type
+        mapping:
+          addVisit: '#/components/schemas/AddVisit'
+          moveVisit: '#/components/schemas/MoveVisit'
+          removeVisit: '#/components/schemas/RemoveVisit'
+          updateVisit: '#/components/schemas/UpdateVisit'
+          updateLeg: '#/components/schemas/UpdateLeg'
+          rename: '#/components/schemas/Rename'
+          resizeRange: '#/components/schemas/ResizeRange'
+          setPalette: '#/components/schemas/SetPalette'
+          shiftRange: '#/components/schemas/ShiftRange'
+    Command:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - baseRevision
+      - expectedMetaVersion
+      - expectedDayVersions
+      - operations
+      - leaseProofs
+      properties:
+        opId:
+          type: string
+          format: uuid
+        baseRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        expectedMetaVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        expectedDayVersions:
+          type: object
+          propertyNames:
+            type: string
+            format: uuid
+          additionalProperties:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+          maxProperties: 60
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Operation'
+          minItems: 1
+          maxItems: 30
+        leaseProofs:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaseProof'
+          minItems: 0
+          maxItems: 30
+    Receipt:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - planId
+      - planRevision
+      - changedDayIds
+      - createdStops
+      properties:
+        opId:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        planRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        changedDayIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 0
+          maxItems: 120
+        createdStops:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - clientId
+            - stopId
+            properties:
+              clientId:
+                type: string
+                format: uuid
+              stopId:
+                type: string
+                format: uuid
+          minItems: 0
+          maxItems: 30
+    Change:
+      type: object
+      additionalProperties: false
+      required:
+      - planId
+      - revision
+      - opId
+      - actorId
+      - kind
+      - changedDayIds
+      - metaChanged
+      - createdAt
+      properties:
+        planId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        opId:
+          type: string
+          format: uuid
+        actorId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - create
+          - edit
+          - memo
+        changedDayIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 0
+          maxItems: 120
+        metaChanged:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    ChangePage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - throughRevision
+      - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Change'
+          minItems: 0
+          maxItems: 100
+        throughRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        hasMore:
+          type: boolean
+    ExportInput:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - planId
+      - expectedRevision
+      - replaceExportId
+      - expectedExportVersion
+      properties:
+        opId:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        replaceExportId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedExportVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 9007199254740991
+          - type: 'null'
+    ExportRef:
+      type: object
+      additionalProperties: false
+      required:
+      - exportId
+      - version
+      - sourceRevision
+      properties:
+        exportId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        sourceRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    ExportDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - exportId
+      - version
+      - sourceRevision
+      - snapshot
+      - savedAt
+      properties:
+        exportId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        sourceRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        snapshot:
+          $ref: '#/components/schemas/Review'
+        savedAt:
+          type: string
+          format: date-time
+    ExportList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - nextCursor
+      - diaryRemaining
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - exportId
+            - version
+            - sourceRevision
+            - title
+            - startDate
+            - endDate
+            - savedAt
+            - coverUrl
+            - diary
+            properties:
+              exportId:
+                type: string
+                format: uuid
+              version:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              sourceRevision:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              title:
+                type: string
+                minLength: 1
+                description: 공백만 불가. 정규화 후 사용자 인식 문자 30개 이내
+              startDate:
+                type: string
+                format: date
+              endDate:
+                type: string
+                format: date
+              savedAt:
+                type: string
+                format: date-time
+              coverUrl:
+                anyOf:
+                - type: string
+                  format: uri
+                - type: 'null'
+              diary:
+                anyOf:
+                - type: object
+                  additionalProperties: false
+                  required:
+                  - jobId
+                  - state
+                  properties:
+                    jobId:
+                      type: string
+                      format: uuid
+                    state:
+                      type: string
+                      enum:
+                      - QUEUED
+                      - RUNNING
+                      - SUCCEEDED
+                      - FAILED
+                      - EXPIRED
+                - type: 'null'
+          minItems: 0
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+        diaryRemaining:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 3
+          - type: 'null'
+    DiaryInput:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - version
+      properties:
+        opId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    Diary:
+      type: object
+      additionalProperties: false
+      required:
+      - jobId
+      - exportId
+      - version
+      - state
+      - remaining
+      - result
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        exportId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        state:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          - EXPIRED
+        remaining:
+          type: integer
+          minimum: 0
+          maximum: 3
+        result:
+          anyOf:
+          - type: array
+            items:
+              type: object
+              additionalProperties: false
+              required:
+              - imageUrl
+              - title
+              - body
+              properties:
+                imageUrl:
+                  type: string
+                  format: uri
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                body:
+                  type: string
+                  minLength: 500
+                  maxLength: 900
+            minItems: 4
+            maxItems: 4
+          - type: 'null'
+      if:
+        properties:
+          state:
+            type: string
+            enum:
+            - SUCCEEDED
+      then:
+        properties:
+          result:
+            type: array
+      else:
+        properties:
+          result:
+            type: 'null'
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - requestId
+      - code
+      - message
+      - details
+      properties:
+        schemaVersion:
+          type: string
+          const: '1.2'
+        requestId:
+          type: string
+          minLength: 1
+          maxLength: 256
+        code:
+          type: string
+          minLength: 1
+          maxLength: 80
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        details:
+          type: object
+          additionalProperties: true
+          properties:
+            currentRevision:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            dayIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+              minItems: 0
+              maxItems: 60
+            stopId:
+              type: string
+              format: uuid
+            field:
+              type: string
+              minLength: 1
+              maxLength: 80
+            retryAfterSeconds:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            expiresAt:
+              type: string
+              format: date-time
+    LeaseList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - serverTime
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lease'
+          minItems: 0
+          maxItems: 300
+        serverTime:
+          type: string
+          format: date-time
+    ShiftRange:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - startDate
+      properties:
+        type:
+          type: string
+          enum:
+          - shiftRange
+        startDate:
+          type: string
+          format: date
+    ProjectedVisit:
+      type: object
+      additionalProperties: false
+      required:
+      - visitKey
+      - arrivalMin
+      - departureMin
+      properties:
+        visitKey:
+          type: string
+          format: uuid
+          description: 신규 방문은 clientId, 기존 방문은 stopId
+        arrivalMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1439
+          - type: 'null'
+        departureMin:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1440
+          - type: 'null'
+    Preview:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - atRevision
+      - days
+      properties:
+        opId:
+          type: string
+          format: uuid
+        atRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        days:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - dayId
+            - visits
+            - totals
+            properties:
+              dayId:
+                type: string
+                format: uuid
+              visits:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectedVisit'
+                minItems: 0
+                maxItems: 300
+              totals:
+                $ref: '#/components/schemas/Totals'
+          minItems: 1
+          maxItems: 60
+    PreviewCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - opId
+      - baseRevision
+      - expectedMetaVersion
+      - expectedDayVersions
+      - operations
+      - leaseProofs
+      properties:
+        opId:
+          type: string
+          format: uuid
+        baseRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        expectedMetaVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        expectedDayVersions:
+          type: object
+          propertyNames:
+            type: string
+            format: uuid
+          additionalProperties:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+          maxProperties: 60
+        operations:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/AddVisit'
+            - $ref: '#/components/schemas/MoveVisit'
+            - $ref: '#/components/schemas/RemoveVisit'
+            - $ref: '#/components/schemas/UpdateVisit'
+            - $ref: '#/components/schemas/UpdateLeg'
+          minItems: 1
+          maxItems: 30
+        leaseProofs:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaseProof'
+          minItems: 0
+          maxItems: 30
+    MyPlans:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              planId:
+                type: string
+                format: uuid
+              title:
+                type: string
+                minLength: 1
+                description: 공백만 불가. 정규화 후 사용자 인식 문자 30개 이내
+              startDate:
+                type: string
+                format: date
+              endDate:
+                type: string
+                format: date
+              planRevision:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              roomId:
+                type: string
+                format: uuid
+              role:
+                type: string
+                enum:
+                - OWNER
+                - MEMBER
+              updatedAt:
+                type: string
+                format: date-time
+            required:
+            - planId
+            - title
+            - startDate
+            - endDate
+            - planRevision
+            - roomId
+            - role
+            - updatedAt
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+  responses:
+    E400:
+      description: 입력 형식 오류
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E401:
+      description: 로그인 필요
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: 권한 또는 CSRF 거절
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: 대상 없음 또는 접근 불가
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: 버전·임대·멱등 키 충돌
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            dayVersion:
+              value:
+                schemaVersion: '1.2'
+                code: DAY_VERSION_CONFLICT
+                message: 둘째 날 방문 시간이 변경됐어요.
+                requestId: test-c2
+                details:
+                  currentRevision: 42
+                  dayIds:
+                  - 00000000-0000-4000-8000-000000000004
+    E410:
+      description: 방 만료 또는 종료
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E422:
+      description: 일정 제약 위반
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E429:
+      description: 요청 한도 초과
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E500:
+      description: 처리 결과 확인 필요
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E503:
+      description: 일시적 장애
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
