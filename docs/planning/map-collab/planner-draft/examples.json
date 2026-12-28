@@ -1,0 +1,951 @@
+{
+  "C1": {
+    "response": {
+      "schemaVersion": "1.2",
+      "data": {
+        "opId": "00000000-0000-4000-8000-000000000009",
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "planRevision": 42,
+        "changedDayIds": [
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004"
+        ],
+        "createdStops": []
+      }
+    },
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000009",
+      "baseRevision": 41,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 3
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": null
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": null,
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "before": {
+      "schemaVersion": "1.2",
+      "data": {
+        "meta": {
+          "title": "전주에서, 느리게",
+          "startDate": "2027-01-16",
+          "endDate": "2027-01-17",
+          "timeZone": "Asia/Seoul",
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "planRevision": 41,
+          "metaVersion": 1,
+          "palette": [
+            "TANGERINE",
+            "INDIGO",
+            "JADE",
+            "PLUM",
+            "OCHRE",
+            "ROSE",
+            "SEA"
+          ]
+        },
+        "summary": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "dayVersion": 7,
+            "date": "2027-01-16",
+            "totals": {
+              "stopCount": 3,
+              "stayMin": 140,
+              "knownTravelMin": 30,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            }
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "dayVersion": 3,
+            "date": "2027-01-17",
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 90,
+              "knownTravelMin": 10,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 10000,
+              "costCount": 1
+            }
+          }
+        ],
+        "days": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "dayVersion": 7,
+            "date": "2027-01-16",
+            "totals": {
+              "stopCount": 3,
+              "stayMin": 140,
+              "knownTravelMin": 30,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            },
+            "stops": [
+              {
+                "stopId": "00000000-0000-4000-8000-000000000011",
+                "stopVersion": 2,
+                "placeId": "p-sample-gyeonggi",
+                "customPlaceId": null,
+                "name": "경기전",
+                "kind": "문화유산",
+                "point": {
+                  "lat": 35.815,
+                  "lng": 127.149
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": null,
+                "position": 1,
+                "arrivalMin": 600,
+                "departureMin": 640,
+                "stayMin": 40
+              },
+              {
+                "stopId": "00000000-0000-4000-8000-000000000012",
+                "stopVersion": 2,
+                "placeId": "p-sample-omok",
+                "customPlaceId": null,
+                "name": "오목대",
+                "kind": "전망대",
+                "point": {
+                  "lat": 35.814,
+                  "lng": 127.154
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": null,
+                "position": 2,
+                "arrivalMin": 660,
+                "departureMin": 700,
+                "stayMin": 40
+              },
+              {
+                "stopId": "00000000-0000-4000-8000-000000000007",
+                "stopVersion": 2,
+                "placeId": "p-sample-village",
+                "customPlaceId": null,
+                "name": "전주한옥마을",
+                "kind": "한옥 거리",
+                "point": {
+                  "lat": 35.815,
+                  "lng": 127.152
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": "사진 남기기",
+                "memoVersion": 1,
+                "fixedStartMin": null,
+                "position": 3,
+                "arrivalMin": 710,
+                "departureMin": 770,
+                "stayMin": 60
+              }
+            ],
+            "legs": [
+              {
+                "mode": "WALK",
+                "travelMin": 20,
+                "fromStopId": "00000000-0000-4000-8000-000000000011",
+                "toStopId": "00000000-0000-4000-8000-000000000012"
+              },
+              {
+                "mode": "WALK",
+                "travelMin": 10,
+                "fromStopId": "00000000-0000-4000-8000-000000000012",
+                "toStopId": "00000000-0000-4000-8000-000000000007"
+              }
+            ]
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "dayVersion": 3,
+            "date": "2027-01-17",
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 90,
+              "knownTravelMin": 10,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 10000,
+              "costCount": 1
+            },
+            "stops": [
+              {
+                "stopId": "00000000-0000-4000-8000-000000000013",
+                "stopVersion": 2,
+                "placeId": "p-sample-gate",
+                "customPlaceId": null,
+                "name": "풍남문",
+                "kind": "문화유산",
+                "point": {
+                  "lat": 35.813,
+                  "lng": 127.147
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": 540,
+                "position": 1,
+                "arrivalMin": 540,
+                "departureMin": 570,
+                "stayMin": 30
+              },
+              {
+                "stopId": "00000000-0000-4000-8000-000000000008",
+                "stopVersion": 2,
+                "placeId": "p-sample-market",
+                "customPlaceId": null,
+                "name": "남부시장",
+                "kind": "전통시장",
+                "point": {
+                  "lat": 35.812,
+                  "lng": 127.146
+                },
+                "costKrw": 10000,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": null,
+                "position": 2,
+                "arrivalMin": 580,
+                "departureMin": 640,
+                "stayMin": 60
+              }
+            ],
+            "legs": [
+              {
+                "mode": "WALK",
+                "travelMin": 10,
+                "fromStopId": "00000000-0000-4000-8000-000000000013",
+                "toStopId": "00000000-0000-4000-8000-000000000008"
+              }
+            ]
+          }
+        ],
+        "roomId": "00000000-0000-4000-8000-000000000002",
+        "roomSeq": 2,
+        "expiresAt": null,
+        "nextCursor": null
+      }
+    },
+    "after": {
+      "schemaVersion": "1.2",
+      "data": {
+        "meta": {
+          "title": "전주에서, 느리게",
+          "startDate": "2027-01-16",
+          "endDate": "2027-01-17",
+          "timeZone": "Asia/Seoul",
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "planRevision": 42,
+          "metaVersion": 1,
+          "palette": [
+            "TANGERINE",
+            "INDIGO",
+            "JADE",
+            "PLUM",
+            "OCHRE",
+            "ROSE",
+            "SEA"
+          ]
+        },
+        "summary": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "dayVersion": 8,
+            "date": "2027-01-16",
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 80,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            }
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "dayVersion": 4,
+            "date": "2027-01-17",
+            "totals": {
+              "stopCount": 3,
+              "stayMin": 150,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 10000,
+              "costCount": 1
+            }
+          }
+        ],
+        "days": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "dayVersion": 8,
+            "date": "2027-01-16",
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 80,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            },
+            "stops": [
+              {
+                "stopId": "00000000-0000-4000-8000-000000000011",
+                "stopVersion": 2,
+                "placeId": "p-sample-gyeonggi",
+                "customPlaceId": null,
+                "name": "경기전",
+                "kind": "문화유산",
+                "point": {
+                  "lat": 35.815,
+                  "lng": 127.149
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": null,
+                "position": 1,
+                "arrivalMin": 600,
+                "departureMin": 640,
+                "stayMin": 40
+              },
+              {
+                "stopId": "00000000-0000-4000-8000-000000000012",
+                "stopVersion": 2,
+                "placeId": "p-sample-omok",
+                "customPlaceId": null,
+                "name": "오목대",
+                "kind": "전망대",
+                "point": {
+                  "lat": 35.814,
+                  "lng": 127.154
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": null,
+                "position": 2,
+                "arrivalMin": 660,
+                "departureMin": 700,
+                "stayMin": 40
+              }
+            ],
+            "legs": [
+              {
+                "mode": "WALK",
+                "travelMin": 20,
+                "fromStopId": "00000000-0000-4000-8000-000000000011",
+                "toStopId": "00000000-0000-4000-8000-000000000012"
+              }
+            ]
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "dayVersion": 4,
+            "date": "2027-01-17",
+            "totals": {
+              "stopCount": 3,
+              "stayMin": 150,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 10000,
+              "costCount": 1
+            },
+            "stops": [
+              {
+                "stopId": "00000000-0000-4000-8000-000000000013",
+                "stopVersion": 2,
+                "placeId": "p-sample-gate",
+                "customPlaceId": null,
+                "name": "풍남문",
+                "kind": "문화유산",
+                "point": {
+                  "lat": 35.813,
+                  "lng": 127.147
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": 540,
+                "position": 1,
+                "arrivalMin": 540,
+                "departureMin": 570,
+                "stayMin": 30
+              },
+              {
+                "stopId": "00000000-0000-4000-8000-000000000008",
+                "stopVersion": 2,
+                "placeId": "p-sample-market",
+                "customPlaceId": null,
+                "name": "남부시장",
+                "kind": "전통시장",
+                "point": {
+                  "lat": 35.812,
+                  "lng": 127.146
+                },
+                "costKrw": 10000,
+                "thumbnailUrl": null,
+                "memo": null,
+                "memoVersion": 0,
+                "fixedStartMin": null,
+                "position": 2,
+                "arrivalMin": 580,
+                "departureMin": 640,
+                "stayMin": 60
+              },
+              {
+                "stopId": "00000000-0000-4000-8000-000000000007",
+                "stopVersion": 3,
+                "placeId": "p-sample-village",
+                "customPlaceId": null,
+                "name": "전주한옥마을",
+                "kind": "한옥 거리",
+                "point": {
+                  "lat": 35.815,
+                  "lng": 127.152
+                },
+                "costKrw": null,
+                "thumbnailUrl": null,
+                "memo": "사진 남기기",
+                "memoVersion": 1,
+                "fixedStartMin": null,
+                "position": 3,
+                "arrivalMin": 650,
+                "departureMin": 710,
+                "stayMin": 60
+              }
+            ],
+            "legs": [
+              {
+                "mode": "WALK",
+                "travelMin": 10,
+                "fromStopId": "00000000-0000-4000-8000-000000000013",
+                "toStopId": "00000000-0000-4000-8000-000000000008"
+              },
+              {
+                "mode": "WALK",
+                "travelMin": 10,
+                "fromStopId": "00000000-0000-4000-8000-000000000008",
+                "toStopId": "00000000-0000-4000-8000-000000000007"
+              }
+            ]
+          }
+        ],
+        "roomId": "00000000-0000-4000-8000-000000000002",
+        "roomSeq": 2,
+        "expiresAt": null,
+        "nextCursor": null
+      }
+    }
+  },
+  "C2": {
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000009",
+      "baseRevision": 41,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 3
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": null
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": null,
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "status": 409,
+    "response": {
+      "schemaVersion": "1.2",
+      "code": "DAY_VERSION_CONFLICT",
+      "message": "둘째 날 방문 시간이 변경됐어요.",
+      "requestId": "test-c2",
+      "details": {
+        "currentRevision": 42,
+        "dayIds": [
+          "00000000-0000-4000-8000-000000000004"
+        ]
+      }
+    },
+    "afterConfirmation": {
+      "opId": "00000000-0000-4000-8000-000000000099",
+      "baseRevision": 42,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 4
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": null
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": null,
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    }
+  },
+  "C3": {
+    "retry": {
+      "opId": "00000000-0000-4000-8000-000000000009",
+      "baseRevision": 41,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 3
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": null
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": null,
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "receipt": {
+      "schemaVersion": "1.2",
+      "data": {
+        "opId": "00000000-0000-4000-8000-000000000009",
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "planRevision": 42,
+        "changedDayIds": [
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004"
+        ],
+        "createdStops": []
+      }
+    }
+  },
+  "ws": [
+    {
+      "v": 1,
+      "type": "PLAN_READY",
+      "payload": {
+        "roomId": "00000000-0000-4000-8000-000000000002",
+        "sessionId": "00000000-0000-4000-8000-000000000006",
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "revision": 41,
+        "expiresAt": null
+      }
+    },
+    {
+      "v": 1,
+      "type": "PLAN_CHANGED",
+      "payload": {
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "revision": 42,
+        "opId": "00000000-0000-4000-8000-000000000009",
+        "actorId": "00000000-0000-4000-8000-000000000005",
+        "kind": "edit",
+        "changedDayIds": [
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004"
+        ],
+        "metaChanged": false,
+        "createdAt": "2026-12-23T01:00:00Z"
+      }
+    },
+    {
+      "v": 1,
+      "type": "PLAN_HEAD",
+      "payload": {
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "revision": 42,
+        "serverTime": "2026-12-23T01:00:00Z"
+      }
+    },
+    {
+      "v": 1,
+      "type": "PLAN_LEASES_CHANGED",
+      "payload": {
+        "planId": "00000000-0000-4000-8000-000000000001",
+        "stopId": "00000000-0000-4000-8000-000000000007"
+      }
+    }
+  ],
+  "focus": [
+    {
+      "send": {
+        "v": 1,
+        "type": "PLAN_FOCUS",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "DAY",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": null
+          },
+          "refresh": false
+        }
+      },
+      "receive": {
+        "v": 1,
+        "type": "PLAN_FOCUS_CHANGED",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "DAY",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": null
+          },
+          "memberId": "00000000-0000-4000-8000-000000000005"
+        }
+      }
+    },
+    {
+      "send": {
+        "v": 1,
+        "type": "PLAN_FOCUS",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "MAP",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": null
+          },
+          "refresh": false
+        }
+      },
+      "receive": {
+        "v": 1,
+        "type": "PLAN_FOCUS_CHANGED",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "MAP",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": null
+          },
+          "memberId": "00000000-0000-4000-8000-000000000005"
+        }
+      }
+    },
+    {
+      "send": {
+        "v": 1,
+        "type": "PLAN_FOCUS",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "VISIT",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": "00000000-0000-4000-8000-000000000007"
+          },
+          "refresh": false
+        }
+      },
+      "receive": {
+        "v": 1,
+        "type": "PLAN_FOCUS_CHANGED",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "VISIT",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": "00000000-0000-4000-8000-000000000007"
+          },
+          "memberId": "00000000-0000-4000-8000-000000000005"
+        }
+      }
+    },
+    {
+      "send": {
+        "v": 1,
+        "type": "PLAN_FOCUS",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "DRAG",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": "00000000-0000-4000-8000-000000000007"
+          },
+          "refresh": false
+        }
+      },
+      "receive": {
+        "v": 1,
+        "type": "PLAN_FOCUS_CHANGED",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "DRAG",
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "stopId": "00000000-0000-4000-8000-000000000007"
+          },
+          "memberId": "00000000-0000-4000-8000-000000000005"
+        }
+      }
+    },
+    {
+      "send": {
+        "v": 1,
+        "type": "PLAN_FOCUS",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "CLEAR",
+            "dayId": null,
+            "stopId": null
+          },
+          "refresh": false
+        }
+      },
+      "receive": {
+        "v": 1,
+        "type": "PLAN_FOCUS_CHANGED",
+        "payload": {
+          "planId": "00000000-0000-4000-8000-000000000001",
+          "focus": {
+            "surface": "CLEAR",
+            "dayId": null,
+            "stopId": null
+          },
+          "memberId": "00000000-0000-4000-8000-000000000005"
+        }
+      }
+    }
+  ],
+  "preview": {
+    "request": {
+      "opId": "00000000-0000-4000-8000-000000000009",
+      "baseRevision": 41,
+      "expectedMetaVersion": 1,
+      "expectedDayVersions": {
+        "00000000-0000-4000-8000-000000000003": 7,
+        "00000000-0000-4000-8000-000000000004": 3
+      },
+      "operations": [
+        {
+          "type": "moveVisit",
+          "stopId": "00000000-0000-4000-8000-000000000007",
+          "fromDayId": "00000000-0000-4000-8000-000000000003",
+          "toDayId": "00000000-0000-4000-8000-000000000004",
+          "expectedStopVersion": 2,
+          "anchor": {
+            "afterStopId": "00000000-0000-4000-8000-000000000008",
+            "beforeStopId": null
+          },
+          "incomingLeg": {
+            "mode": "WALK",
+            "travelMin": 10
+          },
+          "outgoingLeg": null,
+          "bridgeLeg": null,
+          "fixedStartMin": null
+        }
+      ],
+      "leaseProofs": []
+    },
+    "response": {
+      "schemaVersion": "1.2",
+      "data": {
+        "opId": "00000000-0000-4000-8000-000000000009",
+        "atRevision": 41,
+        "days": [
+          {
+            "dayId": "00000000-0000-4000-8000-000000000003",
+            "visits": [
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000011",
+                "arrivalMin": 600,
+                "departureMin": 640
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000012",
+                "arrivalMin": 660,
+                "departureMin": 700
+              }
+            ],
+            "totals": {
+              "stopCount": 2,
+              "stayMin": 80,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 0,
+              "costCount": 0
+            }
+          },
+          {
+            "dayId": "00000000-0000-4000-8000-000000000004",
+            "visits": [
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000013",
+                "arrivalMin": 540,
+                "departureMin": 570
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000008",
+                "arrivalMin": 580,
+                "departureMin": 640
+              },
+              {
+                "visitKey": "00000000-0000-4000-8000-000000000007",
+                "arrivalMin": 650,
+                "departureMin": 710
+              }
+            ],
+            "totals": {
+              "stopCount": 3,
+              "stayMin": 150,
+              "knownTravelMin": 20,
+              "unknownLegCount": 0,
+              "waitMin": 0,
+              "costKrw": 10000,
+              "costCount": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "shift": {
+    "opId": "00000000-0000-4000-8000-000000000015",
+    "baseRevision": 41,
+    "expectedMetaVersion": 1,
+    "expectedDayVersions": {},
+    "operations": [
+      {
+        "type": "shiftRange",
+        "startDate": "2027-01-23"
+      }
+    ],
+    "leaseProofs": []
+  },
+  "resize": {
+    "opId": "00000000-0000-4000-8000-000000000016",
+    "baseRevision": 41,
+    "expectedMetaVersion": 1,
+    "expectedDayVersions": {
+      "00000000-0000-4000-8000-000000000004": 3
+    },
+    "operations": [
+      {
+        "type": "resizeRange",
+        "startDate": "2027-01-16",
+        "endDate": "2027-01-16",
+        "confirmedRemovedDayIds": [
+          "00000000-0000-4000-8000-000000000004"
+        ]
+      }
+    ],
+    "leaseProofs": []
+  },
+  "emptyDay": {
+    "opId": "00000000-0000-4000-8000-000000000017",
+    "baseRevision": 41,
+    "expectedMetaVersion": 1,
+    "expectedDayVersions": {
+      "00000000-0000-4000-8000-000000000014": 1
+    },
+    "operations": [
+      {
+        "type": "addVisit",
+        "clientId": "00000000-0000-4000-8000-000000000018",
+        "toDayId": "00000000-0000-4000-8000-000000000014",
+        "place": {
+          "custom": {
+            "name": "골목 비빔밥",
+            "kind": "FOOD",
+            "point": null
+          }
+        },
+        "anchor": {
+          "afterStopId": null,
+          "beforeStopId": null
+        },
+        "incomingLeg": null,
+        "outgoingLeg": null,
+        "stayMin": 60,
+        "fixedStartMin": 780,
+        "costKrw": 0,
+        "memo": null
+      }
+    ],
+    "leaseProofs": []
+  }
+}

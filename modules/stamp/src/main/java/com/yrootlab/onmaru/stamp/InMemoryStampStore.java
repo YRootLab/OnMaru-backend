@@ -32,6 +32,13 @@ public final class InMemoryStampStore implements StampStore, StampRankingStore {
     private final Map<UUID, LinkedHashMap<String, StoredAward>> awardsByMember = new HashMap<>();
     private final Map<UUID, RankingProfile> rankingProfiles = new HashMap<>();
 
+    private LocalStampRewards rewards;
+
+    public InMemoryStampStore(LocalStampRewards rewards) {
+        this();
+        this.rewards = rewards;
+    }
+
     public InMemoryStampStore() {
         this(StampCatalogDefaults.definitions(), StampCatalogDefaults.regionRules());
     }
@@ -64,6 +71,7 @@ public final class InMemoryStampStore implements StampStore, StampRankingStore {
                 UUID.randomUUID(), place.publicPlaceId(), place.internalPlaceId(), place.regionCode(),
                 now, bucket, place.distanceMeters(), accuracyMeters);
         checkIns.put(key, stored);
+        if (rewards != null) rewards.credit(memberId, now);
 
         var memberAwards = awardsByMember.computeIfAbsent(memberId, ignored -> new LinkedHashMap<>());
         var selected = policy.newAwards(
@@ -94,6 +102,7 @@ public final class InMemoryStampStore implements StampStore, StampRankingStore {
 
     public synchronized void clear() {
         checkIns.clear();
+        if (rewards != null) rewards.clear();
         awardsByMember.clear();
         rankingProfiles.clear();
     }

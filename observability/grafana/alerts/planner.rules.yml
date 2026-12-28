@@ -1,0 +1,22 @@
+groups:
+  - name: planner
+    interval: 30s
+    rules:
+      - alert: PlannerTelemetryMissing
+        expr: absent_over_time(onmaru_planner_sample_valid{deployment_environment="production"}[3m])
+        labels: {severity: critical}
+      - alert: PlannerSampleInvalid
+        expr: min by (deployment_environment) (onmaru_planner_sample_valid) == 0
+        for: 1m
+        labels: {severity: warning}
+      - alert: PlannerSubscriptionLost
+        expr: min by (deployment_environment) (onmaru_planner_redis_subscribed) == 0
+        for: 1m
+        labels: {severity: critical}
+      - alert: PlannerOutboxDelayed
+        expr: max by (deployment_environment) (onmaru_planner_outbox_oldest_seconds) >= 30
+        for: 1m
+        labels: {severity: critical}
+      - alert: PlannerFailures
+        expr: sum by (deployment_environment, kind) (increase(onmaru_planner_events_total{kind=~"PUBLISH_RETRY|SUBSCRIBER_FAILURE|DELIVERY_FAILURE|SERVER_ERROR"}[5m])) >= 3
+        labels: {severity: warning}

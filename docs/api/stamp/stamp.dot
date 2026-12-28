@@ -1,0 +1,29 @@
+digraph stamp {
+ graph [bgcolor="white",rankdir=TB,nodesep=.38,ranksep=.75,pad=.35,fontname="Helvetica",label="ONMARU   /   STAMP BOOK     •     #1009     /     PostgreSQL",labelloc=t,fontsize=20]
+ node [shape=record,style="filled,rounded",fontname="Helvetica",fontsize=12,margin=".16,.11",color="#A7BEB7",fillcolor="#F3F8F7"]
+ edge [color="#698681",fontname="Helvetica",fontsize=10,arrowsize=.7]
+ subgraph cluster_live {label="V028 + V029    /    EXISTING"; color="#A7BEB7";margin=20
+ member [label="{identity_members|PK id}"]
+ place [label="{catalog_place_identity|PK id}"]
+ defs [label="{stamp_definitions|PK code | condition_type • region_group | seal_text • icon_name • color}"]
+ rules [label="{stamp_region_rules|PK stamp_code + region_code}"]
+ visits [label="{stamp_check_ins|PK id | FK member_id • place_id | UQ member_id + place_id + check_in_bucket}"]
+ awards [label="{stamp_awards|PK id | UQ member_id + stamp_code | FK member_id + trigger_check_in_id}"]
+ ranking [label="{stamp_ranking_profiles|PK member_id | participating • ranking_public_id}"]
+ member -> visits; place -> visits; visits -> awards; member -> awards; defs -> awards; defs -> rules;member -> ranking [label="0..1"]
+ }
+ subgraph cluster_proposed {label="V080    /    ACTIVITY + REWARDS";color="#CFAF7B";margin=20
+ node [fillcolor="#FFF6E7",color="#CFAF7B"]
+ days [label="{stamp_activity_days|PK member_id + activity_date (KST)| UQ member_id + source + source_id}"]
+ reward [label="{stamp_reward_definitions|PK code | UQ days_required • slot}"]
+ claim [label="{stamp_reward_claims|PK member_id + code | claimed_at}"]
+ equip [label="{stamp_reward_equipment|PK member_id + slot | FK member_id + code | FK code + slot}"]
+ reward -> claim; claim -> equip; reward -> equip;days -> claim [style=dashed,label="count >= days_required"]
+ }
+ listening [label="{stamp_listening|PK member_id | session_id • story_id • position_seconds}"]
+ sources [shape=box,label="Published review • Plan + Diary (#1008)"]
+ member -> listening; listening -> days [style=dashed,label="90%"]; sources -> days [style=dashed]
+ member -> days; member -> claim; visits -> days [style=dashed,label="201"]
+ assets [shape=box,style="rounded,dashed",label="FE asset manifest\ncode → versioned image or fallback"]
+ defs -> assets [style=dashed];reward -> assets [style=dashed]
+}

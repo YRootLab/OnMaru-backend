@@ -5,6 +5,9 @@ import com.yrootlab.onmaru.persistence.stamp.JdbcCheckInPlaceLookup;
 import com.yrootlab.onmaru.persistence.stamp.JdbcStampStore;
 import com.yrootlab.onmaru.persistence.stamp.JdbcStampRankingStore;
 import com.yrootlab.onmaru.stamp.CheckInPlaceLookup;
+import com.yrootlab.onmaru.stamp.StampRewards;
+import com.yrootlab.onmaru.stamp.LocalStampRewards;
+import com.yrootlab.onmaru.persistence.stamp.JdbcStampRewards;
 import com.yrootlab.onmaru.stamp.InMemoryStampStore;
 import com.yrootlab.onmaru.stamp.StampService;
 import com.yrootlab.onmaru.stamp.StampStore;
@@ -29,8 +32,33 @@ class StampConfiguration {
 
     @Bean
     @Profile("!production")
-    InMemoryStampStore inMemoryStampStore() {
-        return new InMemoryStampStore();
+    LocalReviewCredit localReviewCredit(LocalStampRewards rewards) {
+        return new LocalReviewCredit(rewards);
+    }
+
+    record LocalReviewCredit(LocalStampRewards rewards) {
+        @org.springframework.context.event.EventListener
+        public void credit(com.yrootlab.onmaru.web.review.command.VisitReviewCommandController.Published event) {
+            rewards.credit(event.memberId(), event.createdAt());
+        }
+    }
+
+    @Bean
+    @Profile("!production")
+    InMemoryStampStore inMemoryStampStore(LocalStampRewards rewards) {
+        return new InMemoryStampStore(rewards);
+    }
+
+    @Bean
+    @Profile("!production")
+    LocalStampRewards localStampRewards(CheckInPlaceLookup places) {
+        return new LocalStampRewards(places);
+    }
+
+    @Bean
+    @Profile("production")
+    StampRewards jdbcStampRewards(JdbcTransactionRunner transactions) {
+        return new JdbcStampRewards(transactions);
     }
 
     @Bean

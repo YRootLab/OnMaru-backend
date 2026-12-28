@@ -827,6 +827,69 @@ Generated from disposable PostgreSQL 17/PostGIS and Flyway. Do not edit.
 - Index `content_tag_overrides_target_idx`: `CREATE INDEX content_tag_overrides_target_idx ON onmaru.content_tag_overrides USING btree (target_type, target_id)`
 - Index `content_tag_overrides_target_label_action_uq`: `CREATE UNIQUE INDEX content_tag_overrides_target_label_action_uq ON onmaru.content_tag_overrides USING btree (target_type, target_id, lower((label)::text), action)`
 
+## onmaru.diary_art
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| job_id | uuid (uuid) | NO |  |
+| page | smallint (int2) | NO |  |
+| mime | text (text) | NO |  |
+| content | bytea (bytea) | NO |  |
+
+- `diary_art_content_check` (c): `CHECK (octet_length(content) >= 1 AND octet_length(content) <= 3145728)`
+- `diary_art_job_id_fkey` (f): `FOREIGN KEY (job_id) REFERENCES onmaru.diary_jobs(id) ON DELETE CASCADE`
+- `diary_art_mime_check` (c): `CHECK (mime = ANY (ARRAY['image/png'::text, 'image/jpeg'::text]))`
+- `diary_art_page_check` (c): `CHECK (page >= 1 AND page <= 4)`
+- `diary_art_pkey` (p): `PRIMARY KEY (job_id, page)`
+- Index `diary_art_pkey`: `CREATE UNIQUE INDEX diary_art_pkey ON onmaru.diary_art USING btree (job_id, page)`
+
+## onmaru.diary_jobs
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO |  |
+| owner_id | uuid (uuid) | NO |  |
+| month_kst | date (date) | NO |  |
+| op_id | uuid (uuid) | NO |  |
+| request_fingerprint | bytea (bytea) | NO |  |
+| export_id | uuid (uuid) | NO |  |
+| version | bigint (int8) | NO |  |
+| state | text (text) | NO |  |
+| generation | integer (int4) | NO | 1 |
+| expires_at | timestamp with time zone (timestamptz) | NO |  |
+| result | jsonb (jsonb) | YES |  |
+| created_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `diary_jobs_check` (c): `CHECK ((state = 'SUCCEEDED'::text) = (result IS NOT NULL))`
+- `diary_jobs_export_id_version_fkey` (f): `FOREIGN KEY (export_id, version) REFERENCES onmaru.trip_export_versions(export_id, version) ON DELETE CASCADE`
+- `diary_jobs_generation_check` (c): `CHECK (generation > 0)`
+- `diary_jobs_owner_id_export_id_fkey` (f): `FOREIGN KEY (owner_id, export_id) REFERENCES onmaru.trip_exports(owner_id, id) ON DELETE CASCADE`
+- `diary_jobs_owner_id_month_kst_fkey` (f): `FOREIGN KEY (owner_id, month_kst) REFERENCES onmaru.diary_months(owner_id, month_kst) ON DELETE CASCADE`
+- `diary_jobs_owner_id_op_id_key` (u): `UNIQUE (owner_id, op_id)`
+- `diary_jobs_pkey` (p): `PRIMARY KEY (id)`
+- `diary_jobs_result_check` (c): `CHECK (result IS NULL OR jsonb_typeof(result) = 'array'::text AND jsonb_array_length(result) = 4)`
+- `diary_jobs_state_check` (c): `CHECK (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text, 'SUCCEEDED'::text, 'FAILED'::text, 'EXPIRED'::text]))`
+- Index `diary_jobs_owner_id_op_id_key`: `CREATE UNIQUE INDEX diary_jobs_owner_id_op_id_key ON onmaru.diary_jobs USING btree (owner_id, op_id)`
+- Index `diary_jobs_pkey`: `CREATE UNIQUE INDEX diary_jobs_pkey ON onmaru.diary_jobs USING btree (id)`
+- Index `diary_pending_idx`: `CREATE INDEX diary_pending_idx ON onmaru.diary_jobs USING btree (expires_at) WHERE (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text]))`
+
+## onmaru.diary_months
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| owner_id | uuid (uuid) | NO |  |
+| month_kst | date (date) | NO |  |
+| reserved | integer (int4) | NO | 0 |
+| used | integer (int4) | NO | 0 |
+
+- `diary_months_check` (c): `CHECK ((used + reserved) <= 3)`
+- `diary_months_month_kst_check` (c): `CHECK (EXTRACT(day FROM month_kst) = 1::numeric)`
+- `diary_months_owner_id_fkey` (f): `FOREIGN KEY (owner_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `diary_months_pkey` (p): `PRIMARY KEY (owner_id, month_kst)`
+- `diary_months_reserved_check` (c): `CHECK (reserved >= 0 AND reserved <= 3)`
+- `diary_months_used_check` (c): `CHECK (used >= 0 AND used <= 3)`
+- Index `diary_months_pkey`: `CREATE UNIQUE INDEX diary_months_pkey ON onmaru.diary_months USING btree (owner_id, month_kst)`
+
 ## onmaru.discovery_explorations
 
 | Column | Type | Nullable | Default |
@@ -2596,17 +2659,21 @@ Generated from disposable PostgreSQL 17/PostGIS and Flyway. Do not edit.
 | created_by | uuid (uuid) | NO |  |
 | status | USER-DEFINED (map_room_status) | NO | 'ACTIVE'::onmaru.map_room_status |
 | created_at | timestamp with time zone (timestamptz) | NO |  |
-| expires_at | timestamp with time zone (timestamptz) | NO |  |
+| expires_at | timestamp with time zone (timestamptz) | YES |  |
 | closed_at | timestamp with time zone (timestamptz) | YES |  |
 | closed_by | uuid (uuid) | YES |  |
 | last_event_seq | bigint (int8) | NO | 0 |
+| room_kind | text (text) | NO | 'MAP'::text |
 
+- `map_room_kind_uk` (u): `UNIQUE (id, room_kind)`
+- `map_room_lifetime_ck` (c): `CHECK (room_kind = 'MAP'::text AND expires_at IS NOT NULL OR room_kind = 'PLANNER'::text AND expires_at IS NULL)`
 - `map_rooms_closed_by_fkey` (f): `FOREIGN KEY (closed_by) REFERENCES onmaru.identity_members(id)`
 - `map_rooms_closed_ck` (c): `CHECK ((status = 'CLOSED'::onmaru.map_room_status) = (closed_at IS NOT NULL))`
 - `map_rooms_created_by_fkey` (f): `FOREIGN KEY (created_by) REFERENCES onmaru.identity_members(id)`
 - `map_rooms_expiry_ck` (c): `CHECK (expires_at > created_at)`
 - `map_rooms_last_event_seq_check` (c): `CHECK (last_event_seq >= 0)`
 - `map_rooms_pkey` (p): `PRIMARY KEY (id)`
+- Index `map_room_kind_uk`: `CREATE UNIQUE INDEX map_room_kind_uk ON onmaru.map_rooms USING btree (id, room_kind)`
 - Index `map_rooms_active_expires_at_idx`: `CREATE INDEX map_rooms_active_expires_at_idx ON onmaru.map_rooms USING btree (expires_at) WHERE (status = 'ACTIVE'::onmaru.map_room_status)`
 - Index `map_rooms_created_by_idx`: `CREATE INDEX map_rooms_created_by_idx ON onmaru.map_rooms USING btree (created_by)`
 - Index `map_rooms_pkey`: `CREATE UNIQUE INDEX map_rooms_pkey ON onmaru.map_rooms USING btree (id)`
@@ -2892,6 +2959,118 @@ END)`
 - `operations_sync_watermarks_revision_id_fkey` (f): `FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)`
 - Index `operations_sync_watermarks_pkey`: `CREATE UNIQUE INDEX operations_sync_watermarks_pkey ON onmaru.operations_sync_watermarks USING btree (dataset)`
 
+## onmaru.planner_catalog
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| public_id | character varying (varchar) | NO |  |
+| revision_id | uuid (uuid) | NO |  |
+| provider | text (text) | NO |  |
+| category | text (text) | NO |  |
+| data_as_of | date (date) | NO |  |
+| name | text (text) | NO |  |
+| address | text (text) | NO |  |
+| region_code | text (text) | NO |  |
+| lat | double precision (float8) | NO |  |
+| lng | double precision (float8) | NO |  |
+| terms | text (text) | NO |  |
+| active | boolean (bool) | NO | true |
+
+- `planner_catalog_category_check` (c): `CHECK (category = ANY (ARRAY['HANOK'::text, 'FOOD'::text, 'CAFE'::text, 'STAY'::text]))`
+- `planner_catalog_lat_check` (c): `CHECK (lat >= '-90'::integer::double precision AND lat <= 90::double precision)`
+- `planner_catalog_lng_check` (c): `CHECK (lng >= '-180'::integer::double precision AND lng <= 180::double precision)`
+- `planner_catalog_pkey` (p): `PRIMARY KEY (public_id)`
+- `planner_catalog_provider_check` (c): `CHECK (provider = ANY (ARRAY['ONMARU'::text, 'SEMAS'::text]))`
+- `planner_catalog_public_id_check` (c): `CHECK (public_id::text ~ '^p-[a-z0-9]+(-[a-z0-9]+)*$'::text AND public_id::text !~~ 'p-ext-%'::text)`
+- Index `planner_catalog_bigrams`: `CREATE INDEX planner_catalog_bigrams ON onmaru.planner_catalog USING gin (onmaru.planner_bigrams(terms)) WHERE active`
+- Index `planner_catalog_geo`: `CREATE INDEX planner_catalog_geo ON onmaru.planner_catalog USING btree (lat, lng) WHERE active`
+- Index `planner_catalog_pkey`: `CREATE UNIQUE INDEX planner_catalog_pkey ON onmaru.planner_catalog USING btree (public_id)`
+- Index `planner_catalog_rank_prefix`: `CREATE INDEX planner_catalog_rank_prefix ON onmaru.planner_catalog USING btree ((
+CASE
+    WHEN (category = 'HANOK'::text) THEN 0
+    ELSE 1
+END), name, public_id) WHERE active`
+- Index `planner_catalog_region`: `CREATE INDEX planner_catalog_region ON onmaru.planner_catalog USING btree (region_code, category, name, public_id) WHERE active`
+
+## onmaru.planner_grid
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| level | integer (int4) | NO |  |
+| category | text (text) | NO |  |
+| cell_id | text (text) | NO |  |
+| lat | double precision (float8) | NO |  |
+| lng | double precision (float8) | NO |  |
+| total | integer (int4) | NO |  |
+
+- `planner_grid_level_check` (c): `CHECK (level = ANY (ARRAY[3, 4]))`
+- `planner_grid_pkey` (p): `PRIMARY KEY (level, category, cell_id)`
+- `planner_grid_total_check` (c): `CHECK (total > 0)`
+- Index `planner_grid_pkey`: `CREATE UNIQUE INDEX planner_grid_pkey ON onmaru.planner_grid USING btree (level, category, cell_id)`
+
+## onmaru.planner_place_search
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| revision_id | uuid (uuid) | NO |  |
+| place_id | uuid (uuid) | NO |  |
+| region_id | uuid (uuid) | NO |  |
+| category | character varying (varchar) | NO |  |
+| normalized_name | text (text) | NO |  |
+| branch_name | text (text) | YES |  |
+| industry_code | character varying (varchar) | YES |  |
+
+- `planner_place_search_normalized_name_check` (c): `CHECK (btrim(normalized_name) <> ''::text)`
+- `planner_place_search_pkey` (p): `PRIMARY KEY (revision_id, place_id)`
+- `planner_place_search_revision_id_place_id_fkey` (f): `FOREIGN KEY (revision_id, place_id) REFERENCES onmaru.catalog_place_versions(revision_id, place_id)`
+- `planner_place_search_revision_id_region_id_category_fkey` (f): `FOREIGN KEY (revision_id, region_id, category) REFERENCES onmaru.planner_region_coverage(revision_id, region_id, category)`
+- Index `planner_area_idx`: `CREATE INDEX planner_area_idx ON onmaru.planner_place_search USING btree (revision_id, region_id, category)`
+- Index `planner_place_search_pkey`: `CREATE UNIQUE INDEX planner_place_search_pkey ON onmaru.planner_place_search USING btree (revision_id, place_id)`
+
+## onmaru.planner_region_coverage
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| revision_id | uuid (uuid) | NO |  |
+| region_id | uuid (uuid) | NO |  |
+| category | character varying (varchar) | NO |  |
+| data_as_of | date (date) | NO |  |
+
+- `planner_region_coverage_category_check` (c): `CHECK (category::text = ANY (ARRAY['HANOK'::character varying, 'FOOD'::character varying, 'CAFE'::character varying, 'STAY'::character varying]::text[]))`
+- `planner_region_coverage_pkey` (p): `PRIMARY KEY (revision_id, region_id, category)`
+- `planner_region_coverage_region_id_fkey` (f): `FOREIGN KEY (region_id) REFERENCES onmaru.catalog_regions(id)`
+- `planner_region_coverage_revision_id_fkey` (f): `FOREIGN KEY (revision_id) REFERENCES onmaru.catalog_dataset_revisions(id)`
+- Index `planner_region_coverage_pkey`: `CREATE UNIQUE INDEX planner_region_coverage_pkey ON onmaru.planner_region_coverage USING btree (revision_id, region_id, category)`
+
+## onmaru.planner_turns
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | bigint (int8) | NO |  |
+| owner_id | uuid (uuid) | NO |  |
+| plan_id | uuid (uuid) | NO |  |
+| thread_id | uuid (uuid) | NO |  |
+| op_id | uuid (uuid) | NO |  |
+| day_id | uuid (uuid) | NO |  |
+| fingerprint | bytea (bytea) | NO |  |
+| question | character varying (varchar) | NO |  |
+| state | text (text) | NO |  |
+| response | jsonb (jsonb) | YES |  |
+| created_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `planner_turns_check` (c): `CHECK ((state = 'DONE'::text) = (response IS NOT NULL))`
+- `planner_turns_owner_id_fkey` (f): `FOREIGN KEY (owner_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `planner_turns_owner_id_plan_id_op_id_key` (u): `UNIQUE (owner_id, plan_id, op_id)`
+- `planner_turns_pkey` (p): `PRIMARY KEY (id)`
+- `planner_turns_plan_id_fkey` (f): `FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE`
+- `planner_turns_question_check` (c): `CHECK (btrim(question::text) <> ''::text)`
+- `planner_turns_state_check` (c): `CHECK (state = ANY (ARRAY['RUNNING'::text, 'DONE'::text, 'FAILED'::text]))`
+- Index `planner_history`: `CREATE INDEX planner_history ON onmaru.planner_turns USING btree (owner_id, plan_id, thread_id, id DESC)`
+- Index `planner_turn_active`: `CREATE UNIQUE INDEX planner_turn_active ON onmaru.planner_turns USING btree (owner_id, plan_id, thread_id) WHERE (state = 'RUNNING'::text)`
+- Index `planner_turn_budget`: `CREATE INDEX planner_turn_budget ON onmaru.planner_turns USING btree (owner_id, created_at DESC)`
+- Index `planner_turns_owner_id_plan_id_op_id_key`: `CREATE UNIQUE INDEX planner_turns_owner_id_plan_id_op_id_key ON onmaru.planner_turns USING btree (owner_id, plan_id, op_id)`
+- Index `planner_turns_pkey`: `CREATE UNIQUE INDEX planner_turns_pkey ON onmaru.planner_turns USING btree (id)`
+
 ## onmaru.selected_discovery_active
 
 | Column | Type | Nullable | Default |
@@ -3087,6 +3266,26 @@ END)`
 - Index `selected_discovery_runs_due_at_key`: `CREATE UNIQUE INDEX selected_discovery_runs_due_at_key ON onmaru.selected_discovery_runs USING btree (due_at)`
 - Index `selected_discovery_runs_pkey`: `CREATE UNIQUE INDEX selected_discovery_runs_pkey ON onmaru.selected_discovery_runs USING btree (id)`
 
+## onmaru.stamp_activity_days
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| member_id | uuid (uuid) | NO |  |
+| activity_date | date (date) | NO |  |
+| source | text (text) | NO |  |
+| source_id | text (text) | NO |  |
+| occurred_at | timestamp with time zone (timestamptz) | NO |  |
+| recorded_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `stamp_activity_days_check` (c): `CHECK (activity_date = (occurred_at AT TIME ZONE 'Asia/Seoul'::text)::date)`
+- `stamp_activity_days_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `stamp_activity_days_member_id_source_source_id_key` (u): `UNIQUE (member_id, source, source_id)`
+- `stamp_activity_days_pkey` (p): `PRIMARY KEY (member_id, activity_date)`
+- `stamp_activity_days_source_check` (c): `CHECK (source = ANY (ARRAY['CHECK_IN'::text, 'AUDIO_COMPLETE'::text, 'PLAN_CREATE'::text, 'REVIEW_CREATE'::text, 'DIARY_CREATE'::text]))`
+- `stamp_activity_days_source_id_check` (c): `CHECK (length(source_id) >= 1 AND length(source_id) <= 160)`
+- Index `stamp_activity_days_member_id_source_source_id_key`: `CREATE UNIQUE INDEX stamp_activity_days_member_id_source_source_id_key ON onmaru.stamp_activity_days USING btree (member_id, source, source_id)`
+- Index `stamp_activity_days_pkey`: `CREATE UNIQUE INDEX stamp_activity_days_pkey ON onmaru.stamp_activity_days USING btree (member_id, activity_date)`
+
 ## onmaru.stamp_awards
 
 | Column | Type | Nullable | Default |
@@ -3164,6 +3363,23 @@ END)`
 - Index `stamp_definitions_pkey`: `CREATE UNIQUE INDEX stamp_definitions_pkey ON onmaru.stamp_definitions USING btree (code)`
 - Index `stamp_definitions_sort_order_key`: `CREATE UNIQUE INDEX stamp_definitions_sort_order_key ON onmaru.stamp_definitions USING btree (sort_order)`
 
+## onmaru.stamp_listening
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| member_id | uuid (uuid) | NO |  |
+| session_id | uuid (uuid) | NO |  |
+| story_id | text (text) | NO |  |
+| position_seconds | integer (int4) | NO |  |
+| started_at | timestamp with time zone (timestamptz) | NO |  |
+| touched_at | timestamp with time zone (timestamptz) | NO |  |
+| completed | boolean (bool) | NO | false |
+
+- `stamp_listening_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `stamp_listening_pkey` (p): `PRIMARY KEY (member_id)`
+- `stamp_listening_position_seconds_check` (c): `CHECK (position_seconds >= 0)`
+- Index `stamp_listening_pkey`: `CREATE UNIQUE INDEX stamp_listening_pkey ON onmaru.stamp_listening USING btree (member_id)`
+
 ## onmaru.stamp_ranking_profiles
 
 | Column | Type | Nullable | Default |
@@ -3201,6 +3417,52 @@ END)`
 - Index `stamp_region_rules_pkey`: `CREATE UNIQUE INDEX stamp_region_rules_pkey ON onmaru.stamp_region_rules USING btree (stamp_code, region_code)`
 - Index `stamp_region_rules_region_code_idx`: `CREATE INDEX stamp_region_rules_region_code_idx ON onmaru.stamp_region_rules USING btree (region_code, stamp_code)`
 
+## onmaru.stamp_reward_claims
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| member_id | uuid (uuid) | NO |  |
+| code | text (text) | NO |  |
+| claimed_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `stamp_reward_claims_code_fkey` (f): `FOREIGN KEY (code) REFERENCES onmaru.stamp_reward_definitions(code)`
+- `stamp_reward_claims_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `stamp_reward_claims_pkey` (p): `PRIMARY KEY (member_id, code)`
+- Index `stamp_reward_claims_pkey`: `CREATE UNIQUE INDEX stamp_reward_claims_pkey ON onmaru.stamp_reward_claims USING btree (member_id, code)`
+
+## onmaru.stamp_reward_definitions
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| code | text (text) | NO |  |
+| days_required | integer (int4) | NO |  |
+| slot | text (text) | NO |  |
+| display_name | text (text) | NO |  |
+
+- `stamp_reward_definitions_code_slot_key` (u): `UNIQUE (code, slot)`
+- `stamp_reward_definitions_days_required_check` (c): `CHECK (days_required > 0)`
+- `stamp_reward_definitions_days_required_key` (u): `UNIQUE (days_required)`
+- `stamp_reward_definitions_pkey` (p): `PRIMARY KEY (code)`
+- `stamp_reward_definitions_slot_check` (c): `CHECK (slot = ANY (ARRAY['PROFILE'::text, 'COVER'::text, 'POSTCARD'::text]))`
+- Index `stamp_reward_definitions_code_slot_key`: `CREATE UNIQUE INDEX stamp_reward_definitions_code_slot_key ON onmaru.stamp_reward_definitions USING btree (code, slot)`
+- Index `stamp_reward_definitions_days_required_key`: `CREATE UNIQUE INDEX stamp_reward_definitions_days_required_key ON onmaru.stamp_reward_definitions USING btree (days_required)`
+- Index `stamp_reward_definitions_pkey`: `CREATE UNIQUE INDEX stamp_reward_definitions_pkey ON onmaru.stamp_reward_definitions USING btree (code)`
+
+## onmaru.stamp_reward_equipment
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| member_id | uuid (uuid) | NO |  |
+| slot | text (text) | NO |  |
+| code | text (text) | NO |  |
+| applied_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `stamp_reward_equipment_code_slot_fkey` (f): `FOREIGN KEY (code, slot) REFERENCES onmaru.stamp_reward_definitions(code, slot)`
+- `stamp_reward_equipment_member_id_code_fkey` (f): `FOREIGN KEY (member_id, code) REFERENCES onmaru.stamp_reward_claims(member_id, code) ON DELETE CASCADE`
+- `stamp_reward_equipment_pkey` (p): `PRIMARY KEY (member_id, slot)`
+- `stamp_reward_equipment_slot_check` (c): `CHECK (slot = ANY (ARRAY['PROFILE'::text, 'COVER'::text]))`
+- Index `stamp_reward_equipment_pkey`: `CREATE UNIQUE INDEX stamp_reward_equipment_pkey ON onmaru.stamp_reward_equipment USING btree (member_id, slot)`
+
 ## onmaru.tourapi_detail_snapshots
 
 | Column | Type | Nullable | Default |
@@ -3228,6 +3490,260 @@ END)`
 - `tourapi_detail_snapshots_status_ck` (c): `CHECK (status::text = ANY (ARRAY['OK'::character varying, 'FAILED'::character varying]::text[]))`
 - Index `tourapi_detail_snapshots_attempted_idx`: `CREATE INDEX tourapi_detail_snapshots_attempted_idx ON onmaru.tourapi_detail_snapshots USING btree (last_attempted_at)`
 - Index `tourapi_detail_snapshots_pkey`: `CREATE UNIQUE INDEX tourapi_detail_snapshots_pkey ON onmaru.tourapi_detail_snapshots USING btree (content_id)`
+
+## onmaru.trip_custom_places
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO |  |
+| plan_id | uuid (uuid) | NO |  |
+| name | character varying (varchar) | NO |  |
+| kind | text (text) | NO |  |
+| lat | numeric (numeric) | YES |  |
+| lng | numeric (numeric) | YES |  |
+
+- `trip_custom_places_check` (c): `CHECK ((lat IS NULL) = (lng IS NULL))`
+- `trip_custom_places_check1` (c): `CHECK (lat >= '-90'::integer::numeric AND lat <= 90::numeric AND lng >= '-180'::integer::numeric AND lng <= 180::numeric)`
+- `trip_custom_places_kind_check` (c): `CHECK (kind = ANY (ARRAY['HANOK'::text, 'FOOD'::text, 'CAFE'::text, 'STAY'::text, 'SIGHT'::text, 'OTHER'::text]))`
+- `trip_custom_places_name_check` (c): `CHECK (btrim(name::text) <> ''::text)`
+- `trip_custom_places_pkey` (p): `PRIMARY KEY (id)`
+- `trip_custom_places_plan_id_fkey` (f): `FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE`
+- `trip_custom_places_plan_id_id_key` (u): `UNIQUE (plan_id, id)`
+- Index `trip_custom_places_pkey`: `CREATE UNIQUE INDEX trip_custom_places_pkey ON onmaru.trip_custom_places USING btree (id)`
+- Index `trip_custom_places_plan_id_id_key`: `CREATE UNIQUE INDEX trip_custom_places_plan_id_id_key ON onmaru.trip_custom_places USING btree (plan_id, id)`
+
+## onmaru.trip_days
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO |  |
+| plan_id | uuid (uuid) | NO |  |
+| service_date | date (date) | NO |  |
+| day_version | bigint (int8) | NO | 1 |
+
+- `trip_days_day_version_check` (c): `CHECK (day_version > 0)`
+- `trip_days_pkey` (p): `PRIMARY KEY (id)`
+- `trip_days_plan_id_fkey` (f): `FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE`
+- `trip_days_plan_id_id_key` (u): `UNIQUE (plan_id, id)`
+- `trip_service_date_uk` (u): `UNIQUE (plan_id, service_date) DEFERRABLE`
+- Index `trip_days_pkey`: `CREATE UNIQUE INDEX trip_days_pkey ON onmaru.trip_days USING btree (id)`
+- Index `trip_days_plan_id_id_key`: `CREATE UNIQUE INDEX trip_days_plan_id_id_key ON onmaru.trip_days USING btree (plan_id, id)`
+- Index `trip_service_date_uk`: `CREATE UNIQUE INDEX trip_service_date_uk ON onmaru.trip_days USING btree (plan_id, service_date)`
+
+## onmaru.trip_events
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| plan_id | uuid (uuid) | NO |  |
+| revision | bigint (int8) | NO |  |
+| op_id | uuid (uuid) | NO |  |
+| actor_id | uuid (uuid) | YES |  |
+| kind | text (text) | NO |  |
+| request_fingerprint | bytea (bytea) | NO |  |
+| receipt | jsonb (jsonb) | NO |  |
+| changed_day_ids | ARRAY (_uuid) | NO |  |
+| meta_changed | boolean (bool) | NO |  |
+| created_at | timestamp with time zone (timestamptz) | NO | now() |
+| published_at | timestamp with time zone (timestamptz) | YES |  |
+| attempts | integer (int4) | NO | 0 |
+| next_attempt_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `trip_events_actor_id_fkey` (f): `FOREIGN KEY (actor_id) REFERENCES onmaru.identity_members(id) ON DELETE SET NULL`
+- `trip_events_attempts_check` (c): `CHECK (attempts >= 0)`
+- `trip_events_kind_check` (c): `CHECK (kind = ANY (ARRAY['create'::text, 'edit'::text, 'memo'::text]))`
+- `trip_events_pkey` (p): `PRIMARY KEY (plan_id, revision)`
+- `trip_events_plan_id_fkey` (f): `FOREIGN KEY (plan_id) REFERENCES onmaru.trip_plans(id) ON DELETE CASCADE`
+- `trip_events_plan_id_op_id_key` (u): `UNIQUE (plan_id, op_id)`
+- `trip_events_receipt_check` (c): `CHECK (jsonb_typeof(receipt) = 'object'::text)`
+- `trip_events_revision_check` (c): `CHECK (revision > 0)`
+- Index `trip_events_pkey`: `CREATE UNIQUE INDEX trip_events_pkey ON onmaru.trip_events USING btree (plan_id, revision)`
+- Index `trip_events_plan_id_op_id_key`: `CREATE UNIQUE INDEX trip_events_plan_id_op_id_key ON onmaru.trip_events USING btree (plan_id, op_id)`
+- Index `trip_pending_idx`: `CREATE INDEX trip_pending_idx ON onmaru.trip_events USING btree (next_attempt_at, plan_id, revision) WHERE (published_at IS NULL)`
+
+## onmaru.trip_export_receipts
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| owner_id | uuid (uuid) | NO |  |
+| op_id | uuid (uuid) | NO |  |
+| request_fingerprint | bytea (bytea) | NO |  |
+| export_id | uuid (uuid) | NO |  |
+| version | bigint (int8) | NO |  |
+
+- `trip_export_receipts_export_id_version_fkey` (f): `FOREIGN KEY (export_id, version) REFERENCES onmaru.trip_export_versions(export_id, version) ON DELETE CASCADE`
+- `trip_export_receipts_owner_id_export_id_fkey` (f): `FOREIGN KEY (owner_id, export_id) REFERENCES onmaru.trip_exports(owner_id, id) ON DELETE CASCADE`
+- `trip_export_receipts_pkey` (p): `PRIMARY KEY (owner_id, op_id)`
+- Index `trip_export_receipts_pkey`: `CREATE UNIQUE INDEX trip_export_receipts_pkey ON onmaru.trip_export_receipts USING btree (owner_id, op_id)`
+
+## onmaru.trip_export_versions
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| export_id | uuid (uuid) | NO |  |
+| version | bigint (int8) | NO |  |
+| source_revision | bigint (int8) | NO |  |
+| schema_version | integer (int4) | NO |  |
+| snapshot | jsonb (jsonb) | NO |  |
+| created_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `trip_export_versions_export_id_fkey` (f): `FOREIGN KEY (export_id) REFERENCES onmaru.trip_exports(id) ON DELETE CASCADE`
+- `trip_export_versions_export_id_source_revision_key` (u): `UNIQUE (export_id, source_revision)`
+- `trip_export_versions_pkey` (p): `PRIMARY KEY (export_id, version)`
+- `trip_export_versions_schema_version_check` (c): `CHECK (schema_version > 0)`
+- `trip_export_versions_snapshot_check` (c): `CHECK (jsonb_typeof(snapshot) = 'object'::text)`
+- `trip_export_versions_source_revision_check` (c): `CHECK (source_revision > 0)`
+- `trip_export_versions_version_check` (c): `CHECK (version > 0)`
+- Index `trip_export_versions_export_id_source_revision_key`: `CREATE UNIQUE INDEX trip_export_versions_export_id_source_revision_key ON onmaru.trip_export_versions USING btree (export_id, source_revision)`
+- Index `trip_export_versions_pkey`: `CREATE UNIQUE INDEX trip_export_versions_pkey ON onmaru.trip_export_versions USING btree (export_id, version)`
+
+## onmaru.trip_exports
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO |  |
+| owner_id | uuid (uuid) | NO |  |
+| source_plan_id | uuid (uuid) | NO |  |
+| current_version | bigint (int8) | NO |  |
+| updated_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `trip_current_fk` (f): `FOREIGN KEY (id, current_version) REFERENCES onmaru.trip_export_versions(export_id, version) DEFERRABLE INITIALLY DEFERRED`
+- `trip_exports_current_version_check` (c): `CHECK (current_version > 0)`
+- `trip_exports_owner_id_fkey` (f): `FOREIGN KEY (owner_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `trip_exports_owner_id_id_key` (u): `UNIQUE (owner_id, id)`
+- `trip_exports_owner_id_source_plan_id_key` (u): `UNIQUE (owner_id, source_plan_id)`
+- `trip_exports_pkey` (p): `PRIMARY KEY (id)`
+- Index `trip_exports_list_idx`: `CREATE INDEX trip_exports_list_idx ON onmaru.trip_exports USING btree (owner_id, updated_at DESC, id DESC)`
+- Index `trip_exports_owner_id_id_key`: `CREATE UNIQUE INDEX trip_exports_owner_id_id_key ON onmaru.trip_exports USING btree (owner_id, id)`
+- Index `trip_exports_owner_id_source_plan_id_key`: `CREATE UNIQUE INDEX trip_exports_owner_id_source_plan_id_key ON onmaru.trip_exports USING btree (owner_id, source_plan_id)`
+- Index `trip_exports_pkey`: `CREATE UNIQUE INDEX trip_exports_pkey ON onmaru.trip_exports USING btree (id)`
+
+## onmaru.trip_leases
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| stop_id | uuid (uuid) | NO |  |
+| holder_id | uuid (uuid) | NO |  |
+| session_id | uuid (uuid) | NO |  |
+| lease_id | uuid (uuid) | NO |  |
+| expires_at | timestamp with time zone (timestamptz) | NO |  |
+
+- `trip_leases_holder_id_fkey` (f): `FOREIGN KEY (holder_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `trip_leases_lease_id_key` (u): `UNIQUE (lease_id)`
+- `trip_leases_pkey` (p): `PRIMARY KEY (stop_id)`
+- `trip_leases_session_id_fkey` (f): `FOREIGN KEY (session_id) REFERENCES onmaru.map_room_sessions(id) ON DELETE CASCADE`
+- `trip_leases_stop_id_fkey` (f): `FOREIGN KEY (stop_id) REFERENCES onmaru.trip_stops(id) ON DELETE CASCADE`
+- Index `trip_leases_expiry_idx`: `CREATE INDEX trip_leases_expiry_idx ON onmaru.trip_leases USING btree (expires_at)`
+- Index `trip_leases_lease_id_key`: `CREATE UNIQUE INDEX trip_leases_lease_id_key ON onmaru.trip_leases USING btree (lease_id)`
+- Index `trip_leases_pkey`: `CREATE UNIQUE INDEX trip_leases_pkey ON onmaru.trip_leases USING btree (stop_id)`
+- Index `trip_leases_session_idx`: `CREATE INDEX trip_leases_session_idx ON onmaru.trip_leases USING btree (session_id)`
+
+## onmaru.trip_legs
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| day_id | uuid (uuid) | NO |  |
+| from_stop_id | uuid (uuid) | NO |  |
+| to_stop_id | uuid (uuid) | NO |  |
+| mode | text (text) | NO |  |
+| travel_min | integer (int4) | YES |  |
+
+- `trip_legs_check` (c): `CHECK (from_stop_id <> to_stop_id)`
+- `trip_legs_day_id_from_stop_id_fkey` (f): `FOREIGN KEY (day_id, from_stop_id) REFERENCES onmaru.trip_stops(day_id, id) ON DELETE CASCADE`
+- `trip_legs_day_id_to_stop_id_fkey` (f): `FOREIGN KEY (day_id, to_stop_id) REFERENCES onmaru.trip_stops(day_id, id) ON DELETE CASCADE`
+- `trip_legs_mode_check` (c): `CHECK (mode = ANY (ARRAY['WALK'::text, 'CAR'::text, 'TRANSIT'::text, 'BUS'::text, 'SUBWAY'::text]))`
+- `trip_legs_pkey` (p): `PRIMARY KEY (from_stop_id)`
+- `trip_legs_to_stop_id_key` (u): `UNIQUE (to_stop_id)`
+- `trip_legs_travel_min_check` (c): `CHECK (travel_min >= 0 AND travel_min <= 1440)`
+- Index `trip_legs_day_idx`: `CREATE INDEX trip_legs_day_idx ON onmaru.trip_legs USING btree (day_id)`
+- Index `trip_legs_pkey`: `CREATE UNIQUE INDEX trip_legs_pkey ON onmaru.trip_legs USING btree (from_stop_id)`
+- Index `trip_legs_to_stop_id_key`: `CREATE UNIQUE INDEX trip_legs_to_stop_id_key ON onmaru.trip_legs USING btree (to_stop_id)`
+
+## onmaru.trip_memos
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| stop_id | uuid (uuid) | NO |  |
+| body | character varying (varchar) | YES |  |
+| memo_version | bigint (int8) | NO |  |
+
+- `trip_memos_body_check` (c): `CHECK (body IS NULL OR btrim(body::text) <> ''::text)`
+- `trip_memos_memo_version_check` (c): `CHECK (memo_version > 0)`
+- `trip_memos_pkey` (p): `PRIMARY KEY (stop_id)`
+- `trip_memos_stop_id_fkey` (f): `FOREIGN KEY (stop_id) REFERENCES onmaru.trip_stops(id) ON DELETE CASCADE`
+- Index `trip_memos_pkey`: `CREATE UNIQUE INDEX trip_memos_pkey ON onmaru.trip_memos USING btree (stop_id)`
+
+## onmaru.trip_plans
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO |  |
+| room_id | uuid (uuid) | NO |  |
+| room_kind | text (text) | YES |  |
+| title | text (text) | NO |  |
+| start_date | date (date) | NO |  |
+| end_date | date (date) | NO |  |
+| time_zone | text (text) | NO | 'Asia/Seoul'::text |
+| palette | ARRAY (_text) | NO | ARRAY['TANGERINE'::text, 'INDIGO'::text, 'JADE'::text, 'PLUM'::text, 'OCHRE'::text, 'ROSE'::text, 'SEA'::text] |
+| revision | bigint (int8) | NO | 1 |
+| meta_version | bigint (int8) | NO | 1 |
+| created_at | timestamp with time zone (timestamptz) | NO | now() |
+| updated_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `trip_plans_check` (c): `CHECK ((end_date - start_date) >= 0 AND (end_date - start_date) <= 59)`
+- `trip_plans_meta_version_check` (c): `CHECK (meta_version > 0)`
+- `trip_plans_palette_check` (c): `CHECK (cardinality(palette) = 7 AND array_ndims(palette) = 1 AND array_position(palette, NULL::text) IS NULL AND palette <@ ARRAY['TANGERINE'::text, 'INDIGO'::text, 'JADE'::text, 'PLUM'::text, 'OCHRE'::text, 'ROSE'::text, 'SEA'::text])`
+- `trip_plans_pkey` (p): `PRIMARY KEY (id)`
+- `trip_plans_revision_check` (c): `CHECK (revision > 0)`
+- `trip_plans_room_id_key` (u): `UNIQUE (room_id)`
+- `trip_plans_room_id_room_kind_fkey` (f): `FOREIGN KEY (room_id, room_kind) REFERENCES onmaru.map_rooms(id, room_kind) ON DELETE CASCADE`
+- `trip_plans_time_zone_check` (c): `CHECK (time_zone = 'Asia/Seoul'::text)`
+- `trip_plans_title_check` (c): `CHECK (btrim(title) <> ''::text)`
+- Index `trip_plans_pkey`: `CREATE UNIQUE INDEX trip_plans_pkey ON onmaru.trip_plans USING btree (id)`
+- Index `trip_plans_room_id_key`: `CREATE UNIQUE INDEX trip_plans_room_id_key ON onmaru.trip_plans USING btree (room_id)`
+
+## onmaru.trip_stops
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO |  |
+| plan_id | uuid (uuid) | NO |  |
+| day_id | uuid (uuid) | NO |  |
+| position | integer (int4) | NO |  |
+| place_public_id | character varying (varchar) | YES |  |
+| custom_place_id | uuid (uuid) | YES |  |
+| catalog_revision_id | uuid (uuid) | YES |  |
+| catalog_provider | text (text) | YES |  |
+| catalog_category | text (text) | YES |  |
+| catalog_data_as_of | date (date) | YES |  |
+| catalog_name | text (text) | YES |  |
+| catalog_lat | numeric (numeric) | YES |  |
+| catalog_lng | numeric (numeric) | YES |  |
+| stay_min | integer (int4) | NO |  |
+| fixed_start_min | integer (int4) | YES |  |
+| cost_krw | bigint (int8) | YES |  |
+| stop_version | bigint (int8) | NO | 1 |
+
+- `trip_catalog_source_ck` (c): `CHECK (place_public_id::text !~~ 'p-ext-%'::text)`
+- `trip_snapshot_ck` (c): `CHECK (place_public_id IS NULL AND num_nonnulls(catalog_revision_id, catalog_provider, catalog_category, catalog_data_as_of) = 0 OR place_public_id IS NOT NULL AND catalog_revision_id IS NOT NULL AND catalog_data_as_of IS NOT NULL AND NULLIF(btrim(catalog_provider), ''::text) IS NOT NULL AND NULLIF(btrim(catalog_category), ''::text) IS NOT NULL)`
+- `trip_stops_check` (c): `CHECK (num_nonnulls(place_public_id, custom_place_id) = 1)`
+- `trip_stops_check1` (c): `CHECK (place_public_id IS NOT NULL AND catalog_name IS NOT NULL AND btrim(catalog_name) <> ''::text AND catalog_lat IS NOT NULL AND catalog_lng IS NOT NULL OR place_public_id IS NULL AND num_nonnulls(catalog_name, catalog_lat, catalog_lng) = 0)`
+- `trip_stops_check2` (c): `CHECK (catalog_lat >= '-90'::integer::numeric AND catalog_lat <= 90::numeric AND catalog_lng >= '-180'::integer::numeric AND catalog_lng <= 180::numeric)`
+- `trip_stops_cost_krw_check` (c): `CHECK (cost_krw >= 0 AND cost_krw <= 999999999)`
+- `trip_stops_day_id_id_key` (u): `UNIQUE (day_id, id)`
+- `trip_stops_day_id_position_key` (u): `UNIQUE (day_id, "position") DEFERRABLE INITIALLY DEFERRED`
+- `trip_stops_fixed_start_min_check` (c): `CHECK (fixed_start_min >= 0 AND fixed_start_min <= 1439)`
+- `trip_stops_pkey` (p): `PRIMARY KEY (id)`
+- `trip_stops_place_public_id_fkey` (f): `FOREIGN KEY (place_public_id) REFERENCES onmaru.planner_catalog(public_id)`
+- `trip_stops_plan_id_custom_place_id_fkey` (f): `FOREIGN KEY (plan_id, custom_place_id) REFERENCES onmaru.trip_custom_places(plan_id, id) DEFERRABLE INITIALLY DEFERRED`
+- `trip_stops_plan_id_day_id_fkey` (f): `FOREIGN KEY (plan_id, day_id) REFERENCES onmaru.trip_days(plan_id, id) ON DELETE CASCADE`
+- `trip_stops_position_check` (c): `CHECK ("position" > 0)`
+- `trip_stops_stay_min_check` (c): `CHECK (stay_min >= 1 AND stay_min <= 1440)`
+- `trip_stops_stop_version_check` (c): `CHECK (stop_version > 0)`
+- Index `trip_stops_catalog_idx`: `CREATE INDEX trip_stops_catalog_idx ON onmaru.trip_stops USING btree (place_public_id) WHERE (place_public_id IS NOT NULL)`
+- Index `trip_stops_custom_idx`: `CREATE INDEX trip_stops_custom_idx ON onmaru.trip_stops USING btree (plan_id, custom_place_id) WHERE (custom_place_id IS NOT NULL)`
+- Index `trip_stops_day_id_id_key`: `CREATE UNIQUE INDEX trip_stops_day_id_id_key ON onmaru.trip_stops USING btree (day_id, id)`
+- Index `trip_stops_day_id_position_key`: `CREATE UNIQUE INDEX trip_stops_day_id_position_key ON onmaru.trip_stops USING btree (day_id, "position")`
+- Index `trip_stops_pkey`: `CREATE UNIQUE INDEX trip_stops_pkey ON onmaru.trip_stops USING btree (id)`
 
 ## onmaru.web_idempotency_receipts
 

@@ -13,6 +13,7 @@ use * from './modules/journey'
 use * from './modules/community'
 use * from './modules/operations'
 use * from './modules/ai'
+use * from './modules/planner'
 
 // Cross-module relations. Keep these visible because they are the main coupling points.
 Ref: identity_oauth_states.exploration_id >? discovery_explorations.id
@@ -55,3 +56,51 @@ Ref: catalog_external_places.public_place_id > catalog_place_public_ids.public_i
 Ref: k_content_place_relations.place_id > catalog_place_identity.id
 Ref: k_content_research_jobs.place_id > catalog_place_identity.id
 Ref: selected_discovery_public_items.place_id > catalog_place_identity.id
+
+// #1003 planner · 검토안
+Ref: map_rooms.created_by > identity_members.id
+Ref: map_rooms.closed_by > identity_members.id
+Ref: map_room_invites.room_id > map_rooms.id
+Ref: map_room_invites.created_by > identity_members.id
+Ref: map_room_members.room_id > map_rooms.id
+Ref: map_room_members.member_id > identity_members.id
+Ref: map_room_sessions.room_id > map_rooms.id
+Ref: map_room_sessions.member_id > identity_members.id
+Ref: map_room_events.room_id > map_rooms.id
+Ref: map_room_events.actor_member_id > identity_members.id
+Ref: map_room_events.session_id > map_room_sessions.id
+Ref: map_room_pins.room_id > map_rooms.id
+Ref: map_room_pins.place_public_id > catalog_place_public_ids.public_id
+Ref: map_room_pins.added_by > identity_members.id
+Ref: map_room_pins.removed_by > identity_members.id
+Ref: trip_plans.(room_id, room_kind) > map_rooms.(id, room_kind)
+Ref: trip_days.plan_id > trip_plans.id
+Ref: trip_custom_places.plan_id > trip_plans.id
+Ref: trip_stops.place_public_id > planner_catalog.public_id
+Ref: trip_stops.(plan_id, custom_place_id) > trip_custom_places.(plan_id, id)
+Ref: trip_stops.(plan_id, day_id) > trip_days.(plan_id, id)
+Ref: trip_legs.(day_id, from_stop_id) > trip_stops.(day_id, id)
+Ref: trip_legs.(day_id, to_stop_id) > trip_stops.(day_id, id)
+Ref: trip_memos.stop_id > trip_stops.id
+Ref: trip_leases.holder_id > identity_members.id
+Ref: trip_leases.session_id > map_room_sessions.id
+Ref: trip_leases.stop_id > trip_stops.id
+Ref: trip_events.actor_id > identity_members.id
+Ref: trip_events.plan_id > trip_plans.id
+Ref: trip_exports.(id, current_version) > trip_export_versions.(export_id, version)
+Ref: trip_exports.owner_id > identity_members.id
+Ref: trip_export_versions.export_id > trip_exports.id
+Ref: trip_export_receipts.(export_id, version) > trip_export_versions.(export_id, version)
+Ref: trip_export_receipts.(owner_id, export_id) > trip_exports.(owner_id, id)
+Ref: diary_months.owner_id > identity_members.id
+Ref: diary_jobs.(export_id, version) > trip_export_versions.(export_id, version)
+Ref: diary_jobs.(owner_id, export_id) > trip_exports.(owner_id, id)
+Ref: diary_jobs.(owner_id, month_kst) > diary_months.(owner_id, month_kst)
+Ref: planner_place_search.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)
+Ref: planner_place_search.(revision_id, region_id, category) > planner_region_coverage.(revision_id, region_id, category)
+Ref: planner_region_coverage.region_id > catalog_regions.id
+Ref: planner_region_coverage.revision_id > catalog_dataset_revisions.id
+
+Ref: planner_turns.owner_id > identity_members.id [delete: cascade]
+Ref: planner_turns.plan_id > trip_plans.id [delete: cascade]
+Ref: diary_art.job_id > diary_jobs.id [delete: cascade]

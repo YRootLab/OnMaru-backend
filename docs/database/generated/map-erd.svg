@@ -134,6 +134,7 @@
 <text x="550" y="1495" font-size="13">closed_at : timestamptz</text>
 <text x="550" y="1515" font-size="13">closed_by : uuid</text>
 <text x="550" y="1535" font-size="13">last_event_seq : int8</text>
+<text x="550" y="1555" font-size="13">room_kind : text</text>
 <rect x="1060" y="1350" width="490" height="250" rx="6" fill="#f5f7fa" stroke="#888"/>
 <text x="1070" y="1372" font-size="14">onmaru.map_scope_count_projection</text>
 <text x="1070" y="1395" font-size="13">revision_id : uuid</text>

@@ -98,6 +98,8 @@ public final class CsrfProtectionFilter extends OncePerRequestFilter {
     private String schemaVersion(HttpServletRequest request) {
         var path = resolvePath(request);
         return path.equals("/api/v1/me/stamp-ranking")
+                || path.startsWith("/api/v1/me/stamp-rewards/")
+                || path.startsWith("/api/v1/me/rewards/")
                 || path.matches("/api/v1/places/[^/]+/check-ins")
                 ? StampApiContract.SCHEMA_VERSION : "1.2";
     }

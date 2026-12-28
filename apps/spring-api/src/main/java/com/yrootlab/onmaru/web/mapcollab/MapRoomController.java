@@ -107,7 +107,7 @@ public class MapRoomController {
         var response = new CreateMapRoomResponse(
                 MapCollabDtos.SCHEMA_VERSION,
                 RoomWithRoleDto.from(result.room(), result.role()),
-                new InviteWithTokenDto(result.token(), result.shareUrl(), result.expiresAt())
+                new InviteWithTokenDto(result.inviteId(), result.token(), result.shareUrl(), result.expiresAt())
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -193,7 +193,7 @@ public class MapRoomController {
         var result = issueMapRoomInviteUseCase.execute(roomId, member.id(), now);
         var response = new IssueMapRoomInviteResponse(
                 MapCollabDtos.SCHEMA_VERSION,
-                new InviteWithTokenDto(result.token(), result.shareUrl(), result.expiresAt())
+                new InviteWithTokenDto(result.inviteId(), result.token(), result.shareUrl(), result.expiresAt())
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

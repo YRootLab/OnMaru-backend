@@ -37,6 +37,7 @@ public final class MapCollabDtos {
     }
 
     public record InviteWithTokenDto(
+            UUID inviteId,
             String token,
             String shareUrl,
             Instant expiresAt) {
