@@ -350,3 +350,5 @@ planner_catalog_rank_prefix는 활성 장소를 한옥 우선, 이름, 공개 ID
 ## V080 수결첩과 플래너 연결 (#1009)
 
 V079 검색 인덱스 이후 stamp_activity_days, stamp_reward_definitions, stamp_reward_claims, stamp_reward_equipment, stamp_listening을 생성한다. 플랜 첫 저장과 일기 성공을 포함한 활동일은 한국 날짜로 하루 한 건이다. 상세 제약은 generated/schema.md 참조.
+
+통합 V080 구조는 [DBML](planner-stamp.dbml)과 [전체](azimutt/exports/onmaru-integrated-v080.pdf), [플래너](azimutt/exports/onmaru-planner-v080.pdf), [수결첩](azimutt/exports/onmaru-stamp-v080.pdf) 도면에서 확인한다. 재생성은 python3 scripts/database/plan_stamp_erd.py로 수행한다.

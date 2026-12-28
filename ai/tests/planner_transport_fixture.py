@@ -2,6 +2,8 @@
 
 import json
 import os
+from typing import Any
+from unittest.mock import patch
 
 import uvicorn
 
@@ -9,7 +11,7 @@ from onmaru_ai.providers.gemini.models import GeminiTransportResponse
 from onmaru_ai.providers.gemini.transport import HttpxGeminiTransport
 
 
-async def generate(self, request):
+async def generate(self: HttpxGeminiTransport, request: Any) -> GeminiTransportResponse:
     if "imageConfig" in request.body["generationConfig"]:
         prompt = request.body["contents"][0]["parts"][0]["text"]
         if "장면 2" in prompt:
@@ -23,6 +25,7 @@ async def generate(self, request):
         )
     text = request.body["contents"][0]["parts"][1]["text"]
     data = json.loads(text.splitlines()[1])
+    result: dict[str, Any]
     if "places" in data:
         assert len(data["places"]) == 1 and "점심" not in text
         result = {
@@ -58,5 +61,5 @@ if __name__ == "__main__":
         ONMARU_JOURNEY_GEMINI_ENABLED="true",
         ONMARU_DIARY_IMAGE_MODEL="fixture-image",
     )
-    HttpxGeminiTransport.generate = generate
-    uvicorn.run("onmaru_ai.main:app", host="127.0.0.1", port=int(os.environ["AI_TEST_PORT"]))
+    with patch.object(HttpxGeminiTransport, "generate", generate):
+        uvicorn.run("onmaru_ai.main:app", host="127.0.0.1", port=int(os.environ["AI_TEST_PORT"]))

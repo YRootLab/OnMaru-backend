@@ -1,0 +1,570 @@
+// V080 · physical keys. External tables show only referenced columns. CHECKs and partial indexes: generated/schema.md
+Table catalog_dataset_revisions {
+  id uuid [not null]
+}
+
+Table catalog_place_identity {
+  id uuid [not null]
+}
+
+Table catalog_place_public_ids {
+  public_id varchar [not null]
+}
+
+Table catalog_place_versions {
+  place_id uuid [not null]
+  revision_id uuid [not null]
+}
+
+Table catalog_regions {
+  id uuid [not null]
+}
+
+Table diary_art {
+  job_id uuid [not null]
+  page int2 [not null]
+  mime text [not null]
+  content bytea [not null]
+  indexes {
+    (job_id, page) [pk]
+  }
+}
+
+Table diary_jobs {
+  id uuid [not null]
+  owner_id uuid [not null]
+  month_kst date [not null]
+  op_id uuid [not null]
+  request_fingerprint bytea [not null]
+  export_id uuid [not null]
+  version int8 [not null]
+  state text [not null]
+  generation int4 [not null]
+  expires_at timestamptz [not null]
+  result jsonb
+  created_at timestamptz [not null]
+  indexes {
+    (owner_id, op_id) [unique]
+    (id) [pk]
+  }
+}
+
+Table diary_months {
+  owner_id uuid [not null]
+  month_kst date [not null]
+  reserved int4 [not null]
+  used int4 [not null]
+  indexes {
+    (owner_id, month_kst) [pk]
+  }
+}
+
+Table identity_members {
+  id uuid [not null]
+}
+
+Table map_room_events {
+  room_id uuid [not null]
+  seq int8 [not null]
+  event_type map_room_event_type [not null]
+  actor_member_id uuid
+  session_id uuid
+  client_op_id uuid
+  pin_id uuid
+  payload jsonb [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (room_id, seq) [pk]
+  }
+}
+
+Table map_room_invites {
+  id uuid [not null]
+  room_id uuid [not null]
+  token_hash varchar [not null]
+  created_by uuid [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  indexes {
+    (id) [pk]
+    (token_hash) [unique]
+  }
+}
+
+Table map_room_members {
+  room_id uuid [not null]
+  member_id uuid [not null]
+  role map_room_role [not null]
+  joined_at timestamptz [not null]
+  indexes {
+    (room_id, member_id) [pk]
+  }
+}
+
+Table map_room_pins {
+  room_id uuid [not null]
+  pin_id uuid [not null]
+  place_public_id varchar [not null]
+  place_name varchar [not null]
+  lat numeric [not null]
+  lng numeric [not null]
+  added_by uuid [not null]
+  added_at timestamptz [not null]
+  added_seq int8 [not null]
+  removed_by uuid
+  removed_at timestamptz
+  removed_seq int8
+  indexes {
+    (room_id, added_seq) [unique]
+    (room_id, pin_id) [pk]
+  }
+}
+
+Table map_room_sessions {
+  id uuid [not null]
+  room_id uuid [not null]
+  member_id uuid [not null]
+  instance_id varchar [not null]
+  connected_at timestamptz [not null]
+  disconnected_at timestamptz
+  end_reason varchar
+  indexes {
+    (id) [pk]
+  }
+}
+
+Table map_rooms {
+  id uuid [not null]
+  created_by uuid [not null]
+  status map_room_status [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz
+  closed_at timestamptz
+  closed_by uuid
+  last_event_seq int8 [not null]
+  room_kind text [not null]
+  indexes {
+    (id, room_kind) [unique]
+    (id) [pk]
+  }
+}
+
+Table planner_catalog {
+  public_id varchar [not null]
+  revision_id uuid [not null]
+  provider text [not null]
+  category text [not null]
+  data_as_of date [not null]
+  name text [not null]
+  address text [not null]
+  region_code text [not null]
+  lat float8 [not null]
+  lng float8 [not null]
+  terms text [not null]
+  active bool [not null]
+  indexes {
+    (public_id) [pk]
+  }
+}
+
+Table planner_grid {
+  level int4 [not null]
+  category text [not null]
+  cell_id text [not null]
+  lat float8 [not null]
+  lng float8 [not null]
+  total int4 [not null]
+  indexes {
+    (level, category, cell_id) [pk]
+  }
+}
+
+Table planner_place_search {
+  revision_id uuid [not null]
+  place_id uuid [not null]
+  region_id uuid [not null]
+  category varchar [not null]
+  normalized_name text [not null]
+  branch_name text
+  industry_code varchar
+  indexes {
+    (revision_id, place_id) [pk]
+  }
+}
+
+Table planner_region_coverage {
+  revision_id uuid [not null]
+  region_id uuid [not null]
+  category varchar [not null]
+  data_as_of date [not null]
+  indexes {
+    (revision_id, region_id, category) [pk]
+  }
+}
+
+Table planner_turns {
+  id int8 [not null]
+  owner_id uuid [not null]
+  plan_id uuid [not null]
+  thread_id uuid [not null]
+  op_id uuid [not null]
+  day_id uuid [not null]
+  fingerprint bytea [not null]
+  question varchar [not null]
+  state text [not null]
+  response jsonb
+  created_at timestamptz [not null]
+  indexes {
+    (owner_id, plan_id, op_id) [unique]
+    (id) [pk]
+  }
+}
+
+Table stamp_activity_days {
+  member_id uuid [not null]
+  activity_date date [not null]
+  source text [not null]
+  source_id text [not null]
+  occurred_at timestamptz [not null]
+  recorded_at timestamptz [not null]
+  indexes {
+    (member_id, source, source_id) [unique]
+    (member_id, activity_date) [pk]
+  }
+}
+
+Table stamp_awards {
+  id uuid [not null]
+  member_id uuid [not null]
+  stamp_code varchar [not null]
+  trigger_check_in_id uuid [not null]
+  awarded_at timestamptz [not null]
+  indexes {
+    (member_id, stamp_code) [unique]
+    (id) [pk]
+  }
+}
+
+Table stamp_check_ins {
+  id uuid [not null]
+  member_id uuid [not null]
+  place_id uuid [not null]
+  public_place_id varchar [not null]
+  region_code varchar [not null]
+  checked_in_at timestamptz [not null]
+  check_in_bucket timestamptz [not null]
+  distance_meters int4 [not null]
+  accuracy_meters int4 [not null]
+  indexes {
+    (member_id, id) [unique]
+    (member_id, place_id, check_in_bucket) [unique]
+    (id) [pk]
+  }
+}
+
+Table stamp_definitions {
+  code varchar [not null]
+  name varchar [not null]
+  description text [not null]
+  condition_label varchar [not null]
+  seal_text varchar [not null]
+  icon_name varchar [not null]
+  color varchar [not null]
+  rarity stamp_rarity [not null]
+  condition_type stamp_condition_type [not null]
+  required_count int2
+  region_group varchar
+  sort_order int2 [not null]
+  active bool [not null]
+  indexes {
+    (code) [pk]
+    (sort_order) [unique]
+  }
+}
+
+Table stamp_listening {
+  member_id uuid [not null]
+  session_id uuid [not null]
+  story_id text [not null]
+  position_seconds int4 [not null]
+  started_at timestamptz [not null]
+  touched_at timestamptz [not null]
+  completed bool [not null]
+  indexes {
+    (member_id) [pk]
+  }
+}
+
+Table stamp_ranking_profiles {
+  member_id uuid [not null]
+  ranking_public_id uuid
+  public_nickname varchar
+  nickname_normalized varchar
+  nickname_type varchar
+  participating bool [not null]
+  consented_at timestamptz
+  withdrawn_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (member_id) [pk]
+  }
+}
+
+Table stamp_region_rules {
+  stamp_code varchar [not null]
+  region_code varchar [not null]
+  indexes {
+    (stamp_code, region_code) [pk]
+  }
+}
+
+Table stamp_reward_claims {
+  member_id uuid [not null]
+  code text [not null]
+  claimed_at timestamptz [not null]
+  indexes {
+    (member_id, code) [pk]
+  }
+}
+
+Table stamp_reward_definitions {
+  code text [not null]
+  days_required int4 [not null]
+  slot text [not null]
+  display_name text [not null]
+  indexes {
+    (code, slot) [unique]
+    (days_required) [unique]
+    (code) [pk]
+  }
+}
+
+Table stamp_reward_equipment {
+  member_id uuid [not null]
+  slot text [not null]
+  code text [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (member_id, slot) [pk]
+  }
+}
+
+Table trip_custom_places {
+  id uuid [not null]
+  plan_id uuid [not null]
+  name varchar [not null]
+  kind text [not null]
+  lat numeric
+  lng numeric
+  indexes {
+    (id) [pk]
+    (plan_id, id) [unique]
+  }
+}
+
+Table trip_days {
+  id uuid [not null]
+  plan_id uuid [not null]
+  service_date date [not null]
+  day_version int8 [not null]
+  indexes {
+    (id) [pk]
+    (plan_id, id) [unique]
+    (plan_id, service_date) [unique]
+  }
+}
+
+Table trip_events {
+  plan_id uuid [not null]
+  revision int8 [not null]
+  op_id uuid [not null]
+  actor_id uuid
+  kind text [not null]
+  request_fingerprint bytea [not null]
+  receipt jsonb [not null]
+  changed_day_ids uuid[] [not null]
+  meta_changed bool [not null]
+  created_at timestamptz [not null]
+  published_at timestamptz
+  attempts int4 [not null]
+  next_attempt_at timestamptz [not null]
+  indexes {
+    (plan_id, revision) [pk]
+    (plan_id, op_id) [unique]
+  }
+}
+
+Table trip_export_receipts {
+  owner_id uuid [not null]
+  op_id uuid [not null]
+  request_fingerprint bytea [not null]
+  export_id uuid [not null]
+  version int8 [not null]
+  indexes {
+    (owner_id, op_id) [pk]
+  }
+}
+
+Table trip_export_versions {
+  export_id uuid [not null]
+  version int8 [not null]
+  source_revision int8 [not null]
+  schema_version int4 [not null]
+  snapshot jsonb [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (export_id, source_revision) [unique]
+    (export_id, version) [pk]
+  }
+}
+
+Table trip_exports {
+  id uuid [not null]
+  owner_id uuid [not null]
+  source_plan_id uuid [not null]
+  current_version int8 [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [unique]
+    (owner_id, source_plan_id) [unique]
+    (id) [pk]
+  }
+}
+
+Table trip_leases {
+  stop_id uuid [not null]
+  holder_id uuid [not null]
+  session_id uuid [not null]
+  lease_id uuid [not null]
+  expires_at timestamptz [not null]
+  indexes {
+    (lease_id) [unique]
+    (stop_id) [pk]
+  }
+}
+
+Table trip_legs {
+  day_id uuid [not null]
+  from_stop_id uuid [not null]
+  to_stop_id uuid [not null]
+  mode text [not null]
+  travel_min int4
+  indexes {
+    (from_stop_id) [pk]
+    (to_stop_id) [unique]
+  }
+}
+
+Table trip_memos {
+  stop_id uuid [not null]
+  body varchar
+  memo_version int8 [not null]
+  indexes {
+    (stop_id) [pk]
+  }
+}
+
+Table trip_plans {
+  id uuid [not null]
+  room_id uuid [not null]
+  room_kind text
+  title text [not null]
+  start_date date [not null]
+  end_date date [not null]
+  time_zone text [not null]
+  palette text[] [not null]
+  revision int8 [not null]
+  meta_version int8 [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+    (room_id) [unique]
+  }
+}
+
+Table trip_stops {
+  id uuid [not null]
+  plan_id uuid [not null]
+  day_id uuid [not null]
+  position int4 [not null]
+  place_public_id varchar
+  custom_place_id uuid
+  catalog_revision_id uuid
+  catalog_provider text
+  catalog_category text
+  catalog_data_as_of date
+  catalog_name text
+  catalog_lat numeric
+  catalog_lng numeric
+  stay_min int4 [not null]
+  fixed_start_min int4
+  cost_krw int8
+  stop_version int8 [not null]
+  indexes {
+    (day_id, id) [unique]
+    (day_id, "position") [unique]
+    (id) [pk]
+  }
+}
+
+Ref: diary_art.job_id > diary_jobs.id
+Ref: diary_jobs.(export_id, version) > trip_export_versions.(export_id, version)
+Ref: diary_jobs.(owner_id, export_id) > trip_exports.(owner_id, id)
+Ref: diary_jobs.(owner_id, month_kst) > diary_months.(owner_id, month_kst)
+Ref: diary_months.owner_id > identity_members.id
+Ref: map_room_events.actor_member_id > identity_members.id
+Ref: map_room_events.room_id > map_rooms.id
+Ref: map_room_events.session_id > map_room_sessions.id
+Ref: map_room_invites.created_by > identity_members.id
+Ref: map_room_invites.room_id > map_rooms.id
+Ref: map_room_members.member_id > identity_members.id
+Ref: map_room_members.room_id > map_rooms.id
+Ref: map_room_pins.added_by > identity_members.id
+Ref: map_room_pins.place_public_id > catalog_place_public_ids.public_id
+Ref: map_room_pins.removed_by > identity_members.id
+Ref: map_room_pins.room_id > map_rooms.id
+Ref: map_room_sessions.member_id > identity_members.id
+Ref: map_room_sessions.room_id > map_rooms.id
+Ref: map_rooms.closed_by > identity_members.id
+Ref: map_rooms.created_by > identity_members.id
+Ref: planner_place_search.(revision_id, place_id) > catalog_place_versions.(revision_id, place_id)
+Ref: planner_place_search.(revision_id, region_id, category) > planner_region_coverage.(revision_id, region_id, category)
+Ref: planner_region_coverage.region_id > catalog_regions.id
+Ref: planner_region_coverage.revision_id > catalog_dataset_revisions.id
+Ref: planner_turns.owner_id > identity_members.id
+Ref: planner_turns.plan_id > trip_plans.id
+Ref: stamp_activity_days.member_id > identity_members.id
+Ref: stamp_awards.(member_id, trigger_check_in_id) > stamp_check_ins.(member_id, id)
+Ref: stamp_awards.member_id > identity_members.id
+Ref: stamp_awards.stamp_code > stamp_definitions.code
+Ref: stamp_check_ins.member_id > identity_members.id
+Ref: stamp_check_ins.place_id > catalog_place_identity.id
+Ref: stamp_listening.member_id > identity_members.id
+Ref: stamp_ranking_profiles.member_id > identity_members.id
+Ref: stamp_region_rules.stamp_code > stamp_definitions.code
+Ref: stamp_reward_claims.code > stamp_reward_definitions.code
+Ref: stamp_reward_claims.member_id > identity_members.id
+Ref: stamp_reward_equipment.(code, slot) > stamp_reward_definitions.(code, slot)
+Ref: stamp_reward_equipment.(member_id, code) > stamp_reward_claims.(member_id, code)
+Ref: trip_custom_places.plan_id > trip_plans.id
+Ref: trip_days.plan_id > trip_plans.id
+Ref: trip_events.actor_id > identity_members.id
+Ref: trip_events.plan_id > trip_plans.id
+Ref: trip_export_receipts.(export_id, version) > trip_export_versions.(export_id, version)
+Ref: trip_export_receipts.(owner_id, export_id) > trip_exports.(owner_id, id)
+Ref: trip_export_versions.export_id > trip_exports.id
+Ref: trip_exports.(id, current_version) > trip_export_versions.(export_id, version)
+Ref: trip_exports.owner_id > identity_members.id
+Ref: trip_leases.holder_id > identity_members.id
+Ref: trip_leases.session_id > map_room_sessions.id
+Ref: trip_leases.stop_id > trip_stops.id
+Ref: trip_legs.(day_id, from_stop_id) > trip_stops.(day_id, id)
+Ref: trip_legs.(day_id, to_stop_id) > trip_stops.(day_id, id)
+Ref: trip_memos.stop_id > trip_stops.id
+Ref: trip_plans.(room_id, room_kind) > map_rooms.(id, room_kind)
+Ref: trip_stops.place_public_id > planner_catalog.public_id
+Ref: trip_stops.(plan_id, custom_place_id) > trip_custom_places.(plan_id, id)
+Ref: trip_stops.(plan_id, day_id) > trip_days.(plan_id, id)
