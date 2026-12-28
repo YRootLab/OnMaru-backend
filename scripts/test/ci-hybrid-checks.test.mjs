@@ -47,6 +47,27 @@ test('limits a focused backend change to its check group plus universal checks',
   });
 });
 
+test('fails closed when a known module path is mixed with an unmapped runtime path', () => {
+  assert.deepEqual(selectCiChecks([
+    'modules/catalog/src/main/java/CatalogService.java',
+    'workers/new-runtime/dispatch.py',
+  ]), {
+    hygiene: true,
+    java: true,
+    contract: true,
+    ai: true,
+  });
+});
+
+test('keeps documented root and documentation-only changes out of runtime test lanes', () => {
+  assert.deepEqual(selectCiChecks(['README.md', 'docs/planning/ci-plan.md']), {
+    hygiene: true,
+    java: false,
+    contract: true,
+    ai: false,
+  });
+});
+
 test('fails closed when a required check is skipped or fails', () => {
   const baseEnvironment = {
     HYGIENE_ENABLED: 'true',
