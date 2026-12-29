@@ -41,11 +41,13 @@ test('workflow runs one Gradle invocation and leaves serial rollback available',
 });
 
 test('parallel lanes preserve bootJar and module tests, refuse partial plans', () => {
-  const lanes = ['core','jdbc','web','schema','upgrade'];
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const lanes = JSON.parse(workflow.match(/lanes='(\["core".*?\])'/)[1]);
+  assert.deepEqual(lanes, ['core','jdbc','schema']);
   const args = lanes.flatMap(lane => buildArgs(full, '2', lane));
   for (const task of [':apps:spring-api:bootJar', ...full.gradle_tasks]) {
-    assert.equal(args.filter(a => a === task).length, task === ':apps:spring-api:test' ? 5 : 1);
+    assert.equal(args.filter(a => a === task).length, task === ':apps:spring-api:test' ? lanes.length : 1);
   }
   assert.throws(() => buildArgs(full, '2', 'other'));
-  assert.throws(() => buildArgs(plan('modules/catalog/src/main/java/C.java'), '2', 'web'));
+  assert.throws(() => buildArgs(plan('modules/catalog/src/main/java/C.java'), '2', 'jdbc'));
 });

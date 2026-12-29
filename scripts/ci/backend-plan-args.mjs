@@ -10,7 +10,7 @@ export function buildArgs({ mode, gradle_tasks: tasks }, forks = '2', lane = 'al
   const full = mode === 'full-suite';
   if (full && !tasks.includes(':apps:spring-api:test')) throw new Error('Missing Spring tests');
   if (lane !== 'all') {
-    if (!full || !['core', 'web', 'jdbc', 'schema', 'upgrade'].includes(lane)) throw new Error('Invalid CI lane');
+    if (!full || !['core', 'jdbc', 'schema'].includes(lane)) throw new Error('Invalid CI lane');
     return ['-Ponmaru.ci.lane=' + lane, '-Ponmaru.ci.spring-forks=' + forks,
       ...(lane === 'core' ? [':apps:spring-api:bootJar', ...tasks] : [':apps:spring-api:test'])];
   }
