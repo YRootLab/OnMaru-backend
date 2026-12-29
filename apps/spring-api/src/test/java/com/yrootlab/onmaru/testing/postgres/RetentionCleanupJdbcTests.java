@@ -10,13 +10,7 @@ import com.yrootlab.onmaru.stamp.ranking.StampRankingIdentity;
 import com.yrootlab.onmaru.stamp.ranking.StampRankingNicknameType;
 import com.yrootlab.onmaru.web.common.idempotency.IdempotencyCommand;
 import com.yrootlab.onmaru.web.common.idempotency.IdempotentResponse;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.io.PrintWriter;
@@ -39,33 +33,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RetentionCleanupJdbcTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
     private static final Instant NOW = Instant.parse("2026-09-17T00:00:00Z");
 
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-
-    @BeforeAll
-    static void startPostgres() {
-        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", postgres::start);
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
-    }
+    private String jdbcUrl;
 
     @Test
     void cleanupIsBatchBoundedAndRestartSafeAtTtlBoundary() throws Exception {
-        resetAndMigrate();
+        jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var memberId = UUID.randomUUID();
         var expiredGuestId = UUID.randomUUID();
         var freshGuestId = UUID.randomUUID();
@@ -126,7 +102,7 @@ class RetentionCleanupJdbcTests {
 
     @Test
     void keepsOnlyActivePublishedRevisionAndRetainsOnlyRecentInProgressSnapshot() throws Exception {
-        resetAndMigrate();
+        jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var oldestPublished = UUID.randomUUID();
         var previousPublished = UUID.randomUUID();
         var activePublished = UUID.randomUUID();
@@ -134,7 +110,7 @@ class RetentionCleanupJdbcTests {
         var staging = UUID.randomUUID();
         var recentStaging = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_dataset_revisions (
@@ -192,7 +168,7 @@ class RetentionCleanupJdbcTests {
                 NOW);
 
         assertThat(result.inactiveRevisions()).isEqualTo(4);
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, "SELECT COUNT(*) FROM onmaru.catalog_dataset_revisions"))
                     .isEqualTo(2);
@@ -211,11 +187,11 @@ class RetentionCleanupJdbcTests {
 
     @Test
     void approvedStorageCleanupScriptKeepsActiveRevisionAndCompactRunMetadata() throws Exception {
-        resetAndMigrate();
+        jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var activeRevision = UUID.randomUUID();
         var failedRevision = UUID.randomUUID();
         var runId = UUID.randomUUID();
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_dataset_revisions (id, dataset, status, fetched_at, published_at)
@@ -255,7 +231,7 @@ class RetentionCleanupJdbcTests {
         }
     }
 
-    private static void seedCleanupFixtures(
+    private void seedCleanupFixtures(
             UUID memberId,
             UUID expiredGuestId,
             UUID freshGuestId,
@@ -268,7 +244,7 @@ class RetentionCleanupJdbcTests {
             UUID stampPlaceId
     ) throws Exception {
         var checkInId = UUID.randomUUID();
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.identity_members (id, status, created_at)
@@ -390,7 +366,7 @@ class RetentionCleanupJdbcTests {
                                 "distanceMeters", 10,
                                 "awardedStampCodes", java.util.List.of("stamp_bukchon", "stamp_night_hanok"))));
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("UPDATE onmaru.identity_members SET status = 'DELETING' WHERE id = '%s'"
                     .formatted(memberId));
@@ -401,8 +377,8 @@ class RetentionCleanupJdbcTests {
         }
     }
 
-    private static void assertRemainingRows(UUID activeRevisionId, UUID freshGuestId, UUID memberId) throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+    private void assertRemainingRows(UUID activeRevisionId, UUID freshGuestId, UUID memberId) throws Exception {
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, "SELECT COUNT(*) FROM onmaru.identity_sessions"))
                     .isEqualTo(1);
@@ -440,29 +416,16 @@ class RetentionCleanupJdbcTests {
         }
     }
 
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
-    }
-
-    private static DataSource dataSource() {
+    private DataSource dataSource() {
         return new DataSource() {
             @Override
             public Connection getConnection() throws SQLException {
-                return DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+                return DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
             }
 
             @Override
             public Connection getConnection(String username, String password) throws SQLException {
-                return DriverManager.getConnection(jdbcUrl(), username, password);
+                return DriverManager.getConnection(jdbcUrl, username, password);
             }
 
             @Override
@@ -505,12 +468,5 @@ class RetentionCleanupJdbcTests {
             assertThat(resultSet.next()).isTrue();
             return resultSet.getInt(1);
         }
-    }
-
-    private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(),
-                postgres.getMappedPort(POSTGRES_PORT),
-                DATABASE);
     }
 }

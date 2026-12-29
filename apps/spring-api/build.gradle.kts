@@ -84,6 +84,28 @@ tasks.named<Test>("test") {
     if (!requestedSpringApiShard.isPresent && !providers.environmentVariable("PLANNER_TEST_PORT").isPresent) {
         maxParallelForks = forks
     }
+    providers.gradleProperty("onmaru.ci.lane").orNull?.let { lane ->
+        require(!requestedSpringApiShard.isPresent && lane in setOf("core", "web", "jdbc", "schema", "upgrade"))
+        // One total function, including nested classes. Unknown packages stay in core.
+        inputs.property("ciLane", lane)
+        exclude {
+            if (it.isDirectory) return@exclude false
+            val path = it.path
+            val name = it.name.substringBefore('$').substringBefore('.')
+            val owner = when {
+                // Run the 30k-place performance contract alongside the lighter schema checks.
+                name == "JdbcTourApiCatalogPublisherTests" -> "schema"
+                name in setOf("StagingFixtureTests", "AiPostgresRuntimeIntegrationTests",
+                    "DatabaseMigrationContractTests", "JourneyMigrationTests", "CatalogMigrationTests",
+                    "IdentityMigrationTests", "JdbcResearchJobStoreTests") -> "upgrade"
+                name.contains("Migration") || name.startsWith("RetentionCleanup") -> "schema"
+                "/testing/postgres/" in path || "/testing/transaction/" in path -> "jdbc"
+                "/web/" in path || "/security/" in path -> "web"
+                else -> "core"
+            }
+            owner != lane
+        }
+    }
     // The planner load fixture alone enables a pool. Keep Boot datasource detection unchanged elsewhere.
     if (!providers.environmentVariable("PLANNER_TEST_PORT").isPresent) {
         classpath = classpath.filter { !it.name.startsWith("HikariCP-") }

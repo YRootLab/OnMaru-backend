@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      lanes: ${{ steps.checks.outputs.lanes }}
       hygiene: ${{ steps.checks.outputs.hygiene }}
       java: ${{ steps.checks.outputs.java }}
       contract: ${{ steps.checks.outputs.contract }}
@@ -34,6 +35,7 @@ jobs:
       - name: Change Analysis · 변경 경로별 검증 작업 계산
         id: checks
         env:
+          SINGLE_RUNNER: ${{ vars.CI_SINGLE_RUNNER }}
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -45,6 +47,14 @@ jobs:
             git ls-files > "$CHANGED_FILES"
           fi
           node scripts/ci/select-ci-checks.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
+          lanes='["all"]'
+          if grep -qx 'java=true' "$GITHUB_OUTPUT" && [ "$SINGLE_RUNNER" != true ]; then
+            node scripts/ci/compile-affected-plan.mjs --changed-files "$CHANGED_FILES" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/plan.json"
+            if jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
+              lanes='["core","web","jdbc","schema","upgrade"]'
+            fi
+          fi
+          echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
 
   hygiene:
     name: Repository Checks · 저장소 규칙 검사
@@ -75,6 +85,12 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.java == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(needs.plan.outputs.lanes) }}
+    env:
+      CI_LANE: ${{ matrix.lane }}
     timeout-minutes: 30
     outputs:
       plan_mode: ${{ steps.test_plan.outputs.mode }}
@@ -88,6 +104,11 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: gradle
+      - name: Prefetch PostGIS during compilation
+        if: matrix.lane != 'all'
+        run: |
+          image=$(grep -o 'postgis/postgis:[^"]*' apps/spring-api/src/test/java/com/yrootlab/onmaru/testing/postgres/SharedPostgresFixture.java | head -1)
+          docker pull "$image" > "$RUNNER_TEMP/postgis.log" 2>&1 &
       - name: Test Plan Compilation · 영향 테스트 계획 생성
         id: test_plan
         env:
@@ -122,33 +143,17 @@ jobs:
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
             "${tasks[@]}" \
+            '-Dorg.gradle.jvmargs=-Xmx1g -XX:TieredStopAtLevel=1' \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
-      - name: Test Evidence · JUnit 실행 증거 생성
-        if: ${{ always() }}
-        env:
-          JAVA_VERSION: '21'
-        run: |
-          node scripts/benchmark/ci-performance-evidence.mjs \
-            --results-root adapters --results-root apps --results-root modules \
-            --output "$RUNNER_TEMP/ci-performance-evidence.json"
+      - name: Record lane timings
+        if: always()
+        run: python3 scripts/ci/lane-evidence.py collect
       - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
+        if: always()
         with:
-          name: ci-performance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ci-performance-evidence.json
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Layer Evidence · 계층별 실행 증거 생성
-        if: ${{ always() }}
-        run: |
-          node scripts/benchmark/ci-layer-evidence.mjs \
-            --output "$RUNNER_TEMP/ci-layer-evidence.json"
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: ci-layer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ci-layer-evidence.json
+          name: junit-lane-${{ matrix.lane }}-${{ github.run_attempt }}
+          path: build/lane/
           if-no-files-found: error
           retention-days: 14
 
@@ -232,6 +237,44 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.java == 'true'
+        with:
+          pattern: junit-lane-*-*
+          path: build/lanes
+      - name: Check and combine lane evidence
+        if: needs.plan.outputs.java == 'true'
+        env:
+          EXPECTED: ${{ needs.plan.outputs.lanes }}
+        run: python3 scripts/ci/lane-evidence.py merge
+      - name: Test Evidence · JUnit 실행 증거 생성
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        env:
+          JAVA_VERSION: '21'
+        run: |
+          node scripts/benchmark/ci-performance-evidence.mjs \
+            --results-root adapters --results-root apps --results-root modules \
+            --output "$RUNNER_TEMP/ci-performance-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        with:
+          name: ci-performance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-performance-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Layer Evidence · 계층별 실행 증거 생성
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        run: |
+          node scripts/benchmark/ci-layer-evidence.mjs \
+            --output "$RUNNER_TEMP/ci-layer-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        with:
+          name: ci-layer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-layer-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Database required result
         if: ${{ needs.plan.outputs.database == 'true' }}
         run: test "${{ needs.database.result }}" = success

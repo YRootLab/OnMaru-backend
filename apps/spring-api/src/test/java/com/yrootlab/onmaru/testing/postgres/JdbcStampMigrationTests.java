@@ -1,13 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -20,38 +13,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcStampMigrationTests {
 
-    private static final GenericContainer<?> POSTGRES = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(5432)
-            .withEnv("POSTGRES_DB", "onmaru_test")
-            .withEnv("POSTGRES_USER", "onmaru_test")
-            .withEnv("POSTGRES_PASSWORD", "onmaru_test")
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-
-    @BeforeAll
-    static void startPostgres() {
-        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", POSTGRES::start);
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        POSTGRES.stop();
-    }
-
-    @BeforeEach
-    void migrateFromZero() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), "onmaru_test", "onmaru_test")
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
-    }
-
     @Test
     void seedsStampCatalogAndProtectsMemberRelationships() throws Exception {
         var memberId = UUID.randomUUID();
@@ -59,7 +20,7 @@ class JdbcStampMigrationTests {
         var checkInId = UUID.randomUUID();
         var now = OffsetDateTime.of(2026, 9, 26, 2, 30, 0, 0, ZoneOffset.UTC);
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
+        try (var connection = DriverManager.getConnection(SharedPostgresFixture.isolatedDatabaseUrl(), "onmaru_test", "onmaru_test")) {
             assertThat(count(connection, "onmaru.stamp_definitions")).isEqualTo(12);
             assertThat(count(connection, "onmaru.stamp_region_rules")).isEqualTo(10);
 
@@ -116,7 +77,7 @@ class JdbcStampMigrationTests {
     @Test
     void defaultsToPrivateProfileAndDeletesItWithMember() throws Exception {
         var memberId = UUID.randomUUID();
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
+        try (var connection = DriverManager.getConnection(SharedPostgresFixture.isolatedDatabaseUrl(), "onmaru_test", "onmaru_test")) {
             seedMember(connection, memberId);
             try (var statement = connection.createStatement()) {
                 statement.executeUpdate("""
@@ -146,7 +107,7 @@ class JdbcStampMigrationTests {
     void requiresCompleteGeneratedIdentityOnlyDuringParticipation() throws Exception {
         var memberId = UUID.randomUUID();
         var publicId = UUID.randomUUID();
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
+        try (var connection = DriverManager.getConnection(SharedPostgresFixture.isolatedDatabaseUrl(), "onmaru_test", "onmaru_test")) {
             seedMember(connection, memberId);
             assertThatThrownBy(() -> insertProfile(connection, memberId, publicId,
                     "한옥여행", "한옥여행", "GENERATED", false, true))
@@ -186,7 +147,7 @@ class JdbcStampMigrationTests {
         var secondMember = UUID.randomUUID();
         var thirdMember = UUID.randomUUID();
         var publicId = UUID.randomUUID();
-        try (var connection = DriverManager.getConnection(jdbcUrl(), "onmaru_test", "onmaru_test")) {
+        try (var connection = DriverManager.getConnection(SharedPostgresFixture.isolatedDatabaseUrl(), "onmaru_test", "onmaru_test")) {
             seedMember(connection, firstMember);
             seedMember(connection, secondMember);
             seedMember(connection, thirdMember);
@@ -291,10 +252,5 @@ class JdbcStampMigrationTests {
             result.next();
             return result.getLong(1);
         }
-    }
-
-    private static String jdbcUrl() {
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432)
-                + "/onmaru_test";
     }
 }

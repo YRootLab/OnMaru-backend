@@ -39,3 +39,13 @@ test('workflow runs one Gradle invocation and leaves serial rollback available',
   assert.equal(step.match(/\.\/gradlew\b/g)?.length, 1);
   assert.throws(() => buildArgs({ ...full, gradle_tasks: [...full.gradle_tasks, '--exclude-task'] }));
 });
+
+test('parallel lanes preserve bootJar and module tests, refuse partial plans', () => {
+  const lanes = ['core','jdbc','web','schema','upgrade'];
+  const args = lanes.flatMap(lane => buildArgs(full, '2', lane));
+  for (const task of [':apps:spring-api:bootJar', ...full.gradle_tasks]) {
+    assert.equal(args.filter(a => a === task).length, task === ':apps:spring-api:test' ? 5 : 1);
+  }
+  assert.throws(() => buildArgs(full, '2', 'other'));
+  assert.throws(() => buildArgs(plan('modules/catalog/src/main/java/C.java'), '2', 'web'));
+});
