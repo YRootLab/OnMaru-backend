@@ -31,25 +31,22 @@ test('Gradle convention plugins keep dependency declarations module-local', () =
   const settings = read('settings.gradle.kts');
   assert.match(settings, /includeBuild\("build-logic"\)/, 'settings.gradle.kts must include build-logic');
 
-  const javaConvention = read('build-logic/src/main/kotlin/onmaru.java-library-conventions.gradle.kts');
-  assert.match(javaConvention, /`java-library`/, 'Java library convention must apply java-library');
-  assert.match(javaConvention, /languageVersion = JavaLanguageVersion\.of\(21\)/, 'Java 21 toolchain must be shared');
-  assert.match(javaConvention, /useJUnitPlatform\(\)/, 'JUnit Platform task setup must be shared');
-  assert.doesNotMatch(
-    javaConvention,
-    hiddenDependencyPattern,
-    'Java library convention must not hide module dependency declarations',
-  );
-
-  const appConvention = read('build-logic/src/main/kotlin/onmaru.spring-boot-app-conventions.gradle.kts');
-  assert.match(appConvention, /java/, 'Spring Boot app convention must apply the Java plugin');
-  assert.match(appConvention, /languageVersion = JavaLanguageVersion\.of\(21\)/, 'Java 21 toolchain must be shared');
-  assert.match(appConvention, /useJUnitPlatform\(\)/, 'JUnit Platform task setup must be shared');
-  assert.doesNotMatch(
-    appConvention,
-    hiddenDependencyPattern,
-    'Spring Boot app convention must not hide app dependency declarations',
-  );
+  const conventions = read('build-logic/src/main/java/onmaru/JavaConventions.java');
+  const plugins = read('build-logic/build.gradle.kts');
+  for (const [id, type, plugin] of [
+    ['java-library-conventions', 'Library', 'java-library'],
+    ['spring-boot-app-conventions', 'App', 'java'],
+  ]) {
+    const registration = plugins.split('id = "onmaru.' + id + '"')[1]?.split('}')[0];
+    assert.ok(registration?.includes('onmaru.JavaConventions\\$' + type));
+    const implementation = conventions.split('class ' + type + ' ')[1]?.split('}')[0];
+    assert.ok(implementation?.includes('configure(project, "' + plugin + '")'));
+  }
+  assert.match(conventions, /getPluginManager\(\).apply\(plugin\)/);
+  assert.match(conventions, /getLanguageVersion\(\).set\(JavaLanguageVersion\.of\(21\)\)/);
+  assert.match(conventions, /useJUnitPlatform\(\)/);
+  assert.doesNotMatch(conventions, hiddenDependencyPattern);
+  assert.doesNotMatch(conventions, /getDependencies\(/);
 
   for (const projectFile of javaLibraryProjects) {
     const buildFile = read(projectFile);

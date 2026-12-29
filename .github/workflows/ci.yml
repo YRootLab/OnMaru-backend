@@ -3,6 +3,11 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      cold:
+        description: '빈 프로젝트 캐시에서 전체 검증'
+        type: boolean
+        default: false
   push:
     branches:
       - develop
@@ -15,6 +20,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  COLD_CI: ${{ inputs.cold == true || endsWith(github.head_ref, '-cold-ci') }}
+
 jobs:
   plan:
     name: Change Analysis · 변경 파일별 검증 작업 선택
@@ -22,6 +30,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       lanes: ${{ steps.checks.outputs.lanes }}
+      test_plan: ${{ steps.checks.outputs.test_plan }}
       hygiene: ${{ steps.checks.outputs.hygiene }}
       java: ${{ steps.checks.outputs.java }}
       contract: ${{ steps.checks.outputs.contract }}
@@ -48,9 +57,11 @@ jobs:
           fi
           node scripts/ci/select-ci-checks.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
           lanes='["all"]'
-          if grep -qx 'java=true' "$GITHUB_OUTPUT" && [ "$SINGLE_RUNNER" != true ]; then
+          if grep -qx 'java=true' "$GITHUB_OUTPUT"; then
             node scripts/ci/compile-affected-plan.mjs --changed-files "$CHANGED_FILES" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/plan.json"
-            if jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
+            # Never send the full changed-files list through job outputs.
+            echo "test_plan=$(jq -c '{mode,reason,selected_modules,gradle_tasks}' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+            if [ "$SINGLE_RUNNER" != true ] && jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
               lanes='["core","jdbc","schema"]'
             fi
           fi
@@ -67,6 +78,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - name: Repository Checks · 문서·구조·자동화 검사
         run: |
           git diff --check
@@ -97,18 +111,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: actions/setup-java@v4
         id: java_setup
         with:
           java-version: '21'
           distribution: temurin
-          cache: gradle
+          cache: ${{ env.COLD_CI != 'true' && 'gradle' || '' }}
       # Keep setup-java's exact key as the writer. On a build-script change,
       # reuse its dependency files only. Test results are never restored.
       - name: Warm Gradle dependencies on exact cache miss
-        if: steps.java_setup.outputs.cache-hit != 'true'
+        if: env.COLD_CI != 'true' && steps.java_setup.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -124,17 +140,9 @@ jobs:
       - name: Test Plan Compilation · 영향 테스트 계획 생성
         id: test_plan
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TEST_PLAN: ${{ needs.plan.outputs.test_plan }}
         run: |
-          CHANGED_FILES="$RUNNER_TEMP/changed-files.txt"
-          if [ "$EVENT_NAME" = pull_request ]; then
-            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$CHANGED_FILES"
-          else
-            git ls-files > "$CHANGED_FILES"
-          fi
-          node scripts/ci/compile-affected-plan.mjs --changed-files "$RUNNER_TEMP/changed-files.txt" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/test-plan.json"
+          printf '%s\n' "$TEST_PLAN" > "$RUNNER_TEMP/test-plan.json"
           python3 - "$RUNNER_TEMP/test-plan.json" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" <<'PY'
           import json, sys
           plan = json.load(open(sys.argv[1]))
@@ -179,10 +187,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
+          cache: ${{ env.COLD_CI != 'true' && 'pip' || '' }}
           cache-dependency-path: scripts/test/requirements-contract.txt
       - name: Contract Tests · 계약 검증기 테스트
         run: |
@@ -204,9 +215,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: astral-sh/setup-uv@v6
         with:
-          enable-cache: true
+          enable-cache: ${{ env.COLD_CI != 'true' }}
       - name: AI Tests & Evaluation · AI 테스트·평가·정적 분석
         run: |
           uv python install 3.12
@@ -228,16 +242,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: actions/setup-java@v4
         id: java_setup
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+          cache: ${{ env.COLD_CI != 'true' && 'gradle' || '' }}
       # Keep setup-java's exact key as the writer. On a build-script change,
       # reuse its dependency files only. Test results are never restored.
       - name: Warm Gradle dependencies on exact cache miss
-        if: steps.java_setup.outputs.cache-hit != 'true'
+        if: env.COLD_CI != 'true' && steps.java_setup.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v4
         with:
           path: |
