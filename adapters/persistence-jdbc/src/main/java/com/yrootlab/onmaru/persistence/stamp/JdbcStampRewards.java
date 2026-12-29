@@ -52,16 +52,9 @@ public final class JdbcStampRewards implements StampRewards {
                         ORDER BY r.stamp_code)
                     FROM unnest(?::text[]) WITH ORDINALITY AS input(id,idx)
                     LEFT JOIN onmaru.catalog_place_public_ids mapping ON mapping.public_id=input.id
-                    LEFT JOIN LATERAL (
-                        SELECT region.code FROM onmaru.catalog_place_versions v
-                        JOIN onmaru.catalog_active_datasets a ON a.revision_id=v.revision_id
-                        JOIN onmaru.catalog_regions region ON region.id=v.region_id
-                        WHERE v.place_id=mapping.place_id AND v.status='ACTIVE'
-                          AND v.category IN ('HANOK','HANOK_STAY','HANOK_CAFE','HANOK_EXPERIENCE')
-                          AND v.location IS NOT NULL
-                        ORDER BY a.activated_at DESC LIMIT 1
-                    ) candidate ON true ORDER BY input.idx
-                    """)) {
+                    LEFT JOIN %s
+                    ORDER BY input.idx
+                    """.formatted(StampPlaceSql.CANDIDATE))) {
                 p.setArray(1, c.createArrayOf("text", ids.toArray()));
                 try (var r = p.executeQuery()) {
                     while (r.next()) {

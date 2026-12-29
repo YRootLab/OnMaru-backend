@@ -1,5 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
+import { isKnownRootMetadata } from './select-ci-checks.mjs';
+
 const ALWAYS_FULL = [
   '.github/', 'build-logic/', 'gradle/', 'scripts/ci/', 'scripts/test/',
   'docs/database/',
@@ -7,7 +9,6 @@ const ALWAYS_FULL = [
   'settings.gradle.kts', 'build.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat',
   'gradle/libs.versions.toml',
 ];
-const ROOT_FILES = new Set(['README.md', 'AGENTS.md', 'CODEX.md', 'CLAUDE.md', 'GEMINI.md', 'CLINE.md', 'package.json']);
 const KNOWN_NON_RUNTIME = ['docs/', '.github/ISSUE_TEMPLATE/', '.github/PULL_REQUEST_TEMPLATE/'];
 
 function normalize(path) { return path.replace(/^\0/, '').replace(/\\/g, '/').trim(); }
@@ -26,8 +27,7 @@ export function compileAffectedPlan(changedFiles, catalog) {
   for (const file of files) {
     const matched = modules.filter((m) => m.paths.some((pattern) => pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -3)) : file === pattern));
     if (matched.length) for (const m of matched) directlyChanged.add(m.id);
-    else if (KNOWN_NON_RUNTIME.some((prefix) => file.startsWith(prefix))) continue;
-    else if (!KNOWN_NON_RUNTIME.some((prefix) => file.startsWith(prefix)) && !ROOT_FILES.has(file)) return full(`unmapped-path:${file}`);
+    else if (!KNOWN_NON_RUNTIME.some((prefix) => file.startsWith(prefix)) && !isKnownRootMetadata(file)) return full(`unmapped-path:${file}`);
   }
   if (!directlyChanged.size) {
     return { version: 1, mode: 'affected', reason: 'documentation-or-metadata-only', changed_files: files, selected_modules: [], gradle_tasks: [], ai_tests: false };

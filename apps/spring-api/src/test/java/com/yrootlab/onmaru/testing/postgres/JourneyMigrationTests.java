@@ -45,9 +45,9 @@ class JourneyMigrationTests {
 
     @Test
     void migratesDiscoveryAndJourneyTables() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -67,13 +67,13 @@ class JourneyMigrationTests {
 
     @Test
     void enforcesExplorationOwnerXorAndActiveRunUniqueness() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var memberId = UUID.randomUUID();
         var guestId = UUID.randomUUID();
         var explorationId = UUID.randomUUID();
         var otherExplorationId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, memberId);
             insertGuest(statement, guestId);
@@ -131,12 +131,12 @@ class JourneyMigrationTests {
 
     @Test
     void terminalRunFreesActiveSlotAndVersionCasBlocksStaleUpdate() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var memberId = UUID.randomUUID();
         var explorationId = UUID.randomUUID();
         var runId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, memberId);
             insertExploration(statement, explorationId, memberId);
@@ -207,12 +207,12 @@ class JourneyMigrationTests {
 
     @Test
     void preventsDuplicateSavedJourneyAndSavedResourceForMember() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var memberId = UUID.randomUUID();
         var explorationId = UUID.randomUUID();
         var placeId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, memberId);
             insertExploration(statement, explorationId, memberId);
@@ -311,19 +311,6 @@ class JourneyMigrationTests {
                     '%s', '%s', '%s', '%s', CURRENT_TIMESTAMP
                 )
                 """.formatted(savedResourceId, memberId, resourceType, resourceId));
-    }
-
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
     }
 
     private static void resetAndMigrateTo(String target) throws Exception {

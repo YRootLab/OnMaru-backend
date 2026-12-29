@@ -173,7 +173,7 @@ paths:
       - StampRewards
       operationId: previewStampEligibility
       summary: 여행지 후보의 인증 가능 여부
-      description: 장소 공개 ID 최대 30개. regionCodes는 지역 인장 코드 배열입니다. 야간 여부와 실제 위치는 체크인에서 다시 판정합니다.
+      description: 중복 없는 공개 장소 ID 1~30개. 지도 후보 중 eligible이 참인 곳만 인증을 안내합니다. 지역 코드가 없으면 서버 카탈로그 주소의 시도와 시군구로 수결첩 권역을 확인합니다. regionCodes는 지역 인장 코드 배열입니다. 야간 여부와 실제 위치는 체크인에서 다시 판정합니다.
       parameters:
       - in: query
         name: placeIds
