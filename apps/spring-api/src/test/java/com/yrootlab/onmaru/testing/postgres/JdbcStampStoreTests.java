@@ -54,6 +54,39 @@ class JdbcStampStoreTests {
     }
 
     @Test
+    void resolvesPublishedHanokWithoutBoundaryForBothPreviewAndCheckIn() throws Exception {
+        seedPlace("p-tourapi-2607787", "kr-45-jeonju", "HANOK_STAY", 35.812584, 127.154325, true);
+        seedPlace("p-tourapi-2603884", "kr-11-jongno", "HANOK_STAY", 37.582603, 126.987073, true);
+        seedPlace("p-invalid", "kr-11-jongno", "HANOK", 37.582603, 126.987073, true);
+        seedPlace("p-cafe", "kr-11-jongno", "CAFE", 37.582603, 126.987073, true);
+        try (var c = dataSource.getConnection(); var q = c.createStatement()) {
+            q.executeUpdate("""
+                    UPDATE onmaru.catalog_place_versions SET region_id=NULL, address=CASE name
+                        WHEN 'p-tourapi-2607787' THEN '전북특별자치도 전주시 완산구 향교길 85-11 (교동)'
+                        WHEN 'p-invalid' THEN '서울특별시 종로구청길 1'
+                        ELSE '서울특별시 종로구 계동6길 3 (계동)' END
+                    WHERE name IN ('p-tourapi-2607787','p-tourapi-2603884','p-invalid','p-cafe')
+                    """);
+        }
+        var tx = new JdbcTransactionRunner(dataSource);
+        var preview = new JdbcStampRewards(tx).eligibility(
+                List.of("p-tourapi-2607787", "p-tourapi-2603884", "p-invalid", "p-cafe")).items();
+        assertThat(preview.getFirst().regionCodes()).containsExactly("stamp_jeonju");
+        assertThat(preview.get(1).regionCodes()).containsExactly("stamp_bukchon");
+        assertThat(preview.get(2).eligible()).isFalse();
+        assertThat(preview.get(3).eligible()).isFalse();
+        var lookup = new JdbcCheckInPlaceLookup(dataSource, tx);
+        assertThat(lookup.verify("p-invalid", 37.582603, 126.987073)).isEmpty();
+        assertThat(lookup.verify("p-cafe", 37.582603, 126.987073)).isEmpty();
+        var service = new StampService(lookup, new JdbcStampStore(dataSource, tx), Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThatThrownBy(() -> service.checkIn(memberId,
+                new CheckInCommand("p-tourapi-2607787", 37.582603, 126.987073, 10)))
+                .isInstanceOf(OutsideCheckInRadiusException.class);
+        var result = service.checkIn(memberId, new CheckInCommand("p-tourapi-2607787", 35.812584, 127.154325, 10));
+        assertThat(result.newAwards()).extracting("code").containsExactly("stamp_jeonju");
+    }
+
+    @Test
     void milestoneTransitionsAndSlotRemovalAreIsolatedByMember() throws Exception {
         var store = new JdbcStampRewards(new JdbcTransactionRunner(dataSource));
         var other = UUID.randomUUID();

@@ -31,22 +31,15 @@ public final class JdbcCheckInPlaceLookup implements CheckInPlaceLookup {
             try (var statement = connection.prepareStatement("""
                     SELECT mapping.place_id,
                            mapping.public_id,
-                           region.code AS region_code,
+                           candidate.code AS region_code,
                            ceil(ST_Distance(
-                               version.location,
+                               candidate.location,
                                ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography
                            ))::integer AS distance_meters
                     FROM onmaru.catalog_place_public_ids mapping
-                    JOIN onmaru.catalog_place_versions version ON version.place_id = mapping.place_id
-                    JOIN onmaru.catalog_active_datasets active ON active.revision_id = version.revision_id
-                    JOIN onmaru.catalog_regions region ON region.id = version.region_id
+                    JOIN %s
                     WHERE mapping.public_id = ?
-                      AND version.status = 'ACTIVE'
-                      AND version.category IN ('HANOK', 'HANOK_STAY', 'HANOK_CAFE', 'HANOK_EXPERIENCE')
-                      AND version.location IS NOT NULL
-                    ORDER BY active.activated_at DESC
-                    LIMIT 1
-                    """)) {
+                    """.formatted(StampPlaceSql.CANDIDATE))) {
                 statement.setDouble(1, longitude);
                 statement.setDouble(2, latitude);
                 statement.setString(3, placeId);
