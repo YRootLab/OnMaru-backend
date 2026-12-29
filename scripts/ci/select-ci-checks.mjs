@@ -41,6 +41,10 @@ export function selectCiChecks(changedFiles) {
   };
 }
 
+export function isKnownRootMetadata(file) {
+  return safeRootFiles.has(file);
+}
+
 function option(args, name) {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;

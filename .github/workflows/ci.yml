@@ -3,6 +3,11 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      cold:
+        description: '빈 프로젝트 캐시에서 전체 검증'
+        type: boolean
+        default: false
   push:
     branches:
       - develop
@@ -15,12 +20,17 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  COLD_CI: ${{ inputs.cold == true || endsWith(github.head_ref, '-cold-ci') }}
+
 jobs:
   plan:
     name: Change Analysis · 변경 파일별 검증 작업 선택
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      lanes: ${{ steps.checks.outputs.lanes }}
+      test_plan: ${{ steps.checks.outputs.test_plan }}
       hygiene: ${{ steps.checks.outputs.hygiene }}
       java: ${{ steps.checks.outputs.java }}
       contract: ${{ steps.checks.outputs.contract }}
@@ -34,6 +44,7 @@ jobs:
       - name: Change Analysis · 변경 경로별 검증 작업 계산
         id: checks
         env:
+          SINGLE_RUNNER: ${{ vars.CI_SINGLE_RUNNER }}
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -45,6 +56,16 @@ jobs:
             git ls-files > "$CHANGED_FILES"
           fi
           node scripts/ci/select-ci-checks.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
+          lanes='["all"]'
+          if grep -qx 'java=true' "$GITHUB_OUTPUT"; then
+            node scripts/ci/compile-affected-plan.mjs --changed-files "$CHANGED_FILES" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/plan.json"
+            # Never send the full changed-files list through job outputs.
+            echo "test_plan=$(jq -c '{mode,reason,selected_modules,gradle_tasks}' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+            if [ "$SINGLE_RUNNER" != true ] && jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
+              lanes='["core","jdbc","schema"]'
+            fi
+          fi
+          echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
 
   hygiene:
     name: Repository Checks · 저장소 규칙 검사
@@ -57,6 +78,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - name: Repository Checks · 문서·구조·자동화 검사
         run: |
           git diff --check
@@ -75,33 +99,50 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.java == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(needs.plan.outputs.lanes) }}
+    env:
+      CI_LANE: ${{ matrix.lane }}
     timeout-minutes: 30
     outputs:
       plan_mode: ${{ steps.test_plan.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: actions/setup-java@v4
+        id: java_setup
         with:
           java-version: '21'
           distribution: temurin
-          cache: gradle
+          cache: ${{ env.COLD_CI != 'true' && 'gradle' || '' }}
+      # Keep setup-java's exact key as the writer. On a build-script change,
+      # reuse its dependency files only. Test results are never restored.
+      - name: Warm Gradle dependencies on exact cache miss
+        if: env.COLD_CI != 'true' && steps.java_setup.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: setup-java-Linux-x64-gradle-${{ github.sha }}
+          restore-keys: setup-java-Linux-x64-gradle-
+      - name: Prefetch PostGIS during compilation
+        if: matrix.lane != 'all'
+        run: |
+          image=$(grep -o 'postgis/postgis:[^"]*' apps/spring-api/src/test/java/com/yrootlab/onmaru/testing/postgres/SharedPostgresFixture.java | head -1)
+          docker pull "$image" > "$RUNNER_TEMP/postgis.log" 2>&1 &
       - name: Test Plan Compilation · 영향 테스트 계획 생성
         id: test_plan
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TEST_PLAN: ${{ needs.plan.outputs.test_plan }}
         run: |
-          CHANGED_FILES="$RUNNER_TEMP/changed-files.txt"
-          if [ "$EVENT_NAME" = pull_request ]; then
-            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$CHANGED_FILES"
-          else
-            git ls-files > "$CHANGED_FILES"
-          fi
-          node scripts/ci/compile-affected-plan.mjs --changed-files "$RUNNER_TEMP/changed-files.txt" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/test-plan.json"
+          printf '%s\n' "$TEST_PLAN" > "$RUNNER_TEMP/test-plan.json"
           python3 - "$RUNNER_TEMP/test-plan.json" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" <<'PY'
           import json, sys
           plan = json.load(open(sys.argv[1]))
@@ -114,45 +155,25 @@ jobs:
               summary.write('- modules: ' + (', '.join(f"`{x}`" for x in plan['selected_modules']) or '`none`') + '\n')
           PY
       - name: Run selected Backend Tests · 선택된 백엔드 테스트 실행
+        env:
+          CI_SPRING_FORKS: ${{ vars.CI_SPRING_FORKS || '2' }}
         run: |
-          python3 - "$RUNNER_TEMP/test-plan.json" > "$RUNNER_TEMP/gradle-tasks.txt" <<'PY'
-          import json, sys
-          print('\n'.join(json.load(open(sys.argv[1]))['gradle_tasks']))
-          PY
+          node scripts/ci/backend-plan-args.mjs "$RUNNER_TEMP/test-plan.json" > "$RUNNER_TEMP/gradle-tasks.txt"
           mapfile -t tasks < "$RUNNER_TEMP/gradle-tasks.txt"
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
             "${tasks[@]}" \
+            '-Dorg.gradle.jvmargs=-Xmx1g -XX:TieredStopAtLevel=1' \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
-          if [ "$(python3 -c "import json; print(str(json.load(open('$RUNNER_TEMP/test-plan.json'))['mode'] == 'full-suite').lower())")" = true ]; then
-            ./gradlew :apps:spring-api:bootJar --no-daemon
-          fi
-      - name: Test Evidence · JUnit 실행 증거 생성
-        if: ${{ always() }}
-        env:
-          JAVA_VERSION: '21'
-        run: |
-          node scripts/benchmark/ci-performance-evidence.mjs \
-            --results-root adapters --results-root apps --results-root modules \
-            --output "$RUNNER_TEMP/ci-performance-evidence.json"
+      - name: Record lane timings
+        if: always()
+        run: python3 scripts/ci/lane-evidence.py collect
       - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
+        if: always()
         with:
-          name: ci-performance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ci-performance-evidence.json
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Layer Evidence · 계층별 실행 증거 생성
-        if: ${{ always() }}
-        run: |
-          node scripts/benchmark/ci-layer-evidence.mjs \
-            --output "$RUNNER_TEMP/ci-layer-evidence.json"
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: ci-layer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ci-layer-evidence.json
+          name: junit-lane-${{ matrix.lane }}-${{ github.run_attempt }}
+          path: build/lane/
           if-no-files-found: error
           retention-days: 14
 
@@ -166,10 +187,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
+          cache: ${{ env.COLD_CI != 'true' && 'pip' || '' }}
           cache-dependency-path: scripts/test/requirements-contract.txt
       - name: Contract Tests · 계약 검증기 테스트
         run: |
@@ -191,9 +215,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: astral-sh/setup-uv@v6
         with:
-          enable-cache: true
+          enable-cache: ${{ env.COLD_CI != 'true' }}
       - name: AI Tests & Evaluation · AI 테스트·평가·정적 분석
         run: |
           uv python install 3.12
@@ -215,15 +242,33 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - uses: actions/setup-java@v4
+        id: java_setup
         with:
           distribution: temurin
           java-version: '21'
+          cache: ${{ env.COLD_CI != 'true' && 'gradle' || '' }}
+      # Keep setup-java's exact key as the writer. On a build-script change,
+      # reuse its dependency files only. Test results are never restored.
+      - name: Warm Gradle dependencies on exact cache miss
+        if: env.COLD_CI != 'true' && steps.java_setup.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: setup-java-Linux-x64-gradle-${{ github.sha }}
+          restore-keys: setup-java-Linux-x64-gradle-
       - name: Check latest develop migration collisions
         run: |
           git fetch origin develop
           node scripts/verify-migration-policy.mjs origin/develop
       - name: Clean migrate, upgrade, validate and generated drift
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx1g -XX:TieredStopAtLevel=1'"
         run: bash scripts/ci/database-docs-gate
 
   verify:
@@ -236,6 +281,44 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.java == 'true'
+        with:
+          pattern: junit-lane-*-*
+          path: build/lanes
+      - name: Check and combine lane evidence
+        if: needs.plan.outputs.java == 'true'
+        env:
+          EXPECTED: ${{ needs.plan.outputs.lanes }}
+        run: python3 scripts/ci/lane-evidence.py merge
+      - name: Test Evidence · JUnit 실행 증거 생성
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        env:
+          JAVA_VERSION: '21'
+        run: |
+          node scripts/benchmark/ci-performance-evidence.mjs \
+            --results-root adapters --results-root apps --results-root modules \
+            --output "$RUNNER_TEMP/ci-performance-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        with:
+          name: ci-performance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-performance-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Layer Evidence · 계층별 실행 증거 생성
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        run: |
+          node scripts/benchmark/ci-layer-evidence.mjs \
+            --output "$RUNNER_TEMP/ci-layer-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && needs.plan.outputs.java == 'true' }}
+        with:
+          name: ci-layer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-layer-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Database required result
         if: ${{ needs.plan.outputs.database == 'true' }}
         run: test "${{ needs.database.result }}" = success
