@@ -78,6 +78,12 @@ dependencies {
 val requestedSpringApiShard = providers.gradleProperty("onmaru.test.shard")
 
 tasks.named<Test>("test") {
+    // Keep local, benchmark and load-test defaults serial. CI opts in per invocation.
+    val forks = providers.gradleProperty("onmaru.ci.spring-forks").orNull?.toInt() ?: 1
+    require(forks in 1..2) { "onmaru.ci.spring-forks must be 1 or 2" }
+    if (!requestedSpringApiShard.isPresent && !providers.environmentVariable("PLANNER_TEST_PORT").isPresent) {
+        maxParallelForks = forks
+    }
     // The planner load fixture alone enables a pool. Keep Boot datasource detection unchanged elsewhere.
     if (!providers.environmentVariable("PLANNER_TEST_PORT").isPresent) {
         classpath = classpath.filter { !it.name.startsWith("HikariCP-") }

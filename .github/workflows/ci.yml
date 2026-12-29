@@ -114,20 +114,16 @@ jobs:
               summary.write('- modules: ' + (', '.join(f"`{x}`" for x in plan['selected_modules']) or '`none`') + '\n')
           PY
       - name: Run selected Backend Tests · 선택된 백엔드 테스트 실행
+        env:
+          CI_SPRING_FORKS: ${{ vars.CI_SPRING_FORKS || '2' }}
         run: |
-          python3 - "$RUNNER_TEMP/test-plan.json" > "$RUNNER_TEMP/gradle-tasks.txt" <<'PY'
-          import json, sys
-          print('\n'.join(json.load(open(sys.argv[1]))['gradle_tasks']))
-          PY
+          node scripts/ci/backend-plan-args.mjs "$RUNNER_TEMP/test-plan.json" > "$RUNNER_TEMP/gradle-tasks.txt"
           mapfile -t tasks < "$RUNNER_TEMP/gradle-tasks.txt"
           ./gradlew \
             --init-script build-logic/ci-performance.gradle.kts \
             "${tasks[@]}" \
             --no-daemon \
             -Ponmaru.ci.performance.enabled=true
-          if [ "$(python3 -c "import json; print(str(json.load(open('$RUNNER_TEMP/test-plan.json'))['mode'] == 'full-suite').lower())")" = true ]; then
-            ./gradlew :apps:spring-api:bootJar --no-daemon
-          fi
       - name: Test Evidence · JUnit 실행 증거 생성
         if: ${{ always() }}
         env:
