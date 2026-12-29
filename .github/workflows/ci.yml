@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       lanes: ${{ steps.checks.outputs.lanes }}
+      test_plan: ${{ steps.checks.outputs.test_plan }}
       hygiene: ${{ steps.checks.outputs.hygiene }}
       java: ${{ steps.checks.outputs.java }}
       contract: ${{ steps.checks.outputs.contract }}
@@ -56,9 +57,11 @@ jobs:
           fi
           node scripts/ci/select-ci-checks.mjs --changed-files "$CHANGED_FILES" --github-output "$GITHUB_OUTPUT"
           lanes='["all"]'
-          if grep -qx 'java=true' "$GITHUB_OUTPUT" && [ "$SINGLE_RUNNER" != true ]; then
+          if grep -qx 'java=true' "$GITHUB_OUTPUT"; then
             node scripts/ci/compile-affected-plan.mjs --changed-files "$CHANGED_FILES" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/plan.json"
-            if jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
+            # Never send the full changed-files list through job outputs.
+            echo "test_plan=$(jq -c '{mode,reason,selected_modules,gradle_tasks}' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+            if [ "$SINGLE_RUNNER" != true ] && jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
               lanes='["core","jdbc","schema"]'
             fi
           fi
@@ -75,6 +78,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Isolate project caches
+        if: env.COLD_CI == 'true'
+        run: bash scripts/ci/cold-cache.sh
       - name: Repository Checks · 문서·구조·자동화 검사
         run: |
           git diff --check
@@ -105,7 +111,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - name: Isolate project caches
         if: env.COLD_CI == 'true'
@@ -135,17 +140,9 @@ jobs:
       - name: Test Plan Compilation · 영향 테스트 계획 생성
         id: test_plan
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TEST_PLAN: ${{ needs.plan.outputs.test_plan }}
         run: |
-          CHANGED_FILES="$RUNNER_TEMP/changed-files.txt"
-          if [ "$EVENT_NAME" = pull_request ]; then
-            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$CHANGED_FILES"
-          else
-            git ls-files > "$CHANGED_FILES"
-          fi
-          node scripts/ci/compile-affected-plan.mjs --changed-files "$RUNNER_TEMP/changed-files.txt" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/test-plan.json"
+          printf '%s\n' "$TEST_PLAN" > "$RUNNER_TEMP/test-plan.json"
           python3 - "$RUNNER_TEMP/test-plan.json" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" <<'PY'
           import json, sys
           plan = json.load(open(sys.argv[1]))

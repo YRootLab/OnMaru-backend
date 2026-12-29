@@ -123,3 +123,26 @@ test('CI displays bilingual check names and preserves required check identity', 
   assert.match(workflow, /compile-affected-plan\.mjs/);
   assert.match(workflow, /-Ponmaru\.ci\.performance\.enabled=true/);
 });
+
+test('cold runs disable every dependency cache and isolate scratch directories', async () => {
+  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  const yaml = spawnSync('ruby', ['-ryaml', '-rjson', '-e',
+    'puts JSON.generate(YAML.load(STDIN.read))'], {input: workflow, encoding: 'utf8'});
+  assert.equal(yaml.status, 0, yaml.stderr);
+  const { jobs } = JSON.parse(yaml.stdout);
+  for (const job of ['java','database','ai','contract','hygiene']) {
+    const steps = jobs[job].steps;
+    const isolated = steps.findIndex(step => step.run === 'bash scripts/ci/cold-cache.sh');
+    assert.ok(isolated >= 0);
+    assert.equal(steps[isolated].if, "env.COLD_CI == 'true'");
+    for (const [index, step] of steps.entries()) {
+      const cache = step.with?.cache ?? step.with?.['enable-cache'];
+      if (cache !== undefined || step.uses?.startsWith('actions/cache')) {
+        assert.ok(index > isolated);
+        assert.match(cache ?? step.if, /env\.COLD_CI != 'true'/);
+      }
+    }
+  }
+  assert.equal((workflow.match(/node scripts\/ci\/compile-affected-plan\.mjs/g) ?? []).length, 1);
+  assert.match(workflow, /TEST_PLAN: .*needs\.plan\.outputs\.test_plan/);
+});
