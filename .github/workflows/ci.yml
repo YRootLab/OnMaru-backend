@@ -51,7 +51,7 @@ jobs:
           if grep -qx 'java=true' "$GITHUB_OUTPUT" && [ "$SINGLE_RUNNER" != true ]; then
             node scripts/ci/compile-affected-plan.mjs --changed-files "$CHANGED_FILES" --catalog .github/benchmark-modules.yml --output "$RUNNER_TEMP/plan.json"
             if jq -e '.mode == "full-suite"' "$RUNNER_TEMP/plan.json"; then
-              lanes='["core","web","jdbc","schema","upgrade"]'
+              lanes='["core","jdbc","schema"]'
             fi
           fi
           echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
@@ -100,10 +100,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@v4
+        id: java_setup
         with:
           java-version: '21'
           distribution: temurin
           cache: gradle
+      # Keep setup-java's exact key as the writer. On a build-script change,
+      # reuse its dependency files only. Test results are never restored.
+      - name: Warm Gradle dependencies on exact cache miss
+        if: steps.java_setup.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: setup-java-Linux-x64-gradle-${{ github.sha }}
+          restore-keys: setup-java-Linux-x64-gradle-
       - name: Prefetch PostGIS during compilation
         if: matrix.lane != 'all'
         run: |
@@ -217,14 +229,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@v4
+        id: java_setup
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+      # Keep setup-java's exact key as the writer. On a build-script change,
+      # reuse its dependency files only. Test results are never restored.
+      - name: Warm Gradle dependencies on exact cache miss
+        if: steps.java_setup.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: setup-java-Linux-x64-gradle-${{ github.sha }}
+          restore-keys: setup-java-Linux-x64-gradle-
       - name: Check latest develop migration collisions
         run: |
           git fetch origin develop
           node scripts/verify-migration-policy.mjs origin/develop
       - name: Clean migrate, upgrade, validate and generated drift
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx1g -XX:TieredStopAtLevel=1'"
         run: bash scripts/ci/database-docs-gate
 
   verify:

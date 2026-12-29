@@ -85,7 +85,7 @@ tasks.named<Test>("test") {
         maxParallelForks = forks
     }
     providers.gradleProperty("onmaru.ci.lane").orNull?.let { lane ->
-        require(!requestedSpringApiShard.isPresent && lane in setOf("core", "web", "jdbc", "schema", "upgrade"))
+        require(!requestedSpringApiShard.isPresent && lane in setOf("core", "jdbc", "schema"))
         // One total function, including nested classes. Unknown packages stay in core.
         inputs.property("ciLane", lane)
         exclude {
@@ -93,14 +93,13 @@ tasks.named<Test>("test") {
             val path = it.path
             val name = it.name.substringBefore('$').substringBefore('.')
             val owner = when {
-                // Run the 30k-place performance contract alongside the lighter schema checks.
+                // Balance measured class costs while keeping Spring web contexts together.
                 name == "JdbcTourApiCatalogPublisherTests" -> "schema"
-                name in setOf("StagingFixtureTests", "AiPostgresRuntimeIntegrationTests",
-                    "DatabaseMigrationContractTests", "JourneyMigrationTests", "CatalogMigrationTests",
-                    "IdentityMigrationTests", "JdbcResearchJobStoreTests") -> "upgrade"
-                name.contains("Migration") || name.startsWith("RetentionCleanup") -> "schema"
+                name in setOf("DatabaseMigrationContractTests", "CatalogMigrationTests") -> "jdbc"
+                name.contains("Migration") || name.startsWith("RetentionCleanup") ||
+                    name in setOf("StagingFixtureTests", "AiPostgresRuntimeIntegrationTests",
+                        "JdbcResearchJobStoreTests") -> "schema"
                 "/testing/postgres/" in path || "/testing/transaction/" in path -> "jdbc"
-                "/web/" in path || "/security/" in path -> "web"
                 else -> "core"
             }
             owner != lane
