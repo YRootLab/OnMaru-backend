@@ -44,10 +44,7 @@ class JdbcResearchJobStoreTests {
     @BeforeAll static void start(){com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", POSTGRES::start);}
     @AfterAll static void stop(){POSTGRES.stop();}
     @BeforeEach void reset() throws Exception {
-        String url="jdbc:postgresql://"+POSTGRES.getHost()+":"+POSTGRES.getMappedPort(5432)+"/onmaru_test";
-        try(var connection=DriverManager.getConnection(url,"onmaru_test","onmaru_test")){PostgresTestDatabase.reset(connection);}
-        Flyway.configure().dataSource(url,"onmaru_test","onmaru_test").locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true).baselineVersion("0").load().migrate();
+        String url = SharedPostgresFixture.isolatedDatabaseUrl();
         var ds=new DriverManagerDataSource(url,"onmaru_test","onmaru_test");
         jobs=new JdbcResearchJobStore(ds);jdbc=new JdbcTemplate(ds);place=UUID.randomUUID();
         jdbc.update("INSERT INTO onmaru.catalog_place_identity(id,created_at) VALUES (?,now())",place);

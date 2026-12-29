@@ -1,12 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -18,34 +12,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AudioMigrationTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
 
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-
-    @BeforeAll
-    static void startPostgres() {
-        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", postgres::start);
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
-    }
-
     @Test
     void migratesOdiiAudioIdentityVersionTranscriptAndLinkSchema() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -72,13 +46,13 @@ class AudioMigrationTests {
 
     @Test
     void separatesLanguageIdsAndRejectsProviderCollisions() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var koreanSpot = UUID.randomUUID();
         var englishSpot = UUID.randomUUID();
         var koreanStory = UUID.randomUUID();
         var englishStory = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertSpot(statement, koreanSpot, "KTO_ODII", "tid-1", "tlid-ko", "ko");
             insertSpot(statement, englishSpot, "KTO_ODII", "tid-1", "tlid-en", "en");
@@ -140,12 +114,12 @@ class AudioMigrationTests {
 
     @Test
     void enforcesRevisionForeignKeysTombstoneAndTranscriptRules() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var revisionId = UUID.randomUUID();
         var spotId = UUID.randomUUID();
         var storyId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertRevision(statement, revisionId, "odii-audio");
             insertSpot(statement, spotId, "KTO_ODII", "tid-1", "tlid-ko", "ko");
@@ -193,11 +167,11 @@ class AudioMigrationTests {
 
     @Test
     void enforcesVerifiedPlaceLinksAndConfidenceRange() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var placeId = UUID.randomUUID();
         var spotId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_place_identity (id, created_at)
@@ -227,12 +201,12 @@ class AudioMigrationTests {
 
     @Test
     void permitsOnlyOneApprovedPlaceLinkPerAudioSpot() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var firstPlaceId = UUID.randomUUID();
         var secondPlaceId = UUID.randomUUID();
         var spotId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_place_identity (id, created_at)
@@ -249,13 +223,13 @@ class AudioMigrationTests {
 
     @Test
     void publishesSpotStoryPointerAndWatermarkInOneDatabaseTransaction() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var baseRevision = UUID.randomUUID();
         var stagedRevision = UUID.randomUUID();
         var spotId = UUID.randomUUID();
         var storyId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertRevision(statement, baseRevision, "odii-audio");
             statement.execute("""
@@ -483,30 +457,10 @@ class AudioMigrationTests {
                 """.formatted(placeId, spotId, reviewStatus));
     }
 
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
-    }
-
     private static int countRows(Statement statement, String sql) throws Exception {
         try (var resultSet = statement.executeQuery(sql)) {
             assertThat(resultSet.next()).isTrue();
             return resultSet.getInt(1);
         }
-    }
-
-    private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(),
-                postgres.getMappedPort(POSTGRES_PORT),
-                DATABASE);
     }
 }

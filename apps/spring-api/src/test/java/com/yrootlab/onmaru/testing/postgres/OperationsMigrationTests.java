@@ -1,12 +1,6 @@
 package com.yrootlab.onmaru.testing.postgres;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -18,34 +12,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OperationsMigrationTests {
 
-    private static final int POSTGRES_PORT = 5432;
-    private static final String DATABASE = "onmaru_test";
     private static final String USERNAME = "onmaru_test";
     private static final String PASSWORD = "onmaru_test";
 
-    private static final GenericContainer<?> postgres = new GenericContainer<>(
-            DockerImageName.parse("postgis/postgis:17-3.5-alpine"))
-            .withExposedPorts(POSTGRES_PORT)
-            .withEnv("POSTGRES_DB", DATABASE)
-            .withEnv("POSTGRES_USER", USERNAME)
-            .withEnv("POSTGRES_PASSWORD", PASSWORD)
-            .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
-
-    @BeforeAll
-    static void startPostgres() {
-        com.yrootlab.onmaru.testing.performance.CiLayerEvidence.measure("testcontainers", "postgres", postgres::start);
-    }
-
-    @AfterAll
-    static void stopPostgres() {
-        postgres.stop();
-    }
-
     @Test
     void migratesSyncOperationsAndOutboxSchema() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -77,10 +51,10 @@ class OperationsMigrationTests {
 
     @Test
     void preventsDuplicateScheduleAttemptsAndRequiresRevisionForWatermark() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var revisionId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertRevision(statement, revisionId, "kto-korean-tour");
             insertRun(statement, UUID.randomUUID(), "kto-korean-tour", 1, revisionId);
@@ -115,10 +89,10 @@ class OperationsMigrationTests {
 
     @Test
     void staleLeaseOwnerCannotFenceWriteAfterGenerationChanges() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var runId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertRun(statement, runId, "kto-korean-tour", 1, null);
             statement.execute("""
@@ -163,13 +137,13 @@ class OperationsMigrationTests {
 
     @Test
     void checkpointAndStagedRevisionAreAtomicInOneTransaction() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var rollbackRevisionId = UUID.randomUUID();
         var rollbackRunId = UUID.randomUUID();
         var committedRevisionId = UUID.randomUUID();
         var committedRunId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD)) {
             connection.setAutoCommit(false);
             try (var statement = connection.createStatement()) {
                 insertRevision(statement, rollbackRevisionId, "rollback-dataset");
@@ -259,30 +233,10 @@ class OperationsMigrationTests {
                 """.formatted(runId, partitionKey, nextPage, seenCount));
     }
 
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
-    }
-
     private static int countRows(Statement statement, String sql) throws Exception {
         try (var resultSet = statement.executeQuery(sql)) {
             assertThat(resultSet.next()).isTrue();
             return resultSet.getInt(1);
         }
-    }
-
-    private static String jdbcUrl() {
-        return "jdbc:postgresql://%s:%d/%s".formatted(
-                postgres.getHost(),
-                postgres.getMappedPort(POSTGRES_PORT),
-                DATABASE);
     }
 }

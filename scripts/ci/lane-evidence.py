@@ -32,9 +32,18 @@ def merge():
     target = Path("apps/ci-summary")
     target.mkdir(parents=True, exist_ok=True)
     seen, events, tasks = set(), [], []
-    for path in sorted(Path("build/lanes").glob("*/summary.json")):
+    # GitHub reruns only failed jobs by default. Keep the newest result per lane in this run.
+    latest = {}
+    paths = Path("build/lanes").glob("junit-lane-*/summary.json")
+    for path in sorted(paths, key=lambda p: int(p.parent.name.rsplit("-", 1)[1])):
+        lane = path.parent.name.split("-")[2]
+        if lane in expected:
+            latest[lane] = path
+    for lane, path in latest.items():
         data = json.loads(path.read_text())
-        expected.remove(data["lane"])
+        if data["lane"] != lane:
+            raise ValueError(f"Incorrect lane {path}")
+        expected.remove(lane)
         tasks.extend(data["tasks"])
         events.extend(data["events"])
         if data["lane"] != "all" and not any(k.startswith("apps/spring-api/") for k in data["suites"]):

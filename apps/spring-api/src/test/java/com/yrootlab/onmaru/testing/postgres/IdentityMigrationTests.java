@@ -48,9 +48,9 @@ class IdentityMigrationTests {
 
     @Test
     void migratesMemberSessionGuestGrantSchema() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -71,11 +71,11 @@ class IdentityMigrationTests {
 
     @Test
     void preventsDuplicateExternalAccountSoFirstLoginCreatesOneMember() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var firstMember = UUID.randomUUID();
         var secondMember = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, firstMember);
             insertMember(statement, secondMember);
@@ -110,10 +110,10 @@ class IdentityMigrationTests {
 
     @Test
     void validSessionViewExcludesExpiredAndRevokedTokens() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var member = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, member);
             statement.execute("""
@@ -143,13 +143,13 @@ class IdentityMigrationTests {
 
     @Test
     void preventsGuestExplorationGrantReplayAcrossMembers() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var firstMember = UUID.randomUUID();
         var secondMember = UUID.randomUUID();
         var guestId = UUID.randomUUID();
         var explorationId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, firstMember);
             insertMember(statement, secondMember);
@@ -177,10 +177,10 @@ class IdentityMigrationTests {
 
     @Test
     void storesOnlyTokenHashesAndRejectsRawTokenLookingValues() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var member = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             insertMember(statement, member);
 
@@ -343,13 +343,6 @@ class IdentityMigrationTests {
                     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
                 )
                 """.formatted(explorationId, guestId));
-    }
-
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        migrateThrough(null);
     }
 
     private static void resetAndMigrateThrough(String target) throws Exception {

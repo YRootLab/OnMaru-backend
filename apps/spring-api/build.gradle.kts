@@ -93,7 +93,10 @@ tasks.named<Test>("test") {
             val path = it.path
             val name = it.name.substringBefore('$').substringBefore('.')
             val owner = when {
-                name in setOf("DatabaseMigrationContractTests", "JourneyMigrationTests", "CatalogMigrationTests",
+                // Run the 30k-place performance contract alongside the lighter schema checks.
+                name == "JdbcTourApiCatalogPublisherTests" -> "schema"
+                name in setOf("StagingFixtureTests", "AiPostgresRuntimeIntegrationTests",
+                    "DatabaseMigrationContractTests", "JourneyMigrationTests", "CatalogMigrationTests",
                     "IdentityMigrationTests", "JdbcResearchJobStoreTests") -> "upgrade"
                 name.contains("Migration") || name.startsWith("RetentionCleanup") -> "schema"
                 "/testing/postgres/" in path || "/testing/transaction/" in path -> "jdbc"

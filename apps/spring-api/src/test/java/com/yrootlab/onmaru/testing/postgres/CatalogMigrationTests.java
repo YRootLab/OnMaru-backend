@@ -42,9 +42,9 @@ class CatalogMigrationTests {
 
     @Test
     void migratesCatalogIdentityRevisionAndSpatialSchema() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             assertThat(countRows(statement, """
                     SELECT COUNT(*)
@@ -70,11 +70,11 @@ class CatalogMigrationTests {
 
     @Test
     void blocksDuplicateSourceWithinProviderButSeparatesProviderCollisions() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var firstPlace = UUID.randomUUID();
         var secondPlace = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("INSERT INTO onmaru.catalog_place_identity (id, created_at) VALUES "
                     + "('" + firstPlace + "', '" + Instant.parse("2026-09-15T00:00:00Z") + "')");
@@ -116,13 +116,13 @@ class CatalogMigrationTests {
 
     @Test
     void enforcesRevisionForeignKeysAndStoresGeographyPoints() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var revisionId = UUID.randomUUID();
         var placeId = UUID.randomUUID();
         var sourceId = UUID.randomUUID();
         var regionId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_regions (id, code, name, level, active)
@@ -182,9 +182,9 @@ class CatalogMigrationTests {
 
     @Test
     void registersOfficialDataLabMappingsWithCompleteActiveProvenance() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_regions (id, parent_id, code, name, level, active) VALUES
@@ -285,12 +285,12 @@ class CatalogMigrationTests {
 
     @Test
     void rejectsDuplicateAndStructurallyInvalidDataLabMappings() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var sidoId = UUID.randomUUID();
         var otherSidoId = UUID.randomUUID();
         var thirdSidoId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_regions (id, parent_id, code, name, level, active) VALUES
@@ -326,10 +326,10 @@ class CatalogMigrationTests {
 
     @Test
     void rejectsActiveDataLabMappingWithoutCompleteProvenance() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var regionId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_regions (id, parent_id, code, name, level, active)
@@ -351,10 +351,10 @@ class CatalogMigrationTests {
 
     @Test
     void rejectsActiveDataLabMappingWhoseProvenanceDiffersFromVerification() throws Exception {
-        resetAndMigrate();
+        String jdbcUrl = SharedPostgresFixture.isolatedDatabaseUrl();
         var regionId = UUID.randomUUID();
 
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD);
+        try (var connection = DriverManager.getConnection(jdbcUrl, USERNAME, PASSWORD);
              var statement = connection.createStatement()) {
             statement.execute("""
                     INSERT INTO onmaru.catalog_regions (id, parent_id, code, name, level, active)
@@ -430,19 +430,6 @@ class CatalogMigrationTests {
                 validTo == null ? "NULL" : "DATE '" + validTo + "'",
                 regionId,
                 level);
-    }
-
-    private static void resetAndMigrate() throws Exception {
-        try (var connection = DriverManager.getConnection(jdbcUrl(), USERNAME, PASSWORD)) {
-            PostgresTestDatabase.reset(connection);
-        }
-        Flyway.configure()
-                .dataSource(jdbcUrl(), USERNAME, PASSWORD)
-                .locations("classpath:db/migration/baseline")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
     }
 
     private static int countRows(java.sql.Statement statement, String sql) throws Exception {
