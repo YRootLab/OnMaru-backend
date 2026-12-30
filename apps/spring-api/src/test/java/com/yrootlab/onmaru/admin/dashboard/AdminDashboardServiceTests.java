@@ -37,6 +37,7 @@ class AdminDashboardServiceTests {
         assertThat(result.stats()).extracting(AdminDashboardService.DashboardMetric::value)
                 .containsExactly(2L, 1L, 1L, 0L, 0L);
         assertThat(result.pipeline().status()).isEqualTo("MISSING");
+        assertThat(result.pipeline().cumulativeFailureRunCount()).isZero();
     }
 
     @Test
@@ -52,7 +53,7 @@ class AdminDashboardServiceTests {
     void exposesLivePipelineStatusInDashboardSummary() {
         var pipeline = new AdminPipelinePort() {
             @Override public AdminPipelineStatus status(String dataset) {
-                return new AdminPipelineStatus(dataset, "RUNNING", null, 2);
+                return new AdminPipelineStatus("1.1", dataset, "RUNNING", null, 2, 7, null, null, null);
             }
 
             @Override public AdminPipelineRunResult run(String dataset) {
@@ -66,6 +67,7 @@ class AdminDashboardServiceTests {
 
         assertThat(result.pipeline().status()).isEqualTo("RUNNING");
         assertThat(result.pipeline().failureCount()).isEqualTo(2);
+        assertThat(result.pipeline().cumulativeFailureRunCount()).isEqualTo(7);
     }
 
     @Test
