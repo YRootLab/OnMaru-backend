@@ -54,10 +54,18 @@ public final class HttpAiPlanExecuteClient implements AiPlanExecuteClient {
         } catch (AiProposalException e) { throw e; } catch (RuntimeException e) { throw invalid(); }
     }
 
+    // Both calls share the run deadline. Keep time for catalog fallback and settlement.
+    static Duration callBudget(Operation operation, Duration remaining, Duration configured) {
+        Duration available = remaining.minusSeconds(3);
+        if (available.isNegative() || available.isZero()) throw failure(WorkerDegradedReason.AI_TIMEOUT);
+        Duration cap = operation == Operation.PLAN && configured.compareTo(Duration.ofSeconds(10)) > 0
+                ? Duration.ofSeconds(10) : configured;
+        return available.compareTo(cap) < 0 ? available : cap;
+    }
+
     private byte[] call(Operation operation, Object body, CallContext context, Versions versions, String progressToken) {
         Duration remaining=Duration.between(clock.instant(),context.deadlineAt());
-        if (remaining.isNegative() || remaining.isZero()) throw failure(WorkerDegradedReason.AI_TIMEOUT);
-        Duration budget=remaining.compareTo(timeout)<0 ? remaining : timeout;
+        Duration budget = callBudget(operation, remaining, timeout);
         final HttpRequest request;
         try {
             var builder=HttpRequest.newBuilder(base.resolve("/internal/v1/journey/"+(operation==Operation.PLAN?"plan":"execute")))

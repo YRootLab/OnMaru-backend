@@ -26,6 +26,7 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
     useradd --system --create-home --home-dir "/home/$USER_NAME" --shell /bin/sh "$USER_NAME"
 fi
 install -o root -g root -m 0755 "$DIR/deployer-command.sh" /usr/local/bin/onmaru-production-deploy-command
+install -o root -g root -m 0755 "$DIR/check-nginx-site.sh" /usr/local/sbin/onmaru-check-nginx-site
 install -o root -g root -m 0755 "$DIR/deploy-blue-green.sh" /usr/local/sbin/onmaru-production-deploy
 install -o root -g root -m 0755 "$DIR/deploy-ai-engine.sh" /usr/local/sbin/onmaru-production-ai-deploy
 install -o root -g root -m 0755 "$DIR/status-blue-green.sh" /usr/local/sbin/onmaru-production-deploy-status

@@ -35,8 +35,9 @@ public final class JdbcJourneyCandidateProvider implements JourneyCandidateProvi
         List<String> excludedPlaceIds = request.explorationId() != null
                 ? contextReader.read(request.explorationId()).excludedPlaceIds()
                 : List.of();
+        boolean hanok = request.queryText() != null && request.queryText().contains("한옥");
         var places = ApprovedPlaceReader.read(
-                dataSource, request.regionCode(), null, null, excludedPlaceIds, MAX_CANDIDATES);
+                dataSource, request.regionCode(), null, null, excludedPlaceIds, MAX_CANDIDATES, hanok);
         List<JourneyCandidate> candidates = places.stream()
                 .map(place -> new JourneyCandidate(place.placeId()))
                 .toList();
