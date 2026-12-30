@@ -65,6 +65,12 @@ public final class TourApiAdminPipelinePort implements AdminPipelinePort {
     }
 
     @Override
+    public java.util.List<FailureGroup> failureSummary() {
+        if (historyReader == null) throw new IllegalStateException("Failure history unavailable");
+        return historyReader.failureSummary();
+    }
+
+    @Override
     public AdminPipelineStatus status(String dataset) {
         requireDataset(dataset);
         var persisted = statusReader.apply(dataset);
