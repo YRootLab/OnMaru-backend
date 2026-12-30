@@ -21,14 +21,14 @@ public class SavedPersistenceConfiguration {
     @Bean
     @Profile("production")
     @ConditionalOnMissingBean(SavedPlaceStore.class)
-    SavedPlaceStore jdbcSavedPlaceStore(DataSource dataSource) {
+    JdbcSavedPlaceStore jdbcSavedPlaceStore(DataSource dataSource) {
         return new JdbcSavedPlaceStore(dataSource);
     }
 
     @Bean
     @Profile("production")
     @ConditionalOnMissingBean(SavedOdiiStoryStore.class)
-    SavedOdiiStoryStore jdbcSavedOdiiStoryStore(DataSource dataSource) {
+    JdbcSavedOdiiStoryStore jdbcSavedOdiiStoryStore(DataSource dataSource) {
         return new JdbcSavedOdiiStoryStore(dataSource);
     }
 

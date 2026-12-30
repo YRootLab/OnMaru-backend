@@ -32,6 +32,11 @@ public final class JdbcSavedPlaceStore implements SavedPlaceStore, SavedPlaceRec
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
+                // Serialize the per-member limit check and duplicate PUTs across instances.
+                try (var lock = connection.prepareStatement("SELECT id FROM onmaru.identity_members WHERE id = ? FOR NO KEY UPDATE")) {
+                    lock.setObject(1, memberId);
+                    lock.execute();
+                }
                 var existing = findSavedAt(connection, memberId, placeId);
                 if (existing.isPresent()) {
                     connection.commit();
@@ -50,7 +55,7 @@ public final class JdbcSavedPlaceStore implements SavedPlaceStore, SavedPlaceRec
                     statement.setObject(1, UUID.randomUUID());
                     statement.setObject(2, memberId);
                     statement.setString(3, placeId);
-                    statement.setObject(4, savedAt);
+                    statement.setObject(4, savedAt.atOffset(java.time.ZoneOffset.UTC));
                     statement.executeUpdate();
                 }
                 connection.commit();
