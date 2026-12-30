@@ -386,6 +386,45 @@ paths:
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
+  /me/stamp-rewards/visit:
+    post:
+      tags: [StampRewards]
+      operationId: creditAppVisit
+      summary: 로그인한 앱 방문을 한국 날짜별 하루 한 번 적립
+      description: 서버 시각으로 결정하며 빈 객체만 받습니다. 기존 활동과 같은 날짜면 중복 적립하지 않습니다.
+      security:
+      - memberSession: []
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+      responses:
+        '200':
+          description: 오늘 적립 상태와 누적 함께한 날
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
   /me/rewards/{code}/claim:
     post:
       tags:

@@ -73,6 +73,19 @@ public final class JdbcStampRewards implements StampRewards {
         return execute(null, c -> read(c, member, now));
     }
 
+    @Override
+    public Progress visit(UUID member, Instant now) {
+        return execute(member, c -> {
+            try (var p = c.prepareStatement("SELECT onmaru.stamp_credit_day(?,'APP_VISIT',?,?)")) {
+                p.setObject(1, member);
+                p.setString(2, now.atZone(KOREA).toLocalDate().toString());
+                p.setTimestamp(3, Timestamp.from(now));
+                p.execute();
+            }
+            return read(c, member, now);
+        });
+    }
+
     private Progress read(Connection c, UUID member, Instant now) throws SQLException {
         try (var p = c.prepareStatement("""
                 WITH totals AS (
