@@ -14,6 +14,7 @@ public record AdminPipelineRun(
         @JsonInclude(JsonInclude.Include.ALWAYS) Instant startedAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) Instant finishedAt,
         long failureCount) {
+    @com.fasterxml.jackson.annotation.JsonProperty("durationSeconds")
     public Long durationSeconds() {
         return startedAt == null || finishedAt == null ? null : Duration.between(startedAt, finishedAt).getSeconds();
     }

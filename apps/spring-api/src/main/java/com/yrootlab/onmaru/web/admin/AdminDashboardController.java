@@ -60,7 +60,7 @@ public final class AdminDashboardController {
         try {
             authenticator.authenticate(authorization);
             LocalDate end = to == null || to.isBlank() ? LocalDate.now(java.time.Clock.systemUTC()) : LocalDate.parse(to);
-            LocalDate start = from == null || from.isBlank() ? end.minusDays(6) : LocalDate.parse(from);
+            LocalDate start = from == null || from.isBlank() ? LocalDate.ofEpochDay(0) : LocalDate.parse(from);
             var summary = dashboardService.summarize(start, end);
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of(
                     "schemaVersion", "1.0",
@@ -69,8 +69,10 @@ public final class AdminDashboardController {
                     "recentReviews", summary.recentReviews(),
                     "pendingReports", summary.pendingReports(),
                     "pipeline", summary.pipeline()));
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | java.time.DateTimeException exception) {
             return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", request);
+        } catch (IllegalStateException exception) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", request);
         } catch (RuntimeException exception) {
             return error(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", request);
         }

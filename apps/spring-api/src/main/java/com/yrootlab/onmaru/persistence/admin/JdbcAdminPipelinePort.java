@@ -19,6 +19,37 @@ public final class JdbcAdminPipelinePort implements AdminPipelinePort {
     public JdbcAdminPipelinePort(DataSource dataSource) { this.dataSource = dataSource; }
 
     @Override
+    public java.util.List<FailureGroup> failureSummary() {
+        String sql = """
+                WITH events(source, code, occurred) AS (
+                    SELECT 'JOURNEY', failure_code, finalized_at FROM onmaru.journey_turn_diagnostics
+                    WHERE failure_code IS NOT NULL AND finalized_at IS NOT NULL
+                    UNION ALL
+                    SELECT 'SYNC', coalesce(error_code,'UNKNOWN'), coalesce(finished_at,started_at,scheduled_for)
+                    FROM onmaru.operations_sync_runs WHERE status = 'FAILED'
+                    UNION ALL
+                    SELECT 'SYNC_ITEM', error_code, occurred_at FROM onmaru.operations_sync_failures
+                ), sanitized AS (
+                    SELECT source, CASE WHEN code ~ '^[A-Z][A-Z0-9_]{0,63}$' THEN code ELSE 'OTHER' END AS code, occurred
+                    FROM events
+                )
+                SELECT source, code, count(*) AS entries, max(occurred) AS latest
+                FROM sanitized GROUP BY source, code ORDER BY latest DESC NULLS LAST, source, code
+                """;
+        try (var connection = dataSource.getConnection(); var statement = connection.prepareStatement(sql)) {
+            statement.setQueryTimeout(5);
+            try (var rows = statement.executeQuery()) {
+                var groups = new java.util.ArrayList<FailureGroup>();
+                while (rows.next()) groups.add(new FailureGroup(rows.getString("source"), rows.getString("code"),
+                        rows.getLong("entries"), optional(rows, "latest")));
+                return groups;
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Failed to read failure history", exception);
+        }
+    }
+
+    @Override
     public AdminPipelineStatus status(String dataset) {
         try (var connection = dataSource.getConnection(); var statement = connection.prepareStatement("""
                 SELECT max(finished_at) FILTER (WHERE status = 'SUCCEEDED') AS last_success_at,
