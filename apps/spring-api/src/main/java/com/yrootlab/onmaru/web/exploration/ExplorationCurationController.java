@@ -60,7 +60,7 @@ class ExplorationCurationController {
     private final InternalAiOperationHeadersFactory headers;
     private final ObjectProvider<CurrentVersions> currentVersions;
     private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(3)).build();
-    private final Map<UUID, JsonNode> cache = new ConcurrentHashMap<>();
+    private final Map<String, JsonNode> cache = new ConcurrentHashMap<>();
     private final Clock clock;
     private final ExecutorService streams = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -90,14 +90,18 @@ class ExplorationCurationController {
             @PathVariable UUID explorationId,
             @PathVariable UUID runId,
             @RequestParam(name = "query", required = false) String query,
+            jakarta.servlet.http.HttpServletRequest request,
             @Parameter(hidden = true) @CookieValue(name = "__Host-onmaru-session", required = false) String sessionToken,
             @Parameter(hidden = true) @CookieValue(name = ExplorationActorResolver.GUEST_COOKIE, required = false) String guestToken) {
+        String locale = "en".equals(request.getAttribute(
+                com.yrootlab.onmaru.web.locale.ApiLocaleFilter.ATTRIBUTE)) ? "en" : "ko";
+        String cacheKey = runId + ":" + locale;
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
         var run = explorationService.getRun(actor, explorationId, runId);
         var snapshot = explorationService.get(actor, explorationId);
         if (run.status() != ExplorationRunStatus.COMPLETED || snapshot.run() == null
                 || !runId.equals(snapshot.run().id()) || snapshot.board() == null) return ok(empty());
-        var cached = cache.get(runId);
+        var cached = cache.get(cacheKey);
         if (cached != null) return ok(cached);
 
         JsonNode board = mapper.valueToTree(snapshotHydrator.hydrate(snapshot).board());
@@ -109,6 +113,7 @@ class ExplorationCurationController {
 
         ObjectNode body = mapper.createObjectNode();
         body.put("runId", runId.toString());
+        body.put("locale", "en".equals(locale) ? "en" : "ko");
         body.put("query", clip(query == null || query.isBlank() ? text(board, "querySummary", "여행 추천") : query, 500));
         body.set("places", places);
         try {
@@ -135,7 +140,7 @@ class ExplorationCurationController {
             result.setAll(metadata);
             if (valid.size() == places.size()) {
                 if (cache.size() >= CACHE_LIMIT) cache.clear();
-                cache.put(runId, result);
+                cache.put(cacheKey, result);
             }
             return ok(result);
         } catch (Exception exception) {
@@ -152,13 +157,17 @@ class ExplorationCurationController {
             @PathVariable UUID explorationId,
             @PathVariable UUID runId,
             @RequestParam(name = "query", required = false) String query,
+            jakarta.servlet.http.HttpServletRequest request,
             @Parameter(hidden = true) @CookieValue(name = "__Host-onmaru-session", required = false) String sessionToken,
             @Parameter(hidden = true) @CookieValue(name = ExplorationActorResolver.GUEST_COOKIE, required = false) String guestToken) {
+        String locale = "en".equals(request.getAttribute(
+                com.yrootlab.onmaru.web.locale.ApiLocaleFilter.ATTRIBUTE)) ? "en" : "ko";
+        String cacheKey = runId + ":" + locale;
         var actor = actorResolver.resolve(sessionToken, guestToken).actor();
         var run = explorationService.getRun(actor, explorationId, runId);
         var snapshot = explorationService.get(actor, explorationId);
         var emitter = new SseEmitter(90_000L);
-        var cached = cache.get(runId);
+        var cached = cache.get(cacheKey);
         boolean ready = run.status() == ExplorationRunStatus.COMPLETED && snapshot.run() != null
                 && runId.equals(snapshot.run().id()) && snapshot.board() != null;
         ArrayNode places = null;
@@ -176,7 +185,7 @@ class ExplorationCurationController {
                 } else if (!ready || placeNodes == null || placeNodes.isEmpty()) {
                     sendEvent(emitter, "done", mapper.createObjectNode().put("generated", false).put("places", 0));
                 } else {
-                    proxy(emitter, runId, requestBody(runId, query, boardNode, placeNodes));
+                    proxy(emitter, runId, requestBody(runId, query, boardNode, placeNodes, locale));
                 }
                 emitter.complete();
             } catch (Exception exception) {
@@ -193,9 +202,10 @@ class ExplorationCurationController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Accel-Buffering", "no").body(emitter);
     }
 
-    private ObjectNode requestBody(UUID runId, String query, JsonNode board, ArrayNode places) {
+    private ObjectNode requestBody(UUID runId, String query, JsonNode board, ArrayNode places, String locale) {
         ObjectNode body = mapper.createObjectNode();
         body.put("runId", runId.toString());
+        body.put("locale", "en".equals(locale) ? "en" : "ko");
         body.put("query", clip(query == null || query.isBlank() ? text(board, "querySummary", "여행 추천") : query, 500));
         body.set("places", places);
         return body;
@@ -219,6 +229,7 @@ class ExplorationCurationController {
             return;
         }
         ObjectNode assembled = mapper.createObjectNode();
+        assembled.put("contentLanguage", body.path("locale").asText("ko"));
         assembled.put("intro", "");
         assembled.put("closing", "");
         ArrayNode assembledPlaces = assembled.putArray("places");
@@ -252,7 +263,7 @@ class ExplorationCurationController {
                                     assembled.set(field, terminal.get(field));
                                 }
                                 if (cache.size() >= CACHE_LIMIT) cache.clear();
-                                cache.put(runId, assembled);
+                                cache.put(runId + ":" + body.path("locale").asText("ko"), assembled);
                             }
                             sendEvent(emitter, "done", terminal);
                             return;

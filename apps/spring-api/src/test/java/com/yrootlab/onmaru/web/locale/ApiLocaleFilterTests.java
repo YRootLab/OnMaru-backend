@@ -16,6 +16,18 @@ class ApiLocaleFilterTests {
         assertThat(ApiLocaleFilter.resolve("fr", "en")).isEqualTo("ko");
         assertThat(ApiLocaleFilter.resolve(null, null)).isEqualTo("ko");
     }
+    @Test void languagePreferenceReachesLegacyContentEndpoints() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/api/v1/odii/stories");
+        request.addHeader("Accept-Language", "en");
+        new ApiLocaleFilter().doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+            assertThat(req.getParameter("language")).isEqualTo("en-US");
+            assertThat(req.getParameterMap().get("language")).containsExactly("en-US");
+        });
+        request.addParameter("language", "ko-KR");
+        new ApiLocaleFilter().doFilter(request, new MockHttpServletResponse(), (req, res) ->
+                assertThat(req.getParameter("language")).isEqualTo("ko-KR"));
+    }
+
     @Test void capturesPreferenceWithoutAdvertisingTranslatedContent() throws Exception {
         var request = new MockHttpServletRequest("GET", "/api/v1/home/course-categories");
         request.addParameter("locale", "en");

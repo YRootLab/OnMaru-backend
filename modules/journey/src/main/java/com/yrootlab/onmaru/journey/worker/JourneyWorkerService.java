@@ -113,7 +113,7 @@ public final class JourneyWorkerService {
                 }
                 degradedReason = exception.degradedReason();
                 engine = JourneyResultEngine.BASELINE;
-                plan = baselinePlanner.plan(candidates);
+                plan = baselinePlanner.plan(candidates, request.queryText());
             }
 
             if (!isRunning(request)) {
