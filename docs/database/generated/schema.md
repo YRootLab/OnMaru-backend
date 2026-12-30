@@ -1290,6 +1290,25 @@ Generated from disposable PostgreSQL 17/PostGIS and Flyway. Do not edit.
 - Index `identity_members_admin_status_page_idx`: `CREATE INDEX identity_members_admin_status_page_idx ON onmaru.identity_members USING btree (status, created_at DESC, id DESC)`
 - Index `identity_members_pkey`: `CREATE UNIQUE INDEX identity_members_pkey ON onmaru.identity_members USING btree (id)`
 
+## onmaru.identity_oauth_grants
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO | gen_random_uuid() |
+| member_id | uuid (uuid) | NO |  |
+| provider | text (text) | NO |  |
+| ciphertext | bytea (bytea) | NO |  |
+| retry_at | timestamp with time zone (timestamptz) | NO | now() |
+| attempts | integer (int4) | NO | 0 |
+| fingerprint | bytea (bytea) | NO |  |
+
+- `identity_oauth_grants_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)`
+- `identity_oauth_grants_member_id_provider_fingerprint_key` (u): `UNIQUE (member_id, provider, fingerprint)`
+- `identity_oauth_grants_pkey` (p): `PRIMARY KEY (id)`
+- `identity_oauth_grants_provider_check` (c): `CHECK (provider = ANY (ARRAY['GOOGLE'::text, 'NAVER'::text, 'APPLE'::text]))`
+- Index `identity_oauth_grants_member_id_provider_fingerprint_key`: `CREATE UNIQUE INDEX identity_oauth_grants_member_id_provider_fingerprint_key ON onmaru.identity_oauth_grants USING btree (member_id, provider, fingerprint)`
+- Index `identity_oauth_grants_pkey`: `CREATE UNIQUE INDEX identity_oauth_grants_pkey ON onmaru.identity_oauth_grants USING btree (id)`
+
 ## onmaru.identity_oauth_states
 
 | Column | Type | Nullable | Default |

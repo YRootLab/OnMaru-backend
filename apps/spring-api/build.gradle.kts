@@ -28,6 +28,7 @@ dependencyManagement {
 }
 
 dependencies {
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11.1")
     implementation(project(":adapters:persistence-jdbc"))
     implementation(project(":adapters:tourism-api"))
     implementation(project(":adapters:persistence-jdbc"))
