@@ -36,6 +36,23 @@ public final class AdminUserController {
         this.cursorCodec = cursorCodec;
     }
 
+    @Operation(summary = "소셜 가입 경로별 신규 회원 집계 (한국 시간)")
+    @GetMapping("/api/v1/admin/users/signup-counts")
+    public ResponseEntity<?> signupCounts(@RequestHeader(name = "Authorization", required = false) String authorization,
+                                          HttpServletRequest request) {
+        try {
+            authenticator.authenticate(authorization);
+        } catch (RuntimeException exception) {
+            return error(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", request);
+        }
+        try {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(Map.of("items", memberStore.signupCounts()));
+        } catch (IllegalStateException exception) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", request);
+        }
+    }
+
     @Operation(summary = "관리자 회원 목록 조회")
     @GetMapping("/api/v1/admin/users")
     public ResponseEntity<?> users(

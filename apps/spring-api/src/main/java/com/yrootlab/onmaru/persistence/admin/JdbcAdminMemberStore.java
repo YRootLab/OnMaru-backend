@@ -19,6 +19,41 @@ public final class JdbcAdminMemberStore implements AdminMemberStore {
         this.dataSource = dataSource;
     }
 
+    // JdbcIdentityStore writes the same timestamp for a new member and its first identity.
+    @Override
+    public List<SignupCount> signupCounts() {
+        String sql = """
+                WITH signup AS (
+                    SELECT m.id, (m.created_at AT TIME ZONE 'Asia/Seoul')::date AS joined,
+                           CASE WHEN count(DISTINCT a.provider) = 1 THEN upper(min(a.provider::text))
+                                ELSE 'UNKNOWN' END AS provider
+                    FROM onmaru.identity_members m
+                    LEFT JOIN onmaru.identity_external_accounts a
+                      ON a.member_id=m.id AND a.created_at=m.created_at
+                    WHERE m.created_at <= now()
+                    GROUP BY m.id, m.created_at
+                ), days AS (SELECT (now() AT TIME ZONE 'Asia/Seoul')::date AS today)
+                SELECT provider, count(*) FILTER (WHERE joined=today) AS daily,
+                       count(*) FILTER (WHERE joined>=today-6) AS recent,
+                       count(*) FILTER (WHERE joined BETWEEN today-13 AND today-7) AS previous,
+                       count(*) AS total
+                FROM signup CROSS JOIN days
+                WHERE provider IN ('KAKAO','NAVER','GOOGLE','APPLE')
+                GROUP BY provider
+                """;
+        try (var connection = dataSource.getConnection(); var statement = connection.prepareStatement(sql)) {
+            statement.setQueryTimeout(5);
+            try (var rows = statement.executeQuery()) {
+                var result = new ArrayList<SignupCount>();
+                while (rows.next()) result.add(new SignupCount(rows.getString("provider"), rows.getLong("daily"),
+                        rows.getLong("recent"), rows.getLong("previous"), rows.getLong("total")));
+                return result;
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Failed to read signups", exception);
+        }
+    }
+
     @Override
     public List<AdminMember> find(String status, int limit) {
         StringBuilder sql = new StringBuilder("""
