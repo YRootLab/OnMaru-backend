@@ -10278,6 +10278,132 @@
     "table_schema" : "onmaru",
     "udt_name" : "timestamptz"
   }, {
+    "column_default" : "gen_random_uuid()",
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "member_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "endpoint",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "p256dh",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "auth_secret",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "subscribed_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "gen_random_uuid()",
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "device_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "topic",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "event_key",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "available_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : null,
+    "column_name" : "expires_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "0",
+    "column_name" : "attempts",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "result",
+    "data_type" : "text",
+    "is_nullable" : "YES",
+    "ordinal_position" : 8,
+    "table_name" : "push_outbox",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
     "column_default" : "true",
     "column_name" : "singleton",
     "data_type" : "boolean",
@@ -17567,6 +17693,62 @@
     "schema_name" : "onmaru",
     "table_name" : "planner_turns"
   }, {
+    "definition" : "UNIQUE (endpoint)",
+    "kind" : "u",
+    "name" : "push_devices_endpoint_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "push_devices"
+  }, {
+    "definition" : "FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "push_devices_member_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "push_devices"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "push_devices_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "push_devices"
+  }, {
+    "definition" : "FOREIGN KEY (device_id) REFERENCES onmaru.push_devices(id) ON DELETE CASCADE",
+    "kind" : "f",
+    "name" : "push_outbox_device_id_fkey",
+    "referenced_table" : "onmaru.push_devices",
+    "schema_name" : "onmaru",
+    "table_name" : "push_outbox"
+  }, {
+    "definition" : "UNIQUE (device_id, topic, event_key)",
+    "kind" : "u",
+    "name" : "push_outbox_device_id_topic_event_key_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "push_outbox"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "push_outbox_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "push_outbox"
+  }, {
+    "definition" : "CHECK (result = ANY (ARRAY['sent'::text, 'failed'::text]))",
+    "kind" : "c",
+    "name" : "push_outbox_result_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "push_outbox"
+  }, {
+    "definition" : "CHECK (topic = ANY (ARRAY['weekly'::text, 'festival'::text, 'review'::text, 'departure'::text, 'edit'::text]))",
+    "kind" : "c",
+    "name" : "push_outbox_topic_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "push_outbox"
+  }, {
     "definition" : "PRIMARY KEY (singleton)",
     "kind" : "p",
     "name" : "selected_discovery_active_pkey",
@@ -20962,6 +21144,41 @@
     "schemaname" : "onmaru",
     "tablename" : "planner_turns"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX push_devices_endpoint_key ON onmaru.push_devices USING btree (endpoint)",
+    "indexname" : "push_devices_endpoint_key",
+    "schemaname" : "onmaru",
+    "tablename" : "push_devices"
+  }, {
+    "indexdef" : "CREATE INDEX push_devices_member ON onmaru.push_devices USING btree (member_id)",
+    "indexname" : "push_devices_member",
+    "schemaname" : "onmaru",
+    "tablename" : "push_devices"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX push_devices_pkey ON onmaru.push_devices USING btree (id)",
+    "indexname" : "push_devices_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "push_devices"
+  }, {
+    "indexdef" : "CREATE INDEX push_cleanup ON onmaru.push_outbox USING btree (expires_at)",
+    "indexname" : "push_cleanup",
+    "schemaname" : "onmaru",
+    "tablename" : "push_outbox"
+  }, {
+    "indexdef" : "CREATE INDEX push_due ON onmaru.push_outbox USING btree (available_at) WHERE (result IS NULL)",
+    "indexname" : "push_due",
+    "schemaname" : "onmaru",
+    "tablename" : "push_outbox"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX push_outbox_device_id_topic_event_key_key ON onmaru.push_outbox USING btree (device_id, topic, event_key)",
+    "indexname" : "push_outbox_device_id_topic_event_key_key",
+    "schemaname" : "onmaru",
+    "tablename" : "push_outbox"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX push_outbox_pkey ON onmaru.push_outbox USING btree (id)",
+    "indexname" : "push_outbox_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "push_outbox"
+  }, {
     "indexdef" : "CREATE UNIQUE INDEX selected_discovery_active_pkey ON onmaru.selected_discovery_active USING btree (singleton)",
     "indexname" : "selected_discovery_active_pkey",
     "schemaname" : "onmaru",
@@ -21875,6 +22092,14 @@
     "table_type" : "BASE TABLE"
   }, {
     "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "push_devices",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "push_outbox",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {

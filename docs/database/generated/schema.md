@@ -3071,6 +3071,47 @@ END), name, public_id) WHERE active`
 - Index `planner_turns_owner_id_plan_id_op_id_key`: `CREATE UNIQUE INDEX planner_turns_owner_id_plan_id_op_id_key ON onmaru.planner_turns USING btree (owner_id, plan_id, op_id)`
 - Index `planner_turns_pkey`: `CREATE UNIQUE INDEX planner_turns_pkey ON onmaru.planner_turns USING btree (id)`
 
+## onmaru.push_devices
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO | gen_random_uuid() |
+| member_id | uuid (uuid) | NO |  |
+| endpoint | character varying (varchar) | NO |  |
+| p256dh | character varying (varchar) | NO |  |
+| auth_secret | character varying (varchar) | NO |  |
+| subscribed_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `push_devices_endpoint_key` (u): `UNIQUE (endpoint)`
+- `push_devices_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
+- `push_devices_pkey` (p): `PRIMARY KEY (id)`
+- Index `push_devices_endpoint_key`: `CREATE UNIQUE INDEX push_devices_endpoint_key ON onmaru.push_devices USING btree (endpoint)`
+- Index `push_devices_member`: `CREATE INDEX push_devices_member ON onmaru.push_devices USING btree (member_id)`
+- Index `push_devices_pkey`: `CREATE UNIQUE INDEX push_devices_pkey ON onmaru.push_devices USING btree (id)`
+
+## onmaru.push_outbox
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| id | uuid (uuid) | NO | gen_random_uuid() |
+| device_id | uuid (uuid) | NO |  |
+| topic | text (text) | NO |  |
+| event_key | text (text) | NO |  |
+| available_at | timestamp with time zone (timestamptz) | NO | now() |
+| expires_at | timestamp with time zone (timestamptz) | NO |  |
+| attempts | integer (int4) | NO | 0 |
+| result | text (text) | YES |  |
+
+- `push_outbox_device_id_fkey` (f): `FOREIGN KEY (device_id) REFERENCES onmaru.push_devices(id) ON DELETE CASCADE`
+- `push_outbox_device_id_topic_event_key_key` (u): `UNIQUE (device_id, topic, event_key)`
+- `push_outbox_pkey` (p): `PRIMARY KEY (id)`
+- `push_outbox_result_check` (c): `CHECK (result = ANY (ARRAY['sent'::text, 'failed'::text]))`
+- `push_outbox_topic_check` (c): `CHECK (topic = ANY (ARRAY['weekly'::text, 'festival'::text, 'review'::text, 'departure'::text, 'edit'::text]))`
+- Index `push_cleanup`: `CREATE INDEX push_cleanup ON onmaru.push_outbox USING btree (expires_at)`
+- Index `push_due`: `CREATE INDEX push_due ON onmaru.push_outbox USING btree (available_at) WHERE (result IS NULL)`
+- Index `push_outbox_device_id_topic_event_key_key`: `CREATE UNIQUE INDEX push_outbox_device_id_topic_event_key_key ON onmaru.push_outbox USING btree (device_id, topic, event_key)`
+- Index `push_outbox_pkey`: `CREATE UNIQUE INDEX push_outbox_pkey ON onmaru.push_outbox USING btree (id)`
+
 ## onmaru.selected_discovery_active
 
 | Column | Type | Nullable | Default |

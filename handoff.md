@@ -243,3 +243,5 @@ V076·일기 삽화 0.9 적용. Docker 통합 3장 생성 응답 + 1장 429 대�
 
 ## #1042 주간 추천
 feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통과. #490 발송 범위 별도 확인 중.
+
+# 재방문 웹푸시 feature/1042-push · FE #490 / BE #1042 구현 및 검증
