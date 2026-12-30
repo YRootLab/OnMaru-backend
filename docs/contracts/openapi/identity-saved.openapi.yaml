@@ -112,6 +112,33 @@ paths:
             Set-Cookie:
               schema:
                 type: string
+  /auth/{provider}/login:
+    servers: [{url: /}]
+    get:
+      tags: [Auth]
+      operationId: startSocialLogin
+      summary: 활성화된 소셜 로그인 시작
+      parameters:
+        - {name: provider, in: path, required: true, schema: {type: string, enum: [google, naver, apple]}}
+        - {name: returnTo, in: query, schema: {type: string, default: /discover}}
+        - {name: explorationId, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '302': {description: 제공자 인가 화면으로 이동}
+        '404': {description: 비활성 제공자}
+  /auth/{provider}/callback:
+    servers: [{url: /}]
+    get:
+      tags: [Auth]
+      operationId: completeSocialLogin
+      summary: 인가 코드와 일회용 상태 검증 후 FE 복귀
+      parameters:
+        - {name: provider, in: path, required: true, schema: {type: string, enum: [google, naver, apple]}}
+        - {name: code, in: query, schema: {type: string}}
+        - {name: state, in: query, schema: {type: string}}
+        - {name: error, in: query, schema: {type: string}}
+      responses:
+        '303': {description: 성공 시 세션 쿠키 발급 후 복귀하거나 실패 상태로 복귀}
+        '404': {description: 비활성 제공자}
   /auth/logout:
     post:
       tags: [Auth]

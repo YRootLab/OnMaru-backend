@@ -5,6 +5,7 @@ import com.yrootlab.onmaru.identity.lifecycle.MemberAccessPolicy;
 import com.yrootlab.onmaru.identity.profile.MemberProfileGenerator;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.UUID;
 import java.time.Duration;
 import java.util.Base64;
 
@@ -65,26 +66,36 @@ public final class OAuthLoginService {
     }
 
     public OAuthLoginResult completeLogin(CompleteOAuthLoginCommand command) {
+        return completeLogin(command.expectedProvider(), command.state(), command.browserNonce(), command.pkceVerifier(),
+                () -> new VerifiedLogin(command.externalIdentity(), ignored -> {}));
+    }
+
+    public record VerifiedLogin(ExternalIdentity identity, java.util.function.Consumer<UUID> beforeSession) {}
+
+    public OAuthLoginResult completeLogin(OAuthProvider provider, String rawState, String nonce, String verifier,
+                                          java.util.function.Supplier<VerifiedLogin> exchange) {
         var now = clock.instant();
-        if (!command.expectedProvider().matches(command.externalIdentity())) {
-            throw new OAuthStateRejectedException("issuer does not match expected provider");
-        }
         var state = store.consumeOAuthState(
-                        tokenHasher.hash(command.state()),
-                        command.expectedProvider().name(),
-                        tokenHasher.hash(command.browserNonce()),
-                        tokenHasher.hash(command.pkceVerifier()),
+                        tokenHasher.hash(rawState),
+                        provider.name(),
+                        tokenHasher.hash(nonce),
+                        tokenHasher.hash(verifier),
                         now)
                 .orElseThrow(() -> new OAuthStateRejectedException("invalid oauth state"));
-        store.findLinkedMemberId(command.externalIdentity()).ifPresent(linkedMemberId -> {
+        var login = exchange.get();
+        if (!provider.matches(login.identity())) {
+            throw new OAuthStateRejectedException("issuer does not match expected provider");
+        }
+        store.findLinkedMemberId(login.identity()).ifPresent(linkedMemberId -> {
             if (!accessPolicy.allows(linkedMemberId, now)) {
                 throw new MemberAccessDeniedException();
             }
         });
-        var memberId = store.linkExternalIdentity(command.externalIdentity(), profileGenerator::generate, now);
+        var memberId = store.linkExternalIdentity(login.identity(), profileGenerator::generate, now);
         if (!accessPolicy.allows(memberId, now)) {
             throw new MemberAccessDeniedException();
         }
+        login.beforeSession().accept(memberId);
         var sessionToken = randomToken();
         var expiresAt = now.plus(SESSION_TTL);
         store.saveSession(new SessionRecord(tokenHasher.hash(sessionToken), memberId, now, now, expiresAt));
