@@ -352,3 +352,7 @@ planner_catalog_rank_prefix는 활성 장소를 한옥 우선, 이름, 공개 ID
 V079 검색 인덱스 이후 stamp_activity_days, stamp_reward_definitions, stamp_reward_claims, stamp_reward_equipment, stamp_listening을 생성한다. 플랜 첫 저장과 일기 성공을 포함한 활동일은 한국 날짜로 하루 한 건이다. 상세 제약은 generated/schema.md 참조.
 
 통합 V080 구조는 [DBML](planner-stamp.dbml)과 [전체](azimutt/exports/onmaru-integrated-v080.pdf), [플래너](azimutt/exports/onmaru-planner-v080.pdf), [수결첩](azimutt/exports/onmaru-stamp-v080.pdf) 도면에서 확인한다. 재생성은 python3 scripts/database/plan_stamp_erd.py로 수행한다.
+
+## 로그인 앱 방문 활동일 (#1095)
+
+V083은 stamp_activity_days.source에 APP_VISIT를 추가한다. 로그인한 회원의 방문 API가 서버 시각을 Asia/Seoul 날짜로 변환하여 기존 stamp_credit_day 함수를 호출한다. 기존 회원·날짜 기본키와 회원별 트랜잭션 잠금으로 반복·동시 방문 및 체크인·기존 활동과의 중복을 방지한다. 과거 활동일과 인장·보상은 유지하며, 방문만으로 지역 인장을 지급하지 않는다. 하루를 쉬어도 누적 일수는 초기화하지 않는다.

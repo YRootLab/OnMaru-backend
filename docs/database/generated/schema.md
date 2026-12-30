@@ -3341,7 +3341,7 @@ END), name, public_id) WHERE active`
 - `stamp_activity_days_member_id_fkey` (f): `FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id) ON DELETE CASCADE`
 - `stamp_activity_days_member_id_source_source_id_key` (u): `UNIQUE (member_id, source, source_id)`
 - `stamp_activity_days_pkey` (p): `PRIMARY KEY (member_id, activity_date)`
-- `stamp_activity_days_source_check` (c): `CHECK (source = ANY (ARRAY['CHECK_IN'::text, 'AUDIO_COMPLETE'::text, 'PLAN_CREATE'::text, 'REVIEW_CREATE'::text, 'DIARY_CREATE'::text]))`
+- `stamp_activity_days_source_check` (c): `CHECK (source = ANY (ARRAY['CHECK_IN'::text, 'AUDIO_COMPLETE'::text, 'PLAN_CREATE'::text, 'REVIEW_CREATE'::text, 'DIARY_CREATE'::text, 'APP_VISIT'::text]))`
 - `stamp_activity_days_source_id_check` (c): `CHECK (length(source_id) >= 1 AND length(source_id) <= 160)`
 - Index `stamp_activity_days_member_id_source_source_id_key`: `CREATE UNIQUE INDEX stamp_activity_days_member_id_source_source_id_key ON onmaru.stamp_activity_days USING btree (member_id, source, source_id)`
 - Index `stamp_activity_days_pkey`: `CREATE UNIQUE INDEX stamp_activity_days_pkey ON onmaru.stamp_activity_days USING btree (member_id, activity_date)`

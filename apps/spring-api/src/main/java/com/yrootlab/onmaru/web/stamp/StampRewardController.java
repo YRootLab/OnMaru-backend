@@ -67,6 +67,18 @@ public final class StampRewardController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(rewards.progress(member(session), clock.instant()));
     }
 
+    @PrivateResponse
+    @PostMapping("/api/v1/me/stamp-rewards/visit")
+    @Operation(summary = "로그인 앱 방문 적립", description = "서버의 한국 날짜별 하루 한 번 적립합니다. 본문은 빈 객체이며 날짜를 지정할 수 없습니다.")
+    ResponseEntity<?> visit(@CookieValue(name = SESSION, required = false) String session,
+                            @RequestHeader(name = IdempotencyKey.HEADER, required = false) String key,
+                            @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        return write(session, key, body, request, id -> {
+            if (!body.isEmpty()) throw invalid();
+            return IdempotentResponse.ok(rewards.visit(id, clock.instant()));
+        });
+    }
+
     record Claim(boolean equip) {}
     record Selection(@Schema(nullable = true) String code) {}
     record Playback(UUID sessionId, String storyId, int positionSeconds) {}
