@@ -1,3 +1,4 @@
+import argparse
 import json
 import random
 import datetime
@@ -22,12 +23,15 @@ NOUNS = [
 ]
 
 random.seed(42)
-now = datetime.datetime.now(datetime.timezone.utc)
+import os
+now = (datetime.datetime.fromtimestamp(int(os.environ["SOURCE_DATE_EPOCH"]), datetime.timezone.utc)
+       if "SOURCE_DATE_EPOCH" in os.environ else datetime.datetime.now(datetime.timezone.utc))
 
+names = random.sample([f"{a} {b}" for a in PREFIXES[:30] for b in NOUNS], 150)
 users = []
 for i in range(55, 205):
     member_id = f"54500700-0000-4000-8000-{i+1:012d}"
-    nickname = f"{random.choice(PREFIXES)} {random.choice(NOUNS)} {random.randint(10, 999)}"
+    nickname = names[i - 55]
     char_id = f"CHARACTER_{random.randint(1, 10):02d}"
     bg_id = f"BACKGROUND_{random.randint(1, 10):02d}"
     # 유저 생성일은 올해 초 이전(290~350일 전)으로 설정하여 연초 작성 후기보다 앞서도록 함
@@ -154,7 +158,18 @@ shuffled_hanoks = list(hanoks)
 random.shuffle(shuffled_hanoks)
 place_pool = list(shuffled_hanoks)
 remaining = TOTAL_REVIEWS - len(place_pool)
-place_pool.extend(random.choices(shuffled_hanoks, k=remaining))
+parser = argparse.ArgumentParser()
+parser.add_argument("--popularity", help="실제 저장 수 JSON {public_place_id: count}")
+args = parser.parse_args()
+counts = {}
+if args.popularity:
+    with open(args.popularity, encoding="utf-8") as source:
+        counts = json.load(source)
+    if not set(counts).issubset({p["placeId"] for p in hanoks}) or any(
+            type(n) is not int or n < 0 for n in counts.values()):
+        raise ValueError("등록된 장소 ID와 음수가 아닌 정수만 허용합니다")
+weights = [1 + min(4, counts.get(p["placeId"], 0) ** 0.5) for p in shuffled_hanoks]
+place_pool.extend(random.choices(shuffled_hanoks, weights=weights, k=remaining))
 random.shuffle(place_pool)
 
 for i in range(TOTAL_REVIEWS):
@@ -298,7 +313,7 @@ sql_lines.append("-- 2. Virtual Member Profiles Creation")
 for u in users:
     sql_lines.append(f"INSERT INTO onmaru.identity_member_profiles (member_id, display_name, character_id, background_id, created_at, updated_at) "
                      f"VALUES ('{u['id']}', '{u['nickname']}', '{u['character_id']}', '{u['background_id']}', '{u['created_at']}'::timestamptz, '{u['created_at']}'::timestamptz) "
-                     f"ON CONFLICT (member_id) DO UPDATE SET display_name = EXCLUDED.display_name, character_id = EXCLUDED.character_id, background_id = EXCLUDED.background_id;")
+                     f"ON CONFLICT (member_id) DO NOTHING;")
 
 sql_lines.append("")
 sql_lines.append("-- 3. Seed 2,000 Unique Reviews")
@@ -333,11 +348,11 @@ INSERT INTO onmaru.community_visit_reviews (
     id, member_id, place_id, text, status, created_at, mood, score, tags,
     public_place_id, place_name, region_code, latitude, longitude
 )
-SELECT 
+SELECT
     t.id,
     t.member_id,
     p.place_id,
-    t.text,
+    '[예시] ' || t.text,
     'PUBLISHED' AS status,
     t.created_at,
     t.mood,
@@ -345,31 +360,30 @@ SELECT
     t.tags,
     t.public_place_id,
     t.place_name,
-    region.code AS region_code,
+    resolved.code AS region_code,
     t.latitude,
     t.longitude
 FROM temp_seed_reviews_2000 t
 JOIN onmaru.catalog_place_public_ids p ON p.public_id = t.public_place_id
-LEFT JOIN (
-    SELECT DISTINCT ON (projection.public_id) projection.public_id, projection.sigungu_code
-    FROM onmaru.map_place_read_projection projection
-    JOIN onmaru.catalog_active_datasets active ON active.revision_id = projection.revision_id
-    ORDER BY projection.public_id, projection.revision_id
-) mp ON mp.public_id = t.public_place_id
-LEFT JOIN onmaru.catalog_region_source_codes region_source
-  ON region_source.provider = 'KTO_DATALAB'
- AND region_source.dataset = 'visitor'
- AND region_source.source_code = 'SIGUNGU:' || mp.sigungu_code
- AND region_source.valid_to IS NULL
-LEFT JOIN onmaru.catalog_regions region
-  ON region.id = region_source.region_id AND region.active
-ON CONFLICT (id) DO UPDATE SET
-    text = EXCLUDED.text,
-    mood = EXCLUDED.mood,
-    score = EXCLUDED.score,
-    tags = EXCLUDED.tags,
-    created_at = EXCLUDED.created_at,
-    region_code = EXCLUDED.region_code;
+JOIN (
+SELECT projection.public_id, projection.place_id, min(region.code) AS code
+FROM onmaru.map_place_read_projection projection
+JOIN onmaru.catalog_active_datasets active ON active.revision_id = projection.revision_id
+LEFT JOIN onmaru.catalog_region_source_codes src
+  ON src.provider = 'KTO_DATALAB' AND src.dataset = 'visitor' AND src.valid_to IS NULL
+ AND src.source_code = 'SIGUNGU:' || CASE
+     WHEN projection.sigungu_code ~ '^[0-9]{2}:[0-9]{1,3}$'
+       THEN split_part(projection.sigungu_code, ':', 1) || lpad(split_part(projection.sigungu_code, ':', 2), 3, '0')
+     WHEN projection.sigungu_code ~ '^[0-9]{5}$' THEN projection.sigungu_code END
+JOIN onmaru.catalog_regions region
+  ON (region.id = src.region_id OR region.code = projection.sigungu_code)
+ AND region.active AND region.level = 'SIGUNGU'
+JOIN onmaru.catalog_regions parent
+  ON parent.id = region.parent_id AND parent.active AND parent.level = 'SIDO'
+GROUP BY projection.public_id, projection.place_id
+HAVING count(DISTINCT region.code) = 1
+) resolved ON resolved.public_id = p.public_id AND resolved.place_id = p.place_id
+ON CONFLICT (id) DO NOTHING;
 
 SELECT count(*) AS total_seeded_reviews_now FROM onmaru.community_visit_reviews WHERE id::text LIKE '54500700-%';
 COMMIT;

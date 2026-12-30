@@ -9,12 +9,20 @@ import com.yrootlab.onmaru.community.region.RegionProjection;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 final class CatalogRegionCatalogAdapter implements RegionCatalog {
 
     private final RegionBoundaryStore store;
 
+    private final Supplier<List<RegionProjection>> registry;
+
     CatalogRegionCatalogAdapter(RegionBoundaryStore store) {
+        this(store, null);
+    }
+
+    CatalogRegionCatalogAdapter(RegionBoundaryStore store, Supplier<List<RegionProjection>> registry) {
+        this.registry = registry;
         this.store = store;
     }
 
@@ -25,6 +33,9 @@ final class CatalogRegionCatalogAdapter implements RegionCatalog {
 
     @Override
     public List<RegionProjection> regions() {
+        if (registry != null) {
+            return registry.get();
+        }
         return store.activeRevision()
                 .map(revision -> revision.boundaries().stream().map(this::map).toList())
                 .orElseGet(List::of);

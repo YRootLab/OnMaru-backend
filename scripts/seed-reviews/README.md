@@ -33,3 +33,9 @@ docker exec -i lightsail-postgres-1 psql -U onmaru_migration_login -d onmaru < s
 ```bash
 psql "postgresql://[USER]:[PASSWORD]@[HOST]:[PORT]/[DB]" -f scripts/seed-reviews/seed-warmth-reviews-2000.sql
 ```
+
+## #865 예시 후기와 지역 복구
+
+- 기존 데이터에는 신규 적재 대신 `repair-review-regions.sql`만 사용한다. 후기와 작성자 양쪽의 예약 UUID를 검사하고, 활성 장소의 내부 ID와 공개 ID가 모두 일치하며 시군구가 하나로 확인될 때만 지역을 교체한다. 예시 본문에 [예시]를 붙이고 숫자로 끝나는 시드 닉네임을 변경한다. 재실행해도 장소, 작성자, 방문 좌표는 유지된다.
+- 신규 시연 데이터는 저장소 루트에서 `SOURCE_DATE_EPOCH=1798588800 python3 scripts/seed-reviews/generate_reviews_2000.py`로 재현한다. 1,080곳에 한 건씩 배정한 뒤 나머지 920건을 추첨한다. 검증된 저장 수가 있으면 `--popularity counts.json`으로 장소 공개 ID별 저장 수 객체를 전달한다. 가중치는 1 + 저장 수 제곱근으로 최대 5이며 미제공 시 균등 추첨한다.
+- 신규 SQL은 확인되지 않은 지역을 제외하고 기존 ID를 덮어쓰지 않는다. 적재 후 실제 건수를 확인한다. 예시 데이터는 실제 방문 실적의 근거로 사용하지 않는다.
