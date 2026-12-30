@@ -14,6 +14,29 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 class PublicContentLocalizationAdviceTests {
     private final ObjectMapper mapper=new ObjectMapper();
 
+    @org.springframework.web.bind.annotation.RestController
+    static class CatalogController {
+        @org.springframework.web.bind.annotation.GetMapping("/api/v1/home/curated-courses")
+        Map<String,Object> courses() { return Map.of("items",List.of(Map.of("name","조용한 한옥","placeId","p1"))); }
+    }
+
+    @Test void jackson3HttpResponseActuallyRunsLocalizationAndSerializesPlainJson() throws Exception {
+        var translator=mock(PublicContentLocalizer.class);
+        when(translator.translate(anyCollection())).thenReturn(Map.of("조용한 한옥","Quiet Hanok"));
+        var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new CatalogController())
+            .setControllerAdvice(new PublicContentLocalizationAdvice(translator,mapper))
+            .setMessageConverters(new org.springframework.http.converter.json.JacksonJsonHttpMessageConverter())
+            .build();
+        var response=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .get("/api/v1/home/curated-courses").header("Accept-Language","en")).andReturn().getResponse();
+        assertEquals(200,response.getStatus());
+        var json=mapper.readTree(response.getContentAsString());
+        assertEquals("Quiet Hanok",json.at("/items/0/name").asText());
+        assertEquals("p1",json.at("/items/0/placeId").asText());
+        assertEquals("COMPLETE",json.at("/contentLocalization/status").asText());
+        assertEquals("en",response.getHeader("Content-Language"));
+    }
+
     @Test void translatesPublicFieldsWithoutChangingIdentityOrSourceAudio() throws Exception {
         var translator=mock(PublicContentLocalizer.class);
         when(translator.translate(anyCollection())).thenReturn(Map.of("서울","Seoul","조용한 한옥","Quiet Hanok"));
@@ -22,8 +45,8 @@ class PublicContentLocalizationAdviceTests {
         request.addHeader("Accept-Language","en");
         var response=new MockHttpServletResponse();
         var original=mapper.readTree("{\"items\":[{\"id\":\"원문-ID\",\"name\":\"조용한 한옥\",\"regionName\":\"서울\",\"language\":\"ko-KR\",\"lat\":37.5}]}");
-        var result=(com.fasterxml.jackson.databind.JsonNode)advice.beforeBodyWrite(original,null,MediaType.APPLICATION_JSON,
-                MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),new ServletServerHttpResponse(response));
+        var result=mapper.valueToTree(advice.beforeBodyWrite(original,null,MediaType.APPLICATION_JSON,
+                MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),new ServletServerHttpResponse(response)));
         assertEquals("Quiet Hanok",result.at("/items/0/name").asText());
         assertEquals("원문-ID",result.at("/items/0/id").asText());
         assertEquals("ko-KR",result.at("/items/0/language").asText());
@@ -56,9 +79,9 @@ class PublicContentLocalizationAdviceTests {
         request.addHeader("Accept-Language","en");
         var body=mapper.readTree("{\"title\":\"개인 질문\",\"board\":{\"querySummary\":\"개인 조건\",\"resources\":[{\"ref\":{\"type\":\"PLACE\",\"id\":\"p1\"},\"title\":\"공개 한옥\"}]}}");
         ((com.fasterxml.jackson.databind.node.ObjectNode)body.at("/board/resources/0")).putObject("reviews").put("description","후기 원문");
-        var result=(com.fasterxml.jackson.databind.JsonNode)advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
+        var result=mapper.valueToTree(advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
             MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),
-            new ServletServerHttpResponse(new MockHttpServletResponse()));
+            new ServletServerHttpResponse(new MockHttpServletResponse())));
         assertEquals("개인 질문",result.path("title").asText());
         assertEquals("Public Hanok",result.at("/board/resources/0/title").asText());
         verify(translator).translate(List.of("공개 한옥"));
@@ -73,9 +96,9 @@ class PublicContentLocalizationAdviceTests {
         request.addHeader("Accept-Language","en");
         var body=mapper.createObjectNode();
         var item=body.putArray("items").addObject().put("resourceType","PLACE").put("name","공개 한옥").put("regionName","서울").put("description","개인 메모");
-        var result=(com.fasterxml.jackson.databind.JsonNode)advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
+        var result=mapper.valueToTree(advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
             MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),
-            new ServletServerHttpResponse(new MockHttpServletResponse()));
+            new ServletServerHttpResponse(new MockHttpServletResponse())));
         assertEquals("Public Hanok",result.at("/items/0/name").asText());
         assertEquals("개인 메모",result.at("/items/0/description").asText());
         assertEquals("공개 한옥",item.path("name").asText());
@@ -88,9 +111,9 @@ class PublicContentLocalizationAdviceTests {
         var advice=new PublicContentLocalizationAdvice(translator,mapper);
         var request=new MockHttpServletRequest("GET","/api/v1/hanoks");
         request.addHeader("Accept-Language","en");
-        var result=(com.fasterxml.jackson.databind.JsonNode)advice.beforeBodyWrite(Map.of("name","한옥"),null,
+        var result=mapper.valueToTree(advice.beforeBodyWrite(Map.of("name","한옥"),null,
                 MediaType.APPLICATION_JSON,MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),
-                new ServletServerHttpResponse(new MockHttpServletResponse()));
+                new ServletServerHttpResponse(new MockHttpServletResponse())));
         assertEquals("한옥",result.path("name").asText());
         assertEquals("UNAVAILABLE",result.at("/contentLocalization/status").asText());
     }
