@@ -10,6 +10,24 @@ function read(path) {
 }
 
 describe('Lightsail production blue-green deployment', () => {
+  it('checks the mounted Nginx site before skipping or switching production', () => {
+    const dir = 'infra/lightsail/production/';
+    const check = read(dir + 'check-nginx-site.sh');
+    assert.ok(check.includes('sha256sum "$DIR/nginx/site.conf"'));
+    assert.ok(check.includes('sha256sum /etc/nginx/conf.d/default.conf'));
+    assert.ok(check.includes('nginx -t'));
+    assert.ok(check.includes('nginx -T'));
+    assert.doesNotMatch(check, /-s reload|--force-recreate/);
+    const command = '/usr/local/sbin/onmaru-check-nginx-site';
+    for (const file of ['install-deployer.sh', 'status-blue-green.sh', 'deploy-blue-green.sh']) {
+      assert.ok(read(dir + file).includes(command), file);
+    }
+    const deploy = read(dir + 'deploy-blue-green.sh');
+    assert.ok(deploy.indexOf(command) < deploy.indexOf('Already deployed master'));
+    assert.ok(deploy.lastIndexOf(command) > deploy.indexOf('merge --ff-only'));
+    assert.ok(deploy.lastIndexOf(command) < deploy.indexOf('Nginx candidate configuration is invalid'));
+  });
+
   it('defines two bounded Spring slots behind a runtime Nginx upstream', () => {
     const compose = read('infra/lightsail/compose.yaml');
     const site = read('infra/lightsail/nginx/site.conf');
