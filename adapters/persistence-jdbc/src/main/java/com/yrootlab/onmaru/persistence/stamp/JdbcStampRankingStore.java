@@ -38,6 +38,8 @@ public final class JdbcStampRankingStore implements StampRankingStore {
                 LEFT JOIN onmaru.stamp_awards award ON award.member_id = profile.member_id
                 LEFT JOIN active_definitions definition ON definition.code = award.stamp_code
                 WHERE profile.participating
+                  AND NOT EXISTS (SELECT 1 FROM onmaru.identity_external_accounts qa
+                                  WHERE qa.member_id = profile.member_id AND qa.provider = 'ONMARU_QA')
                 GROUP BY profile.member_id, profile.ranking_public_id, profile.public_nickname, profile.nickname_type
             ), ranked AS (
                 SELECT row_number() OVER (
