@@ -75,6 +75,32 @@ class JdbcApprovedPlaceReadTests {
     }
 
     @Test
+    void fallbackUsesCompleteAddressOnlyForUnmappedPlacesAndRanksHanokFirst() throws Exception {
+        try (var c = dataSource.getConnection(); var sql = c.createStatement()) {
+            sql.executeUpdate("""
+                    INSERT INTO onmaru.catalog_regions(id, code, name, level, active)
+                    VALUES (gen_random_uuid(), 'test-province', '경상북도', 'SIDO', true)
+                    """);
+            sql.executeUpdate("""
+                    UPDATE onmaru.catalog_regions SET name = '경주시',
+                      parent_id = (SELECT id FROM onmaru.catalog_regions WHERE code = 'test-province')
+                    WHERE code = 'kr-45-jeonju'
+                    """);
+            sql.executeUpdate("""
+                    UPDATE onmaru.catalog_place_versions SET address = '경상북도 경주시 교촌길',
+                      region_id = CASE WHEN name = '라 서울' THEN region_id ELSE NULL END
+                    """);
+            sql.executeUpdate("UPDATE onmaru.catalog_place_versions SET name='가가 카페' WHERE name='나 카페'");
+            var provider = new JdbcJourneyCandidateProvider(dataSource);
+            var payload = provider.retrieve(new JourneyWorkerRequest(UUID.randomUUID(), null, "actor", 1,
+                    "corpus", "kr-45-jeonju", "한옥", 0, "req", "trace", NOW.plusSeconds(20).toInstant()));
+            assertThat(payload.candidates()).extracting(JourneyCandidate::ref).containsExactly("p-hanok-a", "p-cafe-b");
+            sql.executeUpdate("UPDATE onmaru.catalog_place_versions SET address='경상북도 경주시외길'");
+            assertThat(new JdbcPlaceQueryAdapter(dataSource).lookupApprovedPlaces("kr-45-jeonju", null, 5)).isEmpty();
+        }
+    }
+
+    @Test
     void lookupReturnsOnlyActivePublicIdsInTheRequestedRegionAndCategory() {
         var all = new JdbcPlaceQueryAdapter(dataSource).lookupApprovedPlaces("kr-45-jeonju", null, 5);
         assertThat(all).extracting(ApprovedPlaceLookupItem::placeId).containsExactly("p-hanok-a", "p-cafe-b");

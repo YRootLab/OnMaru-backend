@@ -18,6 +18,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.assertj.core.api.Assertions.*;
 
 class HttpAiPlanExecuteClientTests {
+    @Test
+    void reservesFallbackTimeAndHonorsShorterTransportTimeouts() {
+        var plan = com.yrootlab.onmaru.integration.ai.security.InternalAiOperationHeadersFactory.Operation.PLAN;
+        var execute = com.yrootlab.onmaru.integration.ai.security.InternalAiOperationHeadersFactory.Operation.EXECUTE;
+        assertThat(HttpAiPlanExecuteClient.callBudget(plan, Duration.ofSeconds(19), Duration.ofSeconds(15))).isEqualTo(Duration.ofSeconds(10));
+        assertThat(HttpAiPlanExecuteClient.callBudget(execute, Duration.ofSeconds(7), Duration.ofSeconds(15))).isEqualTo(Duration.ofSeconds(4));
+        assertThat(HttpAiPlanExecuteClient.callBudget(plan, Duration.ofSeconds(19), Duration.ofSeconds(2))).isEqualTo(Duration.ofSeconds(2));
+        assertThatThrownBy(() -> HttpAiPlanExecuteClient.callBudget(plan, Duration.ofSeconds(3), Duration.ofSeconds(15)))
+                .isInstanceOf(AiProposalException.class);
+    }
+
     private final ObjectMapper json = new ObjectMapper();
     private final AiPlanWireCodec codec = new AiPlanWireCodec();
     private final List<String> paths = new CopyOnWriteArrayList<>();
