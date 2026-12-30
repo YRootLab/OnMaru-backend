@@ -1,3 +1,7 @@
+## 2026-12-31 #843 오디오 개별 해설 제목 현지화
+
+묶음 title과 실제 audioTitle을 구분한다. 영어 표시를 위해 묶음 제목을 쓰면 다른 장소처럼 보일 수 있어 공개 번역 필드에 audioTitle을 추가했다. Jackson3 실제 HTTP 회귀 검증에서 개별 제목 번역도 검증했다.
+
 ## 2026-12-31 #843 공개 콘텐츠 번역 응답 연결 보정
 
 Spring Boot 4 Jackson 3 HTTP converter에도 번역 Advice를 적용하고, 변환 결과를 일반 Map으로 반환해 Jackson 버전 간 JsonNode 직렬화 불일치를 방지한다. 실제 Jackson 3 MockMvc 응답 회귀 검증을 추가했다. 운영 영어 데이터까지 재확인한 뒤 완료 판단한다.

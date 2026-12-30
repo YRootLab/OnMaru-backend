@@ -17,12 +17,12 @@ class PublicContentLocalizationAdviceTests {
     @org.springframework.web.bind.annotation.RestController
     static class CatalogController {
         @org.springframework.web.bind.annotation.GetMapping("/api/v1/home/curated-courses")
-        Map<String,Object> courses() { return Map.of("items",List.of(Map.of("name","조용한 한옥","placeId","p1"))); }
+        Map<String,Object> courses() { return Map.of("items",List.of(Map.of("name","조용한 한옥","audioTitle","함라 한옥마을","placeId","p1"))); }
     }
 
     @Test void jackson3HttpResponseActuallyRunsLocalizationAndSerializesPlainJson() throws Exception {
         var translator=mock(PublicContentLocalizer.class);
-        when(translator.translate(anyCollection())).thenReturn(Map.of("조용한 한옥","Quiet Hanok"));
+        when(translator.translate(anyCollection())).thenReturn(Map.of("조용한 한옥","Quiet Hanok","함라 한옥마을","Hamra Hanok Village"));
         var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new CatalogController())
             .setControllerAdvice(new PublicContentLocalizationAdvice(translator,mapper))
             .setMessageConverters(new org.springframework.http.converter.json.JacksonJsonHttpMessageConverter())
@@ -33,6 +33,7 @@ class PublicContentLocalizationAdviceTests {
         var json=mapper.readTree(response.getContentAsString());
         assertEquals("Quiet Hanok",json.at("/items/0/name").asText());
         assertEquals("p1",json.at("/items/0/placeId").asText());
+        assertEquals("Hamra Hanok Village",json.at("/items/0/audioTitle").asText());
         assertEquals("COMPLETE",json.at("/contentLocalization/status").asText());
         assertEquals("en",response.getHeader("Content-Language"));
     }
