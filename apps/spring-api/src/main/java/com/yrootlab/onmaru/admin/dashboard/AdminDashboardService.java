@@ -109,9 +109,10 @@ public final class AdminDashboardService {
     }
 
     public record ReviewSummary(
-            java.util.UUID id, String status, String content, Instant createdAt) {
+            java.util.UUID id, String status, String content, Instant createdAt,
+            String nickname, String placeName, Integer score) {
         static ReviewSummary from(VisitReviewProjection review) {
-            return new ReviewSummary(review.id(), review.status().name(), review.text(), review.createdAt());
+            return new ReviewSummary(review.id(), review.status().name(), review.text(), review.createdAt(), null, null, null);
         }
     }
 

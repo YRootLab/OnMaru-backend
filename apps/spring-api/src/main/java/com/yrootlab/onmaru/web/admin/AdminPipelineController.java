@@ -43,6 +43,20 @@ public final class AdminPipelineController {
         this.cursorCodec = cursorCodec;
     }
 
+    @GetMapping("/api/v1/admin/pipelines/failure-summary")
+    public ResponseEntity<?> failureSummary(@RequestHeader(name = "Authorization", required = false) String authorization,
+                                            HttpServletRequest request) {
+        try {
+            var actor = authenticator.authenticate(authorization);
+            if (!actor.role().canManagePipelines()) return error(HttpStatus.FORBIDDEN, "FORBIDDEN", request);
+            return ok(java.util.Map.of("items", pipeline.failureSummary()));
+        } catch (AdminAuthenticationException exception) {
+            return error(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", request);
+        } catch (IllegalStateException exception) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", request);
+        }
+    }
+
     @Operation(summary = "pipeline 상태 조회")
     @GetMapping("/api/v1/admin/pipelines/{dataset}/status")
     public ResponseEntity<?> status(@PathVariable String dataset, @RequestHeader(name = "Authorization", required = false) String authorization, HttpServletRequest request) {
