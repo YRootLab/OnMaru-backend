@@ -11,7 +11,7 @@ import java.util.UUID;
 /** Operation-specific service grants; callback capabilities are supplied separately. */
 public final class InternalAiOperationHeadersFactory {
     public enum Operation {
-        CHAT("planner.chat:write"), DIARY("planner.diary:write"), PLAN("journey.plan:write"), EXECUTE("journey.execute:write");
+        CHAT("planner.chat:write"), DIARY("planner.diary:write"), PLAN("journey.plan:write"), EXECUTE("journey.execute:write"), LOCALIZE("content.localize:write");
         private final String scope;
         Operation(String scope) { this.scope = scope; }
     }

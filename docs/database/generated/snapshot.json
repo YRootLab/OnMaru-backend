@@ -10341,6 +10341,42 @@
     "table_schema" : "onmaru",
     "udt_name" : "timestamptz"
   }, {
+    "column_default" : null,
+    "column_name" : "source_hash",
+    "data_type" : "character",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "public_content_translations",
+    "table_schema" : "onmaru",
+    "udt_name" : "bpchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "locale",
+    "data_type" : "character varying",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "public_content_translations",
+    "table_schema" : "onmaru",
+    "udt_name" : "varchar"
+  }, {
+    "column_default" : null,
+    "column_name" : "translated_text",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "public_content_translations",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "created_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "public_content_translations",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
     "column_default" : "gen_random_uuid()",
     "column_name" : "id",
     "data_type" : "uuid",
@@ -17784,6 +17820,27 @@
     "schema_name" : "onmaru",
     "table_name" : "planner_turns"
   }, {
+    "definition" : "CHECK (locale::text = 'en'::text)",
+    "kind" : "c",
+    "name" : "public_content_translations_locale_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "public_content_translations"
+  }, {
+    "definition" : "PRIMARY KEY (source_hash, locale)",
+    "kind" : "p",
+    "name" : "public_content_translations_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "public_content_translations"
+  }, {
+    "definition" : "CHECK (length(translated_text) >= 1 AND length(translated_text) <= 6000)",
+    "kind" : "c",
+    "name" : "public_content_translations_translated_text_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "public_content_translations"
+  }, {
     "definition" : "UNIQUE (endpoint)",
     "kind" : "u",
     "name" : "push_devices_endpoint_key",
@@ -21245,6 +21302,11 @@
     "schemaname" : "onmaru",
     "tablename" : "planner_turns"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX public_content_translations_pkey ON onmaru.public_content_translations USING btree (source_hash, locale)",
+    "indexname" : "public_content_translations_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "public_content_translations"
+  }, {
     "indexdef" : "CREATE UNIQUE INDEX push_devices_endpoint_key ON onmaru.push_devices USING btree (endpoint)",
     "indexname" : "push_devices_endpoint_key",
     "schemaname" : "onmaru",
@@ -22197,6 +22259,10 @@
     "table_type" : "BASE TABLE"
   }, {
     "table_name" : "planner_turns",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "public_content_translations",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {

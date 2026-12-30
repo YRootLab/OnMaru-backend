@@ -268,3 +268,4 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 - 지역 조사·공개 후보 SQL·명시 개수 적용. 여정 모듈과 JdbcApprovedPlaceReadTests, HttpAiProposalClientTests 통과. 운영 재확인 전 #1091 유지.
 
 - #1095 / FE #710 로그인 앱 방문을 한국 날짜별 1회 적립. 중복·동시성·자정·인증 검증 후 운영 배포 및 ego lite 반복 방문 대조.
+- #843 / feature/843-global-content: 영어 UI 데이터 경로. 공개 관광 문자열 AI 번역 API #225, 원문 해시 V084 영구 캐시, 공개 장소 전용 응답 현지화. 한국어 경로·ID·좌표·후기 원문·음성 언어 유지. 영어 홈/상세/여정 공개 장소 검증 후 릴리즈 예정.
