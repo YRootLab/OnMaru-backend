@@ -12,6 +12,16 @@ class OdiiSourceMapperTests {
     private final OdiiSourceMapper mapper = new OdiiSourceMapper();
 
     @Test
+    void officialLanguageCodesPreserveExistingSpotAndStoryKeys() {
+        for (var entry : java.util.Map.of("jp", "ja", "cn1", "zh-CN").entrySet()) {
+            var incoming = mapper.map(source("300", "1204", entry.getKey(), "공식 대본"));
+            var existing = mapper.map(source("300", "1204", entry.getValue(), "공식 대본"));
+            assertThat(incoming.story().identity()).isEqualTo(existing.story().identity());
+            assertThat(incoming.spot().identity()).isEqualTo(existing.spot().identity());
+        }
+    }
+
+    @Test
     void preservesProviderLanguageIdsInsteadOfCollapsingByTidAndStid() {
         var korean = mapper.map(source("300", "1204", "ko", "공식 대본"));
         var english = mapper.map(source("301", "2187", "en", "Official script"));

@@ -32,6 +32,17 @@ class OdiiHttpClientTests {
     }
 
     @Test
+    void requestsOfficialLanguageCodesForSearchAndSync() {
+        var builder = new OdiiUriBuilder(URI.create("https://apis.data.go.kr/B551011/Odii"), "key", "OnMaru");
+        for (var entry : java.util.Map.of("ja", "jp", "ja-JP", "jp", "zh", "cn1", "zh-CN", "cn1",
+                "ko-KR", "ko", "en-US", "en", "jp", "jp", "cn1", "cn1").entrySet()) {
+            var expected = "langCode=" + entry.getValue();
+            assertThat(builder.storySearch(entry.getKey(), "한옥", 1, 10).getQuery().split("&")).contains(expected);
+            assertThat(builder.storyBasedSync(entry.getKey(), 1, 10).getQuery().split("&")).contains(expected);
+        }
+    }
+
+    @Test
     void retriesServerFailureAndReturnsParsedPage() throws Exception {
         var attempts = new AtomicInteger();
         server = startServer(exchange -> {
