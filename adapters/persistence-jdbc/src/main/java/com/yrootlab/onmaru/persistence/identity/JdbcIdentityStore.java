@@ -138,6 +138,9 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
                         if ("ACTIVE".equals(result.getString(2))) {
                             return existingMemberId;
                         }
+                        if (hasGrant(connection, existingMemberId, identity.provider())) {
+                            throw new IllegalStateException("Provider revocation pending");
+                        }
                         try (var unlink = connection.prepareStatement(
                                 "DELETE FROM onmaru.identity_external_accounts WHERE member_id = ? "
                                         + "AND provider = ? AND issuer = ? AND subject = ?")) {
@@ -545,5 +548,81 @@ public final class JdbcIdentityStore implements IdentityStore, MemberLifecycleSt
     @FunctionalInterface
     private interface SqlOperation<T> {
         T apply(Connection connection) throws SQLException;
+    }
+
+    private boolean hasGrant(Connection connection, UUID member, String provider) throws SQLException {
+        try (var query = connection.prepareStatement(
+                "SELECT 1 FROM onmaru.identity_oauth_grants WHERE member_id=? AND provider=?")) {
+            query.setObject(1, member);
+            query.setString(2, provider);
+            try (var rows = query.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    public void saveGrant(UUID member, String provider, byte[] encrypted, byte[] fingerprint) {
+        inTransaction(connection -> {
+            try (var lock = connection.prepareStatement(
+                    "SELECT id FROM onmaru.identity_members WHERE id=? AND status='ACTIVE' FOR UPDATE")) {
+                lock.setObject(1, member);
+                try (var rows = lock.executeQuery()) {
+                    if (!rows.next()) throw new IllegalStateException("Inactive member");
+                }
+            }
+            if (encrypted == null) {
+                if (!hasGrant(connection, member, provider)) throw new IllegalStateException("Reauthorization required");
+                return null;
+            }
+            try (var save = connection.prepareStatement("""
+                    INSERT INTO onmaru.identity_oauth_grants(member_id, provider, ciphertext, fingerprint)
+                    VALUES (?, ?, ?, ?) ON CONFLICT (member_id, provider, fingerprint) DO NOTHING
+                    """)) {
+                save.setObject(1, member);
+                save.setString(2, provider);
+                save.setBytes(3, encrypted);
+                save.setBytes(4, fingerprint);
+                save.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    public record Revocation(UUID member, String provider, byte[] ciphertext) {}
+
+    public Optional<Revocation> claimRevocation(String provider) {
+        return inTransaction(connection -> {
+            try (var claim = connection.prepareStatement("""
+                    UPDATE onmaru.identity_oauth_grants g
+                    SET retry_at=now()+interval '1 minute' * least(60, 1+attempts*attempts), attempts=least(10, attempts+1)
+                    WHERE g.provider=? AND g.id=(
+                        SELECT q.id FROM onmaru.identity_oauth_grants q
+                        JOIN onmaru.identity_deletion_ledger l ON l.member_id=q.member_id
+                        WHERE q.provider=? AND q.retry_at<=now()
+                        ORDER BY q.retry_at LIMIT 1 FOR UPDATE OF q SKIP LOCKED
+                    ) RETURNING member_id, ciphertext
+                    """)) {
+                claim.setString(1, provider);
+                claim.setString(2, provider);
+                try (var rows = claim.executeQuery()) {
+                    return rows.next() ? Optional.of(new Revocation(rows.getObject(1, UUID.class),
+                            provider, rows.getBytes(2))) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    public void finishRevocation(Revocation grant) {
+        inTransaction(connection -> {
+            try (var delete = connection.prepareStatement("""
+                    DELETE FROM onmaru.identity_oauth_grants WHERE member_id=? AND provider=? AND ciphertext=?
+                    """)) {
+                delete.setObject(1, grant.member());
+                delete.setString(2, grant.provider());
+                delete.setBytes(3, grant.ciphertext());
+                delete.executeUpdate();
+            }
+            return null;
+        });
     }
 }

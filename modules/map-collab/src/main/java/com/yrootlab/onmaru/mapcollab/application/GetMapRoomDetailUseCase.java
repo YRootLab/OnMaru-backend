@@ -29,7 +29,7 @@ public final class GetMapRoomDetailUseCase {
             String displayName,
             MemberRole role,
             Instant joinedAt,
-            boolean online) {
+            boolean online, String characterId, String backgroundId) {
     }
 
     public record RoomDetailResult(
@@ -56,16 +56,19 @@ public final class GetMapRoomDetailUseCase {
 
         List<Member> members = roomRepository.findMembersByRoomId(roomId);
         Set<UUID> memberIds = members.stream().map(Member::memberId).collect(Collectors.toSet());
-        Map<UUID, String> displayNames = memberProfilePort.findDisplayNames(memberIds);
+        Map<UUID, MemberProfilePort.Profile> profiles = memberProfilePort.findProfiles(memberIds);
 
         List<MemberDetail> memberDetails = new ArrayList<>();
         for (Member m : members) {
-            String name = displayNames.getOrDefault(m.memberId(), m.displayName());
-            if (name.isBlank()) {
+            var profile = profiles.get(m.memberId());
+            String name = profile == null ? m.displayName() : profile.displayName();
+            if (name == null || name.isBlank()) {
                 name = "사용자";
             }
             boolean online = roomSessionTracker.isMemberOnline(roomId, m.memberId());
-            memberDetails.add(new MemberDetail(m.memberId(), name, m.role(), m.joinedAt(), online));
+            memberDetails.add(new MemberDetail(m.memberId(), name, m.role(), m.joinedAt(), online,
+                    profile == null ? null : profile.characterId(),
+                    profile == null ? null : profile.backgroundId()));
         }
 
         return new RoomDetailResult(room, myRole, memberDetails);
