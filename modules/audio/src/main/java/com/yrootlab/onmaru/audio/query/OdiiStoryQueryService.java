@@ -396,6 +396,25 @@ public final class OdiiStoryQueryService {
     public OdiiRegionGroupsPage regionGroups(String language) {
         validateLanguage(language);
         var snapshot = store.activeSnapshot();
+        synchronized (regionPages) {
+            if (regionSnapshot != snapshot) {
+                regionPages.clear();
+                regionSnapshot = snapshot;
+            }
+            var cached = regionPages.get(language);
+            if (cached != null) return cached;
+            var page = aggregateRegions(snapshot, language);
+            // 요청 언어는 자유 입력이므로 캐시 크기를 제한한다.
+            if (regionPages.size() >= 16) regionPages.remove(regionPages.keySet().iterator().next());
+            regionPages.put(language, page);
+            return page;
+        }
+    }
+
+    private final LinkedHashMap<String, OdiiRegionGroupsPage> regionPages = new LinkedHashMap<>();
+    private OdiiActiveSnapshot regionSnapshot;
+
+    private OdiiRegionGroupsPage aggregateRegions(OdiiActiveSnapshot snapshot, String language) {
         var eligible = snapshot.stories().stream()
                 .filter(this::isPublicAndPlayable)
                 .toList();
@@ -582,9 +601,11 @@ public final class OdiiStoryQueryService {
                     items);
         }
         var snapshot = store.activeSnapshot();
+        var theme = OdiiStoryTheme.fromRequest(query.category());
         var eligible = snapshot.stories().stream()
                 .filter(this::isPublicAndPlayable)
-                .filter(story -> query.category() == null || query.category().equals(story.category()))
+                .filter(story -> theme.map(value -> value.matches(story))
+                        .orElseGet(() -> query.category() == null || query.category().equals(story.category())))
                 .toList();
         var selection = selectLanguage(eligible, query.language());
         var deduplicated = deduplicate(selection.stories());

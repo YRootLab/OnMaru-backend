@@ -46,6 +46,18 @@ class OdiiStoryQueryServiceTests {
     }
 
     @Test
+    void reusesRegionGroupsOnlyWithinTheSameSnapshotAndLanguage() {
+        store.replaceActive(snapshot(REVISION_ONE, storyInRegion("odii-story-bukchon-01", "ko-KR",
+                "kr-11-jongno", "kr-11", "서울 종로구", Instant.parse("2026-09-15T03:00:00Z"))));
+        var page = service.regionGroups("ko-KR");
+        assertThat(service.regionGroups("fr-FR")).isNotSameAs(page);
+        assertThat(service.regionGroups("ko-KR")).isSameAs(page);
+        assertThat(page.groups()).hasSize(1);
+        store.replaceActive(snapshot(REVISION_TWO));
+        assertThat(service.regionGroups("ko-KR").groups()).isEmpty();
+    }
+
+    @Test
     void listsOnlyActiveRequestedLanguageWithFiltersSavedStateAndStableCursor() {
         store.replaceActive(snapshot(REVISION_ONE,
                 story("odii-story-jeonju-hanok-01", "ko-KR", "한옥/고택", "kr-45-jeonju",

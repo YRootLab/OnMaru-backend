@@ -468,7 +468,8 @@ public final class JdbcOdiiStoryReadStore implements OdiiStoryRelationalReadPort
             Instant sinceInclusive,
             int limit
     ) {
-        if (requestedCategory != null && !category.equals(requestedCategory)) {
+        var theme = OdiiStoryTheme.fromRequest(requestedCategory);
+        if (requestedCategory != null && theme.isEmpty() && !category.equals(requestedCategory)) {
             return new OdiiPopularReadSelection(
                     language, OdiiLanguageStatus.MISSING, List.of(), false);
         }
@@ -492,7 +493,7 @@ public final class JdbcOdiiStoryReadStore implements OdiiStoryRelationalReadPort
                 LEFT JOIN saves
                   ON saves.story_id = 'odii-story-' || identity.public_id::text
                 """,
-                "",
+                THEME_FILTER_SQL,
                 """
                 ORDER BY (2 * COALESCE(plays.play_count, 0) + COALESCE(saves.save_count, 0)) DESC,
                          story_version.source_modified_at DESC,
@@ -509,7 +510,8 @@ public final class JdbcOdiiStoryReadStore implements OdiiStoryRelationalReadPort
                 statement.setArray(3, connection.createArrayOf("text", publicAudioHosts));
                 statement.setTimestamp(4, Timestamp.from(sinceInclusive));
                 statement.setTimestamp(5, Timestamp.from(sinceInclusive));
-                statement.setInt(6, limit);
+                int limitIndex = bindTheme(statement, connection, 6, theme.orElse(null));
+                statement.setInt(limitIndex, limit);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     var rows = readRows(resultSet, false, connection, true);
                     var candidates = new ArrayList<OdiiPopularReadCandidate>(rows.size());
