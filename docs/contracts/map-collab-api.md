@@ -112,11 +112,12 @@
   "schemaVersion": "1.2",
   "room": { "id": "...", "status": "ACTIVE", "expiresAt": "...", "role": "MEMBER" },
   "members": [
-    { "memberId": "uuid", "displayName": "승현", "role": "OWNER", "joinedAt": "...", "online": true }
+    { "memberId": "uuid", "displayName": "승현", "role": "OWNER", "joinedAt": "...", "characterId": "CHARACTER_04", "backgroundId": "BACKGROUND_03", "online": true }
   ]
 }
 ```
 
+- `characterId`, `backgroundId`는 프로필 미설정 시 모두 `null`입니다.
 - `online`은 현재 인스턴스 메모리 기준이다(영속 아님). 다중 인스턴스 전환 전까지는 정확하다.
 
 ### 스냅샷 (WS가 끊겼을 때 복구용)
