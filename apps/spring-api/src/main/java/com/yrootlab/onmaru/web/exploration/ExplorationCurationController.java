@@ -126,8 +126,14 @@ class ExplorationCurationController {
                 log.warn("journey curation AI status={} run={}", response.statusCode(), runId);
                 return ok(empty());
             }
-            JsonNode result = mapper.readTree(response.body());
-            if (result.path("generated").asBoolean(false)) {
+            ObjectNode result = (ObjectNode) mapper.readTree(response.body());
+            var valid = mapper.createArrayNode();
+            for (var item : result.path("places")) acceptPlace(places, valid, item);
+            result.set("places", valid);
+            ObjectNode metadata = summary(places, valid, result);
+            metadata.remove("places");
+            result.setAll(metadata);
+            if (valid.size() == places.size()) {
                 if (cache.size() >= CACHE_LIMIT) cache.clear();
                 cache.put(runId, result);
             }
@@ -217,6 +223,7 @@ class ExplorationCurationController {
         assembled.put("closing", "");
         ArrayNode assembledPlaces = assembled.putArray("places");
         assembled.putObject("reviews");
+        JsonNode expected = body.path("places");
         String[] event = {null};
         StringBuilder data = new StringBuilder();
         try (var lines = response.body()) {
@@ -234,26 +241,66 @@ class ExplorationCurationController {
                             assembled.put("intro", payload.path("intro").asText(""));
                             assembled.put("closing", payload.path("closing").asText(""));
                         }
-                        case "place" -> { if (payload.isObject()) assembledPlaces.add(payload); }
+                        case "place" -> {
+                            if (!acceptPlace(expected, assembledPlaces, payload)) payload = null;
+                        }
+                        case "done" -> {
+                            ObjectNode terminal = summary(expected, assembledPlaces, payload);
+                            if (assembledPlaces.size() == expected.size()) {
+                                assembled.put("generated", true);
+                                for (String field : java.util.List.of("status","expectedPlaces","failedRanks","retryableRanks")) {
+                                    assembled.set(field, terminal.get(field));
+                                }
+                                if (cache.size() >= CACHE_LIMIT) cache.clear();
+                                cache.put(runId, assembled);
+                            }
+                            sendEvent(emitter, "done", terminal);
+                            return;
+                        }
                         case "reviews" -> assembled.set("reviews", payload);
                         default -> { }
                     }
-                    if (!payload.isNull()) sendEvent(emitter, event[0], payload);
+                    if (payload != null && !payload.isNull()) sendEvent(emitter, event[0], payload);
                     event[0] = null;
                     data.setLength(0);
                 }
             }
         }
-        if (!assembledPlaces.isEmpty()) {
-            var sorted = new java.util.ArrayList<JsonNode>();
-            assembledPlaces.forEach(sorted::add);
-            sorted.sort(java.util.Comparator.comparingInt(node -> node.path("rank").asInt()));
-            assembledPlaces.removeAll();
-            sorted.forEach(assembledPlaces::add);
-            assembled.put("generated", true);
-            if (cache.size() >= CACHE_LIMIT) cache.clear();
-            cache.put(runId, assembled);
+        // An interrupted stream must never seal an incomplete cache entry.
+        sendEvent(emitter, "done", summary(expected, assembledPlaces, mapper.createObjectNode()));
+    }
+
+    static boolean acceptPlace(JsonNode expected, ArrayNode received, JsonNode item) {
+        if (!item.path("rank").isInt()) return false;
+        int rank = item.path("rank").asInt();
+        if (rank < 1 || rank > expected.size()
+                || !expected.path(rank - 1).path("placeId").equals(item.path("placeId"))) return false;
+        int index = 0;
+        for (var other : received) {
+            if (other.path("placeId").equals(item.path("placeId"))) return false;
+            if (other.path("rank").asInt() < rank) index++;
         }
+        received.insert(index, item);
+        return true;
+    }
+
+    static ObjectNode summary(JsonNode expected, ArrayNode received, JsonNode upstream) {
+        var meta = received.objectNode();
+        var missing = meta.putArray("failedRanks");
+        var retry = meta.putArray("retryableRanks");
+        for (int rank = 1; rank <= expected.size(); rank++) {
+            boolean found = false;
+            for (var place : received) if (place.path("rank").asInt() == rank) found = true;
+            if (found) continue;
+            missing.add(rank);
+            if (!upstream.path("retryableRanks").isArray()) retry.add(rank);
+            else for (var allowed : upstream.path("retryableRanks")) {
+                if (allowed.asInt() == rank) { retry.add(rank); break; }
+            }
+        }
+        return meta.put("generated", !received.isEmpty()).put("places", received.size())
+                .put("expectedPlaces", expected.size())
+                .put("status", missing.isEmpty() ? "COMPLETE" : received.isEmpty() ? "FAILED" : "PARTIAL");
     }
 
     private void replay(SseEmitter emitter, JsonNode cached) throws Exception {
@@ -262,7 +309,7 @@ class ExplorationCurationController {
                 .put("closing", cached.path("closing").asText("")));
         for (JsonNode place : cached.path("places")) sendEvent(emitter, "place", place);
         sendEvent(emitter, "reviews", cached.path("reviews"));
-        sendEvent(emitter, "done", mapper.createObjectNode().put("generated", true).put("places", cached.path("places").size()));
+        sendEvent(emitter, "done", summary(cached.path("places"), (ArrayNode) cached.path("places"), cached));
     }
 
     private void sendEvent(SseEmitter emitter, String name, JsonNode payload) throws Exception {

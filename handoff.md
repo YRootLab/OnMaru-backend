@@ -247,3 +247,6 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 # 재방문 웹푸시 feature/1042-push · FE #490 / BE #1042 구현 및 검증
 
 - #1057 경주 추천 복구. 경계 미적재 시 공식 행정 주소 기준으로 조회하고 AI 실행 종료 여유 확보. PostGIS·AI HTTP·워커 회귀 통과. 운영 읽기 전용 쿼리에서 경주 한옥 후보 12건 확인.
+
+- 여정 상세 설명 부분 실패 복구 및 회귀 검증 · AI #210 / BE #1061 / FE #657
+- BE #1061 · Exploration 90건 통과, docs/api/journey-curation-recovery.md · 로컬 검증, 운영 배포 전
