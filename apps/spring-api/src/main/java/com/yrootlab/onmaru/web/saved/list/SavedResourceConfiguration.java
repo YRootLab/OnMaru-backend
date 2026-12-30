@@ -12,6 +12,7 @@ import com.yrootlab.onmaru.journey.saved.odii.SavedOdiiStoryStore;
 import com.yrootlab.onmaru.web.common.cursor.CursorCodec;
 import com.yrootlab.onmaru.web.common.cursor.CursorSigningKey;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,6 +23,7 @@ import java.util.Optional;
 class SavedResourceConfiguration {
 
     @Bean
+    @Profile("!production")
     @ConditionalOnMissingBean(SavedOdiiStoryStore.class)
     InMemorySavedOdiiStoryStore savedOdiiStoryStore() {
         return new InMemorySavedOdiiStoryStore();
