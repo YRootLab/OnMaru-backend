@@ -52,6 +52,7 @@ REST는 방과 초대, 스냅샷 조회에 쓰이고, 핀 변경과 커서는 We
 **Member (멤버)**
 - `memberId`, `displayName`, `role`(`OWNER` 또는 `MEMBER`), `joinedAt`, `online`
 - 방을 만든 회원이 `OWNER`입니다. 초대로 들어온 회원은 `MEMBER`입니다.
+- `characterId`, `backgroundId`는 프로필 미설정 시 모두 `null`입니다.
 - `online`은 현재 접속 여부이며, 서버 메모리 기준입니다.
 
 **Invite (초대 링크)**
@@ -145,8 +146,8 @@ REST는 방과 초대, 스냅샷 조회에 쓰이고, 핀 변경과 커서는 We
   "schemaVersion": "1.2",
   "room": { "id": "8f3c2a10-6b1d-4c7e-9a52-3d1f0e6b7c01", "status": "ACTIVE", "expiresAt": "2026-11-12T03:00:00Z", "role": "MEMBER" },
   "members": [
-    { "memberId": "0b9c8d7e-6f5a-4b3c-9d2e-1f0a9b8c7d6e", "displayName": "승현", "role": "OWNER", "joinedAt": "2026-11-09T03:00:00Z", "online": true },
-    { "memberId": "5e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b", "displayName": "민지", "role": "MEMBER", "joinedAt": "2026-11-09T03:05:00Z", "online": false }
+    { "memberId": "0b9c8d7e-6f5a-4b3c-9d2e-1f0a9b8c7d6e", "displayName": "승현", "role": "OWNER", "joinedAt": "2026-11-09T03:00:00Z", "characterId": "CHARACTER_04", "backgroundId": "BACKGROUND_03", "online": true },
+    { "memberId": "5e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b", "displayName": "민지", "role": "MEMBER", "joinedAt": "2026-11-09T03:05:00Z", "characterId": null, "backgroundId": null, "online": false }
   ]
 }
 ```

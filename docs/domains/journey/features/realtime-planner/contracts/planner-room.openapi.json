@@ -5524,6 +5524,12 @@
             "type": "string",
             "format": "date-time"
           },
+          "characterId": {
+            "type": ["string", "null"]
+          },
+          "backgroundId": {
+            "type": ["string", "null"]
+          },
           "online": {
             "type": "boolean",
             "description": "현재 서버 인스턴스 메모리 기준. 영속 상태가 아니다."
