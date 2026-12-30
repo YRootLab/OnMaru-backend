@@ -121,6 +121,28 @@ class StampWebBoundaryTests {
     }
 
     @Test
+    void appVisitRequiresSessionAndCsrfAndRejectsClientDates() throws Exception {
+        String path = "/api/v1/me/stamp-rewards/visit";
+        var auth = new jakarta.servlet.http.Cookie("__Host-onmaru-session", SESSION);
+        var csrf = new jakarta.servlet.http.Cookie("__Host-onmaru-csrf", "csrf-token");
+        mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(path).cookie(csrf).header("X-CSRF-TOKEN", "csrf-token")
+                .header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post(path).cookie(auth, csrf).header("X-CSRF-TOKEN", "csrf-token")
+                .header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"2020-01-01\"}"))
+                .andExpect(status().isBadRequest());
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(post(path).cookie(auth, csrf).header("X-CSRF-TOKEN", "csrf-token")
+                    .header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.visitDays").value(1))
+                    .andExpect(jsonPath("$.creditedToday").value(true));
+        }
+    }
+
+    @Test
     void rewardsArePrivateIdempotentAndIndependentOfAwards() throws Exception {
         String path = "/api/v1/me/stamp-rewards";
         var auth = new jakarta.servlet.http.Cookie("__Host-onmaru-session", SESSION);

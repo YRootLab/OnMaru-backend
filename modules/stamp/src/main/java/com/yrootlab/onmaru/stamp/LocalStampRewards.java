@@ -35,6 +35,11 @@ public final class LocalStampRewards implements StampRewards {
                 .orElseGet(() -> new Candidate(id, false, List.of(), "NOT_FOUND"))).toList());
     }
 
+    public synchronized Progress visit(UUID member, Instant now) {
+        credit(member, now);
+        return progress(member, now);
+    }
+
     public synchronized Progress progress(UUID member, Instant now) {
         var dates = days.getOrDefault(member, Set.of());
         var owned = claims.getOrDefault(member, Map.of());
