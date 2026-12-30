@@ -51,7 +51,11 @@ final class ApprovedPlaceReader {
               AND (? IS NULL OR version.category = ?)
               AND (NOT ? OR public_id.public_id = ANY(?))
               AND (NOT ? OR NOT (public_id.public_id = ANY(?)))
-            ORDER BY CASE WHEN ? AND (version.category LIKE 'HANOK%' OR version.name LIKE '%한옥%')
+              AND (NOT ? OR (version.category IN ('HANOK','HANOK_VILLAGE','HISTORIC_SITE')
+                   AND regexp_replace(version.name, '[[:space:]]', '', 'g') ~
+                       CASE WHEN ? THEN '한옥마을' ELSE '한옥(마을|거리|길|골목|촌|지구)|고택|종택|가옥' END))
+            ORDER BY CASE WHEN ? AND version.name ~ '한옥[[:space:]]*마을' THEN 0 ELSE 1 END,
+                     CASE WHEN ? AND (version.category LIKE 'HANOK%' OR version.name LIKE '%한옥%')
                           THEN 0 ELSE 1 END, version.name, public_id.public_id
             LIMIT ?
             """;
@@ -70,12 +74,12 @@ final class ApprovedPlaceReader {
             List<String> allowedPlaceIds,
             List<String> excludedPlaceIds,
             int limit) {
-        return read(dataSource, regionCode, category, allowedPlaceIds, excludedPlaceIds, limit, false);
+        return read(dataSource, regionCode, category, allowedPlaceIds, excludedPlaceIds, limit, false, false, false);
     }
 
     static List<ApprovedPlaceLookupItem> read(
             DataSource dataSource, String regionCode, String category, List<String> allowedPlaceIds,
-            List<String> excludedPlaceIds, int limit, boolean preferHanok) {
+            List<String> excludedPlaceIds, int limit, boolean preferHanok, boolean walk, boolean village) {
         if (limit <= 0) {
             return List.of();
         }
@@ -110,8 +114,11 @@ final class ApprovedPlaceReader {
                 statement.setArray(7, allowedArray);
                 statement.setBoolean(8, excluded.length > 0);
                 statement.setArray(9, excludedArray);
-                statement.setBoolean(10, preferHanok);
-                statement.setInt(11, limit);
+                statement.setBoolean(10, walk);
+                statement.setBoolean(11, village);
+                statement.setBoolean(12, walk);
+                statement.setBoolean(13, preferHanok);
+                statement.setInt(14, limit);
                 var items = new ArrayList<ApprovedPlaceLookupItem>();
                 try (var rows = statement.executeQuery()) {
                     while (rows.next()) {

@@ -190,6 +190,35 @@ class JdbcApprovedPlaceReadTests {
         assertThat(payload.candidates()).extracting(JourneyCandidate::ref).containsExactly("p-cafe-b");
     }
 
+    @Test
+    void walkKeepsVillagesAheadOfHousesAndSeparatesCafesBeforeLimit() throws Exception {
+        var seoul = regionId("kr-11-jongno");
+        var revision = activeRevisionId();
+        try (var c = dataSource.getConnection()) {
+            c.setAutoCommit(false);
+            place(c, revision, seoul, "p-village", "북촌한옥마을", "HISTORIC_SITE", "ACTIVE");
+            place(c, revision, seoul, "p-house", "가 가옥", "HANOK", "ACTIVE");
+            place(c, revision, seoul, "p-palace", "경복궁", "HISTORIC_SITE", "ACTIVE");
+            place(c, revision, seoul, "p-stay", "가 고택", "HANOK_STAY", "ACTIVE");
+            place(c, revision, regionId("kr-45-jeonju"), "p-other", "전주한옥마을", "HISTORIC_SITE", "ACTIVE");
+            for (int i = 0; i < 13; i++) {
+                place(c, revision, seoul, "p-cafe-" + i, "가 한옥마을 카페" + i, "HANOK_CAFE", "ACTIVE");
+            }
+            c.commit();
+        }
+        assertThat(candidates("비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아."))
+                .containsExactly("p-village", "p-house");
+        assertThat(candidates("서울 한옥 마을 추천")).containsExactly("p-village");
+        assertThat(candidates("서울 한옥 카페 4곳")).hasSize(12).allMatch(id -> id.startsWith("p-cafe-"));
+    }
+
+    private List<String> candidates(String query) {
+        return new JdbcJourneyCandidateProvider(dataSource).retrieve(new JourneyWorkerRequest(
+                UUID.randomUUID(), null, "actor", 1, "corpus", "kr-11-jongno", query, 0,
+                "req", "trace", NOW.plusSeconds(20).toInstant())).candidates().stream()
+                .map(JourneyCandidate::ref).toList();
+    }
+
     private UUID regionId(String code) throws SQLException {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("SELECT id FROM onmaru.catalog_regions WHERE code = ?")) {

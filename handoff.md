@@ -258,3 +258,7 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 - #1079 · Google 실계정 검증 성공. 로컬 전용 클라이언트와 격리 PostgreSQL을 사용해 회원 조회 200 → 로그아웃 204 → 회원 조회 401 확인. 임시 서버 종료. 운영 세 경로 404, 네이버·Apple 실계정 검증 대기.
 - #1079 · 네이버 실계정 로컬 BE 콜백·재로그인 동일 회원 확인. 회원 조회 200 → 로그아웃 204 → 재조회 401. 임시 localhost 콜백 제거 및 테스트 서버 종료. 카카오 운영 회원 조회 200, Apple 실계정 미확인.
 - #1079 · FE #671과 함께 운영 배포 요청. 스테이징 제외, 각 저장소 develop 동기화 후 검증.
+
+## #1091 · fix/1091-hanok-walk
+- 운영 서울 한옥 산책의 타지역 업소 혼입. 후보 사전 조회 및 대체 조회에서 조건 보존 검증.
+- 지역 조사·공개 후보 SQL·명시 개수 적용. 여정 모듈과 JdbcApprovedPlaceReadTests, HttpAiProposalClientTests 통과. 운영 재확인 전 #1091 유지.

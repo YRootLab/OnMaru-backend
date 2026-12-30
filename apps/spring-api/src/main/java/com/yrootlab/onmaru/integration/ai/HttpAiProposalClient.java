@@ -327,6 +327,15 @@ public final class HttpAiProposalClient implements AiProposalClient {
                 }
                 orderedRefs.add(ref.textValue());
             }
+            // The legacy AI baseline truncates the same approved list at three.
+            // Only adjust an exact prefix, never replace model-selected results.
+            if ("BASELINE".equals(text(root, "engine")) && "PROPOSAL".equals(outcome)
+                    && !orderedRefs.isEmpty() && orderedRefs.equals(payload.candidates().stream()
+                    .map(JourneyCandidate::ref).distinct().limit(3).toList())) {
+                var baseline = new com.yrootlab.onmaru.journey.worker.DefaultBaselinePlanner()
+                        .plan(payload, request.queryText());
+                return new JourneyWorkerPlan(baseline.orderedRefs(), outcome, Map.of(), baseline.summaryText());
+            }
             return new JourneyWorkerPlan(orderedRefs, outcome);
     }
 
