@@ -85,10 +85,11 @@ public final class AdminDashboardService {
 
     private PipelineStatus pipelineStatus() {
         if (pipeline == null) {
-            return new PipelineStatus("kto-korean-tour", "MISSING", null, 0);
+            return new PipelineStatus("kto-korean-tour", "MISSING", null, 0, 0);
         }
         var status = pipeline.status("kto-korean-tour");
-        return new PipelineStatus(status.dataset(), status.status(), status.lastSuccessAt(), status.failureCount());
+        return new PipelineStatus(status.dataset(), status.status(), status.lastSuccessAt(),
+                status.failureCount(), status.cumulativeFailureRunCount());
     }
 
     private boolean inRange(Instant value, Instant start, Instant endExclusive) {
@@ -121,6 +122,7 @@ public final class AdminDashboardService {
         }
     }
 
-    public record PipelineStatus(String dataset, String status, Instant lastSuccessAt, long failureCount) {
+    public record PipelineStatus(String dataset, String status, Instant lastSuccessAt, long failureCount,
+                                 long cumulativeFailureRunCount) {
     }
 }
