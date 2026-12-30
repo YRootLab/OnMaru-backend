@@ -250,11 +250,5 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 
 - 여정 상세 설명 부분 실패 복구 및 회귀 검증 · AI #210 / BE #1061 / FE #657
 - BE #1061 · Exploration 90건 통과, docs/api/journey-curation-recovery.md · 로컬 검증, 운영 배포 전
-- `Closes/Fixes/Resolves #...`가 `develop` 병합으로 자동 종료되지 않으면, exact PR SHA의 `verify`, acceptance criteria, merge 상태를 확인하고 수동 종료 근거를 Issue에 남긴다.
-- 운영 수용, staging 검증, 측정 증거 또는 사용자 결정이 빠진 Issue는 완료로 간주하지 않는다.
-- Redis 도입과 production 배포를 추론하지 않는다. 운영 변경은 Git Flow 및 `onmaru-production-deploy` 절차를 따른다.
 
-- #1010 feature/1010-audio-summary · 소리마루 지역 집계 캐시 및 교체 테스트
-  - :modules:audio:test 통과. 운영 응답 시간은 별도 측정 필요.
-- #1012 홈 한옥 인기 해설 테마 필터를 주간 집계에 적용. FE #578 연계.
-- #1012 JDBC 및 메모리 경로에 테마 필터 적용. 오디오 54건 및 PostgreSQL 통합 6건 통과. 운영 미배포. FE는 구버전에서 한옥 키워드 검색으로 대체.
+- #1010 #1012 · feature/1010-audio-queries · 지역 집계 캐시 및 한옥 인기 해설의 주간 점수와 무신호 최근순 검증.
