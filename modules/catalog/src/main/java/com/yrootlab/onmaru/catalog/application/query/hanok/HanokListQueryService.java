@@ -23,6 +23,17 @@ public final class HanokListQueryService {
     }
 
     public HanokListPage list(HanokListQuery query) {
+        return select(query, null);
+    }
+
+    public HanokListPage weekly(HanokListQuery query, Instant now) {
+        if (query.cursor() != null) throw new HanokCursorInvalidException();
+        var monday = now.atZone(java.time.ZoneId.of("Asia/Seoul")).toLocalDate()
+                .with(java.time.DayOfWeek.MONDAY);
+        return select(query, Math.floorDiv(monday.toEpochDay(), 7));
+    }
+
+    private HanokListPage select(HanokListQuery query, Long week) {
         var cursor = decodeCursor(query.cursor());
         var normalizedKeyword = normalize(query.keyword());
         var allFiltered = store.findPublishedSnapshot().stream()
@@ -34,12 +45,22 @@ public final class HanokListQueryService {
                 .filter(projection -> !query.hasImage() || projection.thumbnailUrl() != null)
                 .sorted(order())
                 .toList();
-        var filtered = allFiltered.stream()
-                .filter(projection -> cursor == null || isAfterCursor(projection, cursor))
-                .toList();
-        var limited = filtered.stream().limit(Math.max(query.limit(), 0) + 1L).toList();
-        boolean hasMore = limited.size() > query.limit();
-        List<HanokListProjection> pageItems = hasMore ? limited.subList(0, query.limit()) : limited;
+        List<HanokListProjection> pageItems;
+        boolean hasMore;
+        if (week != null && !allFiltered.isEmpty()) {
+            int size = allFiltered.size();
+            int stride = Math.min(40, Math.max(1, size / 2));
+            int start = Math.floorMod(week * stride, size);
+            pageItems = java.util.stream.IntStream.range(0, Math.min(size, query.limit()))
+                    .mapToObj(i -> allFiltered.get((start + i) % size)).toList();
+            hasMore = false;
+        } else {
+            var limited = allFiltered.stream()
+                    .filter(projection -> cursor == null || isAfterCursor(projection, cursor))
+                    .limit(Math.max(query.limit(), 0) + 1L).toList();
+            hasMore = limited.size() > query.limit();
+            pageItems = hasMore ? limited.subList(0, query.limit()) : limited;
+        }
         var cards = pageItems.stream()
                 .map(projection -> new HanokCard(
                         projection.placeId(),
