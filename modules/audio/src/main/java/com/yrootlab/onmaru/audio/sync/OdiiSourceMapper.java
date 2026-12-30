@@ -40,7 +40,12 @@ public final class OdiiSourceMapper {
     }
 
     public OdiiMappedStory map(OdiiSourceStory source) {
-        String language = required(source.langCode(), "langCode");
+        String code = required(source.langCode(), "langCode");
+        String language = switch (code) {
+            case "jp" -> "ja";
+            case "cn1" -> "zh-CN";
+            default -> code;
+        };
         if (!SUPPORTED_LANGUAGES.contains(language)) {
             throw new OdiiMappingException("unsupported langCode: " + language);
         }
