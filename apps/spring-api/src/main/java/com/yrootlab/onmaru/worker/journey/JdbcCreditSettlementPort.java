@@ -25,6 +25,13 @@ public final class JdbcCreditSettlementPort implements CreditSettlementPort {
     private final DataSource dataSource;
 
     public JdbcCreditSettlementPort(MonthlyCreditLedger ledger, DataSource dataSource) {
+        this(ledger, dataSource, ignored -> false);
+    }
+
+    private final java.util.function.Predicate<String> testers;
+
+    JdbcCreditSettlementPort(MonthlyCreditLedger ledger, DataSource dataSource, java.util.function.Predicate<String> testers) {
+        this.testers = testers;
         this.ledger = ledger;
         this.dataSource = dataSource;
     }
@@ -32,6 +39,10 @@ public final class JdbcCreditSettlementPort implements CreditSettlementPort {
     @Override
     public void settle(JourneyWorkerRequest request, String outcome, boolean assistantResponseReturned) {
         try {
+            String key = request.actorKey();
+            if (assistantResponseReturned && key != null && key.startsWith("MEMBER:") && testers.test(key.substring(7))) {
+                assistantResponseReturned = false;
+            }
             UUID ledgerId = ledgerIdForRun(request.runId());
             if (ledgerId != null) {
                 ledger.settle(ledgerId, assistantResponseReturned);

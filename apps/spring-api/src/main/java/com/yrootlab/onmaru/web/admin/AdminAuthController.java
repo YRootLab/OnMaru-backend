@@ -40,6 +40,9 @@ public final class AdminAuthController {
     private final AdminSessionService sessionService;
     private final AdminTokenRevocationService tokenRevocationService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yrootlab.onmaru.identity.lifecycle.MemberLifecycleService members;
+
     public AdminAuthController(
             AdminAuthenticator authenticator,
             AdminLoginService loginService,
@@ -64,9 +67,13 @@ public final class AdminAuthController {
                 throw new IllegalArgumentException("login body is required");
             }
             AdminLoginResult result = loginService.login(body.email(), body.password());
+            var memberCookie = org.springframework.web.util.WebUtils.getCookie(request, "__Host-onmaru-session");
+            if (memberCookie != null) members.logout(memberCookie.getValue());
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noStore())
-                    .header("Set-Cookie", refreshCookie(result.refreshToken()).toString())
+                    .header("Set-Cookie", refreshCookie(result.refreshToken()).toString(),
+                            ResponseCookie.from("__Host-onmaru-session", "").secure(true).httpOnly(true)
+                                    .path("/").maxAge(0).sameSite("Lax").build().toString())
                     .body(new AdminLoginResponse(
                             "1.0",
                             result.accessToken(),
