@@ -15,6 +15,24 @@ class HanokListQueryServiceTests {
     private static final UUID MEMBER_ID = UUID.fromString("4de5c657-a606-4f37-93d4-0be9b7544712");
 
     @Test
+    void rotatesOnlyAtSeoulMondayAndNeverReturnsAPagingCursor() {
+        var store = new InMemoryHanokListStore();
+        var sunday = Instant.parse("2026-12-27T14:59:59Z");
+        for (int i = 0; i < 8; i++) {
+            store.add(card("p-" + i, "한옥", HanokListCategory.HANOK, "kr-11", "서울", sunday));
+        }
+        var service = new HanokListQueryService(store, (member, place) -> false);
+        var query = HanokListQuery.firstPage(3, Optional.empty());
+        var page = service.weekly(query, sunday);
+        assertThat(page.items()).hasSize(3).doesNotHaveDuplicates();
+        assertThat(page.hasMore()).isFalse();
+        assertThat(page.nextCursor()).isNull();
+        assertThat(service.weekly(query, sunday.minusSeconds(86400))).isEqualTo(page);
+        assertThat(service.weekly(query, sunday.plusSeconds(1)).items()).doesNotContainAnyElementsOf(page.items());
+        assertThat(service.list(query).hasMore()).isTrue();
+    }
+
+    @Test
     void filtersByNormalizedKeywordRegionCategoryAndSortsDeterministically() {
         var store = new InMemoryHanokListStore();
         store.add(card("p-bukchon-hanok-cafe", "북촌 한옥 찻집", HanokListCategory.HANOK_CAFE,

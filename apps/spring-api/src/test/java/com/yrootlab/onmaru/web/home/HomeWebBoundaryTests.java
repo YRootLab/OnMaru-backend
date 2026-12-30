@@ -91,6 +91,16 @@ class HomeWebBoundaryTests {
     }
 
     @Test
+    void weeklySelectionReturnsOneBoundedSet() throws Exception {
+        mockMvc.perform(get("/api/v1/home/curated-courses").param("weekly", "true").param("limit", "4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(4))
+                .andExpect(jsonPath("$.hasMore").value(false));
+        mockMvc.perform(get("/api/v1/home/curated-courses").param("weekly", "true").param("cursor", "invalid"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void curatedCoursesReturnMoreThanTwentyPublishedCards() throws Exception {
         mockMvc.perform(get("/api/v1/home/curated-courses").param("limit", "25"))
                 .andExpect(status().isOk())

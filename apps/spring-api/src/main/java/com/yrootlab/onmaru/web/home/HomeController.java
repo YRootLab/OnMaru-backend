@@ -71,7 +71,7 @@ public final class HomeController {
         this.clock = clock;
     }
 
-    @Operation(summary = "홈 큐레이션 코스 조회", description = "게시된 장소 목록을 홈 큐레이션 카드로 조회합니다.")
+    @Operation(summary = "홈 큐레이션 코스 조회", description = "weekly=true이면 한국 시간 월요일 기준 추천 묶음을 반환합니다. 주간 조회에는 cursor를 사용할 수 없습니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "큐레이션 코스 조회 성공"),
             @ApiResponse(responseCode = "503", description = "카탈로그 서비스 일시적 이용 불가",
@@ -79,6 +79,7 @@ public final class HomeController {
     })
     @GetMapping("/api/v1/home/curated-courses")
     ResponseEntity<?> curatedCourses(
+            @RequestParam(defaultValue = "false") boolean weekly,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String regionCode,
             @RequestParam(required = false) String category,
@@ -88,14 +89,16 @@ public final class HomeController {
             @CookieValue(name = SESSION_COOKIE, required = false) String sessionToken,
             HttpServletRequest request) {
         try {
-            return ok(hanokListQueryService.list(new HanokListQuery(
+            var query = new HanokListQuery(
                     keyword,
                     regionCode,
                     parseCategory(category),
                     hasImage,
                     Math.min(Math.max(limit, 1), 50),
                     cursor,
-                    memberId(sessionToken))));
+                    memberId(sessionToken));
+            return ok(weekly ? hanokListQueryService.weekly(query, clock.instant())
+                    : hanokListQueryService.list(query));
         } catch (HanokCursorInvalidException exception) {
             return error(ApiErrorCode.CURSOR_INVALID, request, Map.of());
         } catch (HanokCursorExpiredException exception) {
@@ -132,7 +135,7 @@ public final class HomeController {
             @RequestParam(required = false) String cursor,
             @CookieValue(name = SESSION_COOKIE, required = false) String sessionToken,
             HttpServletRequest request) {
-        return curatedCourses(keyword, regionCode, category, hasImage, limit, cursor, sessionToken, request);
+        return curatedCourses(false, keyword, regionCode, category, hasImage, limit, cursor, sessionToken, request);
     }
 
     @Operation(summary = "홈 인기 오디오 조회", description = "활성화된 Odii 오디오 스토리를 홈 인기 사운드 카드로 조회합니다.")
