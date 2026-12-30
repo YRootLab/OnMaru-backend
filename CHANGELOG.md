@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- #843: 공개 관광 이름·소개·지역·주소·태그의 영어 표시와 V084 번역 캐시를 추가했다. 장소 정본·ID·좌표·원천 오디오 및 사용자/후기 문구는 보존한다.
+
 - Issue #886: Journey 정본과 런타임 Swagger를 동기화해 board/grounding, needState, credit projection, clarification loop 필드를 노출하고 JDBC 재조회에서 clarification 계약을 보존한다. FE 타입·UI는 #481/#482에서 병합됐다. 운영 반영 후 production OpenAPI 확인이 남아 있다.
 
 - Issue #893: ADMIN 전용 탐색 실패함·마스킹 후보 export·분자/분모와 미관측을 구분한 일일 관측 및 기본 비활성 로컬 알림 outbox를 추가했다.

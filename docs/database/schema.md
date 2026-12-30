@@ -1,3 +1,5 @@
+> V084: 공개 관광 문자열의 영어 번역을 `public_content_translations(source_hash, locale)`에 저장합니다. 원문+프롬프트 버전 해시로 원천 변경 시 새 번역을 만들고 장소 원본·ID·좌표는 수정하지 않습니다. 사용자/후기 데이터는 이 캐시에 저장하지 않습니다.
+
 > 현재 실행 스키마는 [Flyway 생성 문서](generated/schema.md)가 기준입니다. 이 문서는 이전 설계·이력 자료를 보존합니다.
 
 // # Database Schema

@@ -3090,6 +3090,20 @@ END), name, public_id) WHERE active`
 - Index `planner_turns_owner_id_plan_id_op_id_key`: `CREATE UNIQUE INDEX planner_turns_owner_id_plan_id_op_id_key ON onmaru.planner_turns USING btree (owner_id, plan_id, op_id)`
 - Index `planner_turns_pkey`: `CREATE UNIQUE INDEX planner_turns_pkey ON onmaru.planner_turns USING btree (id)`
 
+## onmaru.public_content_translations
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| source_hash | character (bpchar) | NO |  |
+| locale | character varying (varchar) | NO |  |
+| translated_text | text (text) | NO |  |
+| created_at | timestamp with time zone (timestamptz) | NO | now() |
+
+- `public_content_translations_locale_check` (c): `CHECK (locale::text = 'en'::text)`
+- `public_content_translations_pkey` (p): `PRIMARY KEY (source_hash, locale)`
+- `public_content_translations_translated_text_check` (c): `CHECK (length(translated_text) >= 1 AND length(translated_text) <= 6000)`
+- Index `public_content_translations_pkey`: `CREATE UNIQUE INDEX public_content_translations_pkey ON onmaru.public_content_translations USING btree (source_hash, locale)`
+
 ## onmaru.push_devices
 
 | Column | Type | Nullable | Default |
