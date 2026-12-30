@@ -28,6 +28,14 @@ class ExplorationServiceTests {
     }
 
     @Test
+    void englishRequestCreatesQueuedRunWithoutLosingTheQuery() {
+        var result = service.create(ExplorationActor.guest("guest-en"),
+                new CreateExplorationCommand("Recommend quiet hanoks in Seoul", "en-US", null));
+        assertThat(result.run().status()).isEqualTo(ExplorationRunStatus.QUEUED);
+        assertThat(dispatcher.dispatchCount).isEqualTo(1);
+    }
+
+    @Test
     void missingRegionDelegatesToAiRunInsteadOfSpringClarification() {
         // 지역 이해는 AI 엔진이 담당한다(#940). Spring은 지역이 없어도 자체 clarification을 만들지 않는다.
         var result = service.create(

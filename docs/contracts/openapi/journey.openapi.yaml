@@ -463,7 +463,7 @@ components:
       required: [query, locale]
       properties:
         query: { type: string, minLength: 1, maxLength: 1000 }
-        locale: { type: string, const: ko-KR }
+        locale: { type: string, enum: [ko-KR, en-US, ja-JP, zh-CN] }
         regionCode: { type: [string, 'null'], maxLength: 32 }
     CreateTurnRequest:
       type: object

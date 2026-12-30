@@ -326,7 +326,7 @@ public final class ExplorationService {
     }
 
     private void validateLocale(String locale) {
-        if (!"ko-KR".equals(locale)) {
+        if (!java.util.Set.of("ko-KR", "en-US", "ja-JP", "zh-CN").contains(locale == null ? "" : locale)) {
             throw new ExplorationInputInvalidException("locale");
         }
     }
