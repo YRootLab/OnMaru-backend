@@ -67,8 +67,11 @@ public class AdmissionWebConfiguration {
 
     @Bean
     JourneyAiAdmissionPolicyResolver journeyAiAdmissionPolicyResolver(
-            AdmissionPolicy admissionPolicy, JourneyAiTestQuotaProperties testQuota) {
-        return new JourneyAiAdmissionPolicyResolver(admissionPolicy, testQuota);
+            AdmissionPolicy admissionPolicy, JourneyAiTestQuotaProperties testQuota, org.springframework.beans.factory.ObjectProvider<com.yrootlab.onmaru.security.qa.QaLoginController> testers) {
+        return new JourneyAiAdmissionPolicyResolver(admissionPolicy, testQuota, id -> {
+            var accounts = testers.getIfAvailable();
+            return accounts != null && accounts.isTester(id);
+        });
     }
 
     @Bean

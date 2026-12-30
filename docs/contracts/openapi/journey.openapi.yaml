@@ -439,6 +439,7 @@ components:
         dailyLimit: { type: [integer, 'null'], minimum: 0, description: journey.ai daily admission budget; null when unlimited or unavailable }
         remainingDailyCredits: { type: [integer, 'null'], minimum: 0, description: Remaining journey.ai runs in the current daily window }
         dailyResetAt: { type: [string, 'null'], format: date-time, description: When the current daily window resets }
+        unlimited: { type: boolean, description: True for configured workspace members exempt from personal AI quotas }
     JourneyReactionRequest:
       type: object
       additionalProperties: false
