@@ -25,6 +25,16 @@ class DefaultBaselinePlannerTests {
     }
 
     @Test
+    void respectsBoundedCountWithoutPaddingShortResults() {
+        var items = new CandidatePayload("dataset", List.of(new JourneyCandidate("a"),
+                new JourneyCandidate("b"), new JourneyCandidate("c"), new JourneyCandidate("d")));
+        assertThat(planner.plan(items, "서울 한옥 4곳").orderedRefs()).containsExactly("a", "b", "c", "d");
+        assertThat(planner.plan(items, "서울 한옥 2 곳").orderedRefs()).containsExactly("a", "b");
+        assertThat(planner.plan(items, "서울 한옥 14곳").orderedRefs()).hasSize(3);
+        assertThat(planner.plan(items, "서울 한옥 5곳").summaryText()).contains("5곳 중", "4곳");
+    }
+
+    @Test
     void returnsNoResultsWhenCandidatePayloadIsEmpty() {
         var plan = planner.plan(new CandidatePayload("dataset-2026-09-16", List.of()));
 
