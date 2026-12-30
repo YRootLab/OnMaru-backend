@@ -25,6 +25,9 @@ import com.yrootlab.onmaru.mapcollab.domain.exception.PlaceNotFoundException;
 import com.yrootlab.onmaru.mapcollab.domain.exception.RoomExpiredException;
 import com.yrootlab.onmaru.mapcollab.domain.exception.RoomFullException;
 import com.yrootlab.onmaru.mapcollab.domain.exception.RoomNotFoundException;
+import com.yrootlab.onmaru.mapcollab.domain.Member;
+import com.yrootlab.onmaru.mapcollab.port.MemberProfilePort;
+import com.yrootlab.onmaru.mapcollab.port.RoomSessionTracker;
 import com.yrootlab.onmaru.mapcollab.port.RoomRepository;
 import com.yrootlab.onmaru.mapcollab.runtime.RoomActor;
 import com.yrootlab.onmaru.mapcollab.runtime.RoomRegistry;
@@ -173,7 +176,10 @@ class MapCollabRestIntegrationTests {
         var detailResult = new GetMapRoomDetailUseCase.RoomDetailResult(
                 room,
                 MemberRole.OWNER,
-                List.of(new GetMapRoomDetailUseCase.MemberDetail(memberId, "tester", MemberRole.OWNER, now, true))
+                List.of(new GetMapRoomDetailUseCase.MemberDetail(memberId, "tester", MemberRole.OWNER, now, true,
+                                "CHARACTER_04", "BACKGROUND_03"),
+                        new GetMapRoomDetailUseCase.MemberDetail(UUID.randomUUID(), "peer", MemberRole.MEMBER,
+                                now, false, null, null))
         );
 
         when(getMapRoomDetailUseCase.execute(eq(roomId), eq(memberId))).thenReturn(detailResult);
@@ -185,6 +191,12 @@ class MapCollabRestIntegrationTests {
                 .andExpect(jsonPath("$.room.id").value(roomId.toString()))
                 .andExpect(jsonPath("$.room.role").value("OWNER"))
                 .andExpect(jsonPath("$.members[0].displayName").value("tester"))
+                .andExpect(jsonPath("$.members[0].characterId").value("CHARACTER_04"))
+                .andExpect(jsonPath("$.members[0].backgroundId").value("BACKGROUND_03"))
+                .andExpect(jsonPath("$.members[1].characterId").hasJsonPath())
+                .andExpect(jsonPath("$.members[1].characterId").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.members[1].backgroundId").hasJsonPath())
+                .andExpect(jsonPath("$.members[1].backgroundId").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.members[0].online").value(true));
     }
 
@@ -377,5 +389,32 @@ class MapCollabRestIntegrationTests {
                 .andExpect(jsonPath("$.schemaVersion").value("1.2"))
                 .andExpect(jsonPath("$.pinId").value(pinId.toString()))
                 .andExpect(jsonPath("$.seq").value(3));
+    }
+
+    @Test
+    void loadsAllMemberProfilesOnceAndPreservesMissingProfile() {
+        var roomId = UUID.randomUUID();
+        var rooms = mock(RoomRepository.class);
+        var profiles = mock(MemberProfilePort.class);
+        var tracker = mock(RoomSessionTracker.class);
+        var peer = UUID.randomUUID();
+        var now = Instant.now();
+        var ids = java.util.Set.of(memberId, peer);
+        when(rooms.findRoomById(roomId)).thenReturn(Optional.of(
+                new Room(roomId, memberId, RoomStatus.ACTIVE, now, now.plusSeconds(3600), null, null, 1L)));
+        when(rooms.findMemberRole(roomId, memberId)).thenReturn(Optional.of(MemberRole.OWNER));
+        when(rooms.findMembersByRoomId(roomId)).thenReturn(List.of(
+                new Member(roomId, memberId, "owner", MemberRole.OWNER, now),
+                new Member(roomId, peer, "", MemberRole.MEMBER, now)));
+        when(profiles.findProfiles(ids)).thenReturn(java.util.Map.of(peer,
+                new MemberProfilePort.Profile("peer", "CHARACTER_04", "BACKGROUND_03")));
+
+        var members = new GetMapRoomDetailUseCase(rooms, profiles, tracker).execute(roomId, memberId).members();
+        org.mockito.Mockito.verify(profiles).findProfiles(ids);
+        org.mockito.Mockito.verifyNoMoreInteractions(profiles);
+        org.junit.jupiter.api.Assertions.assertNull(members.getFirst().characterId());
+        org.junit.jupiter.api.Assertions.assertNull(members.getFirst().backgroundId());
+        org.junit.jupiter.api.Assertions.assertEquals("CHARACTER_04", members.getLast().characterId());
+        org.junit.jupiter.api.Assertions.assertEquals("BACKGROUND_03", members.getLast().backgroundId());
     }
 }

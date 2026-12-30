@@ -70,7 +70,9 @@ public final class MapCollabDtos {
             String displayName,
             MemberRole role,
             Instant joinedAt,
-            boolean online) {
+            boolean online,
+            @JsonInclude(JsonInclude.Include.ALWAYS) String characterId,
+            @JsonInclude(JsonInclude.Include.ALWAYS) String backgroundId) {
     }
 
     public record MapRoomDetailResponse(

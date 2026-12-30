@@ -153,7 +153,7 @@ public class MapRoomController {
 
         var result = getMapRoomDetailUseCase.execute(roomId, member.id());
         var members = result.members().stream()
-                .map(m -> new MemberDto(m.memberId(), m.displayName(), m.role(), m.joinedAt(), m.online()))
+                .map(m -> new MemberDto(m.memberId(), m.displayName(), m.role(), m.joinedAt(), m.online(), m.characterId(), m.backgroundId()))
                 .toList();
 
         var response = new MapRoomDetailResponse(

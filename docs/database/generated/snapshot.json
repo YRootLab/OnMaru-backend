@@ -4347,6 +4347,69 @@
     "table_schema" : "onmaru",
     "udt_name" : "timestamptz"
   }, {
+    "column_default" : "gen_random_uuid()",
+    "column_name" : "id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 1,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "member_id",
+    "data_type" : "uuid",
+    "is_nullable" : "NO",
+    "ordinal_position" : 2,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "uuid"
+  }, {
+    "column_default" : null,
+    "column_name" : "provider",
+    "data_type" : "text",
+    "is_nullable" : "NO",
+    "ordinal_position" : 3,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "text"
+  }, {
+    "column_default" : null,
+    "column_name" : "ciphertext",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 4,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
+    "column_default" : "now()",
+    "column_name" : "retry_at",
+    "data_type" : "timestamp with time zone",
+    "is_nullable" : "NO",
+    "ordinal_position" : 5,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "timestamptz"
+  }, {
+    "column_default" : "0",
+    "column_name" : "attempts",
+    "data_type" : "integer",
+    "is_nullable" : "NO",
+    "ordinal_position" : 6,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "int4"
+  }, {
+    "column_default" : null,
+    "column_name" : "fingerprint",
+    "data_type" : "bytea",
+    "is_nullable" : "NO",
+    "ordinal_position" : 7,
+    "table_name" : "identity_oauth_grants",
+    "table_schema" : "onmaru",
+    "udt_name" : "bytea"
+  }, {
     "column_default" : null,
     "column_name" : "state_hash",
     "data_type" : "character varying",
@@ -14725,6 +14788,34 @@
     "schema_name" : "onmaru",
     "table_name" : "identity_members"
   }, {
+    "definition" : "FOREIGN KEY (member_id) REFERENCES onmaru.identity_members(id)",
+    "kind" : "f",
+    "name" : "identity_oauth_grants_member_id_fkey",
+    "referenced_table" : "onmaru.identity_members",
+    "schema_name" : "onmaru",
+    "table_name" : "identity_oauth_grants"
+  }, {
+    "definition" : "UNIQUE (member_id, provider, fingerprint)",
+    "kind" : "u",
+    "name" : "identity_oauth_grants_member_id_provider_fingerprint_key",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "identity_oauth_grants"
+  }, {
+    "definition" : "PRIMARY KEY (id)",
+    "kind" : "p",
+    "name" : "identity_oauth_grants_pkey",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "identity_oauth_grants"
+  }, {
+    "definition" : "CHECK (provider = ANY (ARRAY['GOOGLE'::text, 'NAVER'::text, 'APPLE'::text]))",
+    "kind" : "c",
+    "name" : "identity_oauth_grants_provider_check",
+    "referenced_table" : "",
+    "schema_name" : "onmaru",
+    "table_name" : "identity_oauth_grants"
+  }, {
     "definition" : "CHECK (browser_nonce_hash::text ~ '^[0-9a-f]{64}$'::text)",
     "kind" : "c",
     "name" : "identity_oauth_states_browser_nonce_hash_format_ck",
@@ -20139,6 +20230,16 @@
     "schemaname" : "onmaru",
     "tablename" : "identity_members"
   }, {
+    "indexdef" : "CREATE UNIQUE INDEX identity_oauth_grants_member_id_provider_fingerprint_key ON onmaru.identity_oauth_grants USING btree (member_id, provider, fingerprint)",
+    "indexname" : "identity_oauth_grants_member_id_provider_fingerprint_key",
+    "schemaname" : "onmaru",
+    "tablename" : "identity_oauth_grants"
+  }, {
+    "indexdef" : "CREATE UNIQUE INDEX identity_oauth_grants_pkey ON onmaru.identity_oauth_grants USING btree (id)",
+    "indexname" : "identity_oauth_grants_pkey",
+    "schemaname" : "onmaru",
+    "tablename" : "identity_oauth_grants"
+  }, {
     "indexdef" : "CREATE INDEX identity_oauth_states_expires_at_idx ON onmaru.identity_oauth_states USING btree (expires_at)",
     "indexname" : "identity_oauth_states_expires_at_idx",
     "schemaname" : "onmaru",
@@ -21768,6 +21869,10 @@
     "table_type" : "BASE TABLE"
   }, {
     "table_name" : "identity_members",
+    "table_schema" : "onmaru",
+    "table_type" : "BASE TABLE"
+  }, {
+    "table_name" : "identity_oauth_grants",
     "table_schema" : "onmaru",
     "table_type" : "BASE TABLE"
   }, {

@@ -252,3 +252,9 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 - BE #1061 · Exploration 90건 통과, docs/api/journey-curation-recovery.md · 로컬 검증, 운영 배포 전
 
 - #1010 #1012 · feature/1010-audio-queries · 지역 집계 캐시 및 한옥 인기 해설의 주간 점수와 무신호 최근순 검증.
+- feature/1079-google · BE #1079 / FE #671 (OnMaruFE/google671) · Google·네이버·Apple 인증, V082 토큰 폐기, 로그아웃·탈퇴 처리. OAuth·회원·PostgreSQL·DB 문서·아키텍처 테스트 및 OpenAPI 22개 fixture, FE 테스트 58건·타입·ESLint·브라우저 4개 진입점 확인. docs/api/social-login.md를 따라 스테이징 키 설정과 실계정 검증 필요.
+- #1079 · 세 제공자 콘솔 등록 및 로컬 인증 설정 준비. Google 테스트 1명, 네이버 개발 중(실가입 캡처 필요), Apple 서비스 ID 환경 분리. staging-api.onmaru.site DNS 미등록, PR 승인·배포·실계정 검증 대기.
+- #1079 · 사용자 요청으로 로컬 별도 포트와 격리 DB에서 실계정 로그인 확인. 운영 설정 변경 없음.
+- #1079 · Google 실계정 검증 성공. 로컬 전용 클라이언트와 격리 PostgreSQL을 사용해 회원 조회 200 → 로그아웃 204 → 회원 조회 401 확인. 임시 서버 종료. 운영 세 경로 404, 네이버·Apple 실계정 검증 대기.
+- #1079 · 네이버 실계정 로컬 BE 콜백·재로그인 동일 회원 확인. 회원 조회 200 → 로그아웃 204 → 재조회 401. 임시 localhost 콜백 제거 및 테스트 서버 종료. 카카오 운영 회원 조회 200, Apple 실계정 미확인.
+- #1079 · FE #671과 함께 운영 배포 요청. 스테이징 제외, 각 저장소 develop 동기화 후 검증.

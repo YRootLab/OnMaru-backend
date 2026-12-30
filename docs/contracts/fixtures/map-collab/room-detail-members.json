@@ -21,14 +21,14 @@
           "displayName": "승현",
           "role": "OWNER",
           "joinedAt": "2026-11-09T03:00:00Z",
-          "online": true
+          "characterId": "CHARACTER_04", "backgroundId": "BACKGROUND_03", "online": true
         },
         {
           "memberId": "5e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
           "displayName": "민지",
           "role": "MEMBER",
           "joinedAt": "2026-11-09T03:05:00Z",
-          "online": false
+          "characterId": null, "backgroundId": null, "online": false
         }
       ]
     }
