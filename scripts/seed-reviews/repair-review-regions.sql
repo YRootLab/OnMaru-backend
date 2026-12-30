@@ -13,6 +13,7 @@ JOIN onmaru.catalog_active_datasets active ON active.revision_id = projection.re
 LEFT JOIN onmaru.catalog_region_source_codes src
   ON src.provider = 'KTO_DATALAB' AND src.dataset = 'visitor' AND src.valid_to IS NULL
  AND src.source_code = 'SIGUNGU:' || CASE
+     WHEN projection.sigungu_code = '36110:36110' THEN '36110'
      WHEN projection.sigungu_code ~ '^[0-9]{2}:[0-9]{1,3}$'
        THEN split_part(projection.sigungu_code, ':', 1) || lpad(split_part(projection.sigungu_code, ':', 2), 3, '0')
      WHEN projection.sigungu_code ~ '^[0-9]{5}$' THEN projection.sigungu_code END

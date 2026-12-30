@@ -46,10 +46,6 @@ public final class VisitReviewRegionReadService {
             throw new VisitReviewRegionInvalidRequestException("parentRegionCode");
         }
 
-        Set<String> knownLeafRegionCodes = regions.stream()
-                .filter(region -> region.level() == RegionLevel.CITY || region.level() == RegionLevel.DISTRICT)
-                .map(RegionProjection::regionCode)
-                .collect(Collectors.toSet());
         List<VisitReviewProjection> publishedReviews = reviewStore.findSnapshot().stream()
                 .filter(review -> review.status() == VisitReviewStatus.PUBLISHED)
                 .toList();
@@ -58,7 +54,7 @@ public final class VisitReviewRegionReadService {
                 .map(region -> new RegionReviewCountItem(region, countForRegion(region, regions, publishedReviews)))
                 .toList();
         long unassignedCount = normalizedParent == null
-                ? publishedReviews.stream().filter(review -> !knownLeafRegionCodes.contains(review.regionCode())).count()
+                ? publishedReviews.stream().filter(review -> !byCode.containsKey(review.regionCode())).count()
                 : 0L;
 
         return new RegionCountPage(
@@ -90,7 +86,7 @@ public final class VisitReviewRegionReadService {
             List<VisitReviewProjection> publishedReviews) {
         Set<String> leafCodes = descendantLeafCodes(region, regions);
         return publishedReviews.stream()
-                .filter(review -> leafCodes.contains(review.regionCode()))
+                .filter(review -> region.regionCode().equals(review.regionCode()) || leafCodes.contains(review.regionCode()))
                 .count();
     }
 
