@@ -51,8 +51,9 @@ public final class JdbcAdminDashboardReadStore implements AdminDashboardReadPort
     @Override
     public List<AdminDashboardService.ReviewSummary> recentReviews(Instant fromInclusive, Instant toExclusive, int limit) {
         String sql = """
-                SELECT id, status::text, text, created_at
-                FROM onmaru.community_visit_reviews
+                SELECT id, status::text, text, created_at, place_name, score::integer AS score,
+                       (SELECT display_name FROM onmaru.identity_member_profiles p WHERE p.member_id = v.member_id) AS nickname
+                FROM onmaru.community_visit_reviews v
                 WHERE created_at >= ? AND created_at < ? AND status <> 'DELETED'
                 ORDER BY created_at DESC, id DESC LIMIT ?
                 """;
@@ -64,7 +65,8 @@ public final class JdbcAdminDashboardReadStore implements AdminDashboardReadPort
                 var items = new ArrayList<AdminDashboardService.ReviewSummary>();
                 while (result.next()) items.add(new AdminDashboardService.ReviewSummary(
                         result.getObject("id", UUID.class), result.getString("status"),
-                        result.getString("text"), result.getObject("created_at", OffsetDateTime.class).toInstant()));
+                        result.getString("text"), result.getObject("created_at", OffsetDateTime.class).toInstant(),
+                        result.getString("nickname"), result.getString("place_name"), result.getObject("score", Integer.class)));
                 return List.copyOf(items);
             }
         } catch (SQLException exception) {
