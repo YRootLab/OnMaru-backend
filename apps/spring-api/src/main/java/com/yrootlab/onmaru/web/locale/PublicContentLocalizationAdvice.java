@@ -26,7 +26,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         this.localizer=localizer; this.mapper=mapper;
     }
     @Override public boolean supports(MethodParameter method,Class<? extends HttpMessageConverter<?>> converter) {
-        return org.springframework.http.converter.json.MappingJackson2HttpMessageConverter.class.isAssignableFrom(converter);
+        return org.springframework.http.converter.json.MappingJackson2HttpMessageConverter.class.isAssignableFrom(converter)
+                || org.springframework.http.converter.json.JacksonJsonHttpMessageConverter.class.isAssignableFrom(converter);
     }
     static boolean publicPath(String path) {
         return path.matches("/api/(v1/)?home/(curated-courses|course-categories|trending-sounds|popular-sounds|popular-regions|festivals)")
@@ -71,7 +72,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
                 .put("translatedFields",changed).put("totalFields",slots.size()));
         response.getHeaders().set(HttpHeaders.CONTENT_LANGUAGE,changed==slots.size() ? "en" : changed==0 ? "ko" : "en, ko");
         response.getHeaders().add(HttpHeaders.VARY,HttpHeaders.ACCEPT_LANGUAGE);
-        return root;
+        // Plain collections serialize consistently through Jackson 2 and Jackson 3 converters.
+        return mapper.convertValue(root,Map.class);
     }
     private static void collectJourney(JsonNode node,List<Slot> slots) {
         if(node.isObject()) {
