@@ -86,6 +86,21 @@ class JdbcJourneyDiagnosticStoreTests {
     private void sql(String text) throws Exception {try(var c=dataSource.getConnection();var s=c.createStatement()){s.execute(text);}}
     private String text(String sql) throws Exception {try(var c=dataSource.getConnection();var s=c.createStatement();var r=s.executeQuery(sql)){r.next();return r.getString(1);}}
 
+    @org.junit.jupiter.api.Test
+    void adminFailureTimeIsIndependentOfMonitoring() throws Exception {
+        seed();
+        sql("UPDATE onmaru.discovery_runs SET status='FAILED',error_code='AI_TIMEOUT' WHERE id='%s'".formatted(run));
+        var port = new com.yrootlab.onmaru.persistence.admin.JdbcAdminPipelinePort(dataSource);
+        var before = port.failureSummary().stream().filter(g -> g.source().equals("JOURNEY")).toList();
+        assertThat(before).singleElement().satisfies(group -> {
+            assertThat(group.code()).isEqualTo("AI_TIMEOUT");
+            assertThat(group.latest()).isNotNull();
+        });
+        sql("UPDATE onmaru.journey_turn_diagnostics SET observed_at=finalized_at + interval '1 hour'");
+        assertThat(port.failureSummary().stream().filter(g -> g.source().equals("JOURNEY")).toList())
+                .isEqualTo(before);
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"COMPLETED, CLARIFICATION_REQUIRED", "COMPLETED, INITIAL_BOARD", "COMPLETED, NO_RESULTS", "FAILED,", "CANCELLED,"})
     void terminalPathsCreateOneDiagnosticWithoutRawInput(String status,String outcome) throws Exception {

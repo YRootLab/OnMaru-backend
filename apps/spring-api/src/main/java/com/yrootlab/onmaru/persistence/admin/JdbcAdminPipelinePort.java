@@ -22,8 +22,8 @@ public final class JdbcAdminPipelinePort implements AdminPipelinePort {
     public java.util.List<FailureGroup> failureSummary() {
         String sql = """
                 WITH events(source, code, occurred) AS (
-                    SELECT 'JOURNEY', failure_code, observed_at FROM onmaru.journey_turn_diagnostics
-                    WHERE failure_code IS NOT NULL
+                    SELECT 'JOURNEY', failure_code, finalized_at FROM onmaru.journey_turn_diagnostics
+                    WHERE failure_code IS NOT NULL AND finalized_at IS NOT NULL
                     UNION ALL
                     SELECT 'SYNC', coalesce(error_code,'UNKNOWN'), coalesce(finished_at,started_at,scheduled_for)
                     FROM onmaru.operations_sync_runs WHERE status = 'FAILED'
