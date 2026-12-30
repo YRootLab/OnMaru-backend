@@ -9,6 +9,10 @@ import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoRegionRef;
 import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoSnapshot;
 import com.yrootlab.onmaru.catalog.application.query.mapinfo.MapInfoQueryPort;
 import org.junit.jupiter.api.Test;
+import com.yrootlab.onmaru.web.map.MapInfoRequestExecutor;
+import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -102,5 +106,55 @@ class MapInfoControllerTests {
                         .param("category", "HANOK").param("snapshotId", "rev-2"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SNAPSHOT_EXPIRED"));
+    }
+
+    @Test
+    void distinguishesCatalogFailureFromApiAndDatabaseDeadlinesAndRetries() throws Exception {
+        var calls = new AtomicInteger();
+        var service = new MapInfoQueryService((MapInfoQueryPort) query -> {
+            switch (calls.incrementAndGet()) {
+                case 1 -> throw new IllegalStateException("publication missing");
+                case 2 -> throw new IllegalStateException("jdbc", new java.sql.SQLException("cancelled", "57014"));
+                case 3 -> {
+                    try { Thread.sleep(5000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    throw new IllegalStateException("interrupted");
+                }
+            }
+            return new MapInfoQueryResult(new MapInfoSnapshot("rev-1", Instant.EPOCH, "PUBLISHED"),
+                    null, 0, List.of(), null, false);
+        });
+        var mvc = MockMvcBuilders.standaloneSetup(new MapInfoController(service,
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                new MapInfoRequestExecutor(Duration.ofMillis(250)))).build();
+        for (boolean timeout : List.of(false, true, true)) {
+            mvc.perform(get("/api/v1/map/info/places").param("category", "HANOK"))
+                    .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.details.timeout").value(timeout));
+        }
+        mvc.perform(get("/api/v1/map/info/places").param("category", "HANOK")).andExpect(status().isOk());
+        assertEquals(4, calls.get());
+    }
+
+    @Test
+    void publicInitialPageReadsAreBoundedAndScopedByLimit() throws Exception {
+        for (int limit : List.of(12, 30)) {
+            var calls = new AtomicInteger();
+            var service = new MapInfoQueryService((MapInfoQueryPort) query -> {
+                calls.incrementAndGet();
+                try { Thread.sleep(15); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+                return new MapInfoQueryResult(new MapInfoSnapshot("rev-1", Instant.EPOCH, "PUBLISHED"),
+                        null, 0, List.of(), null, false);
+            });
+            var mvc = MockMvcBuilders.standaloneSetup(new MapInfoController(service)).build();
+            for (int i = 0; i < 10; i++) {
+                mvc.perform(get("/api/v1/map/info/places").param("category", "HANOK").param("limit", "" + limit))
+                        .andExpect(status().isOk());
+            }
+            assertEquals(1, calls.get());
+            mvc.perform(get("/api/v1/map/info/places").param("category", "HANOK").param("limit", "20"))
+                    .andExpect(status().isOk());
+            mvc.perform(get("/api/v1/map/info/places").param("category", "HANOK").param("regionCode","11"))
+                    .andExpect(status().isOk());
+            assertEquals(3, calls.get());
+        }
     }
 }
