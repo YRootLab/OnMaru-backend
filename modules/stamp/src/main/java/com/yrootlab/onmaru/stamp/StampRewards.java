@@ -83,6 +83,7 @@ public interface StampRewards {
 
     Eligibility eligibility(List<String> ids);
     Progress progress(UUID member, Instant now);
+    Progress visit(UUID member, Instant now);
     Result change(UUID member, Change change, Instant now);
     Listening listen(UUID member, UUID session, String story, int position, int duration, Instant now);
 }

@@ -54,6 +54,45 @@ class JdbcStampStoreTests {
     }
 
     @Test
+    void appVisitsUseKoreanDaysAndShareCreditWithOtherActivities() throws Exception {
+        var rewards = new JdbcStampRewards(new JdbcTransactionRunner(dataSource));
+        var midnight = Instant.parse("2026-12-30T15:00:00Z");
+        assertThat(rewards.visit(memberId, midnight.minusSeconds(1)).visitDays()).isEqualTo(1);
+        assertThat(rewards.visit(memberId, midnight.minusMillis(1)).visitDays()).isEqualTo(1);
+        assertThat(rewards.visit(memberId, midnight).visitDays()).isEqualTo(2);
+        try (var c = dataSource.getConnection(); var p = c.prepareStatement(
+                "SELECT onmaru.stamp_credit_day(?,'REVIEW_CREATE','review-test',?)")) {
+            p.setObject(1, memberId);
+            p.setObject(2, midnight.atOffset(ZoneOffset.UTC));
+            p.execute();
+        }
+        var reread = new JdbcStampRewards(new JdbcTransactionRunner(dataSource)).progress(memberId, midnight);
+        assertThat(reread.visitDays()).isEqualTo(2);
+        assertThat(reread.creditedToday()).isTrue();
+        assertThat(count("onmaru.stamp_awards")).isZero();
+        assertThat(rewards.visit(memberId, midnight.plusSeconds(2 * 86400L)).visitDays()).isEqualTo(3);
+    }
+
+    @Test
+    void concurrentAppVisitsCreditOnlyOneDayAndKeepMembersSeparate() throws Exception {
+        var rewards = new JdbcStampRewards(new JdbcTransactionRunner(dataSource));
+        try (var executor = Executors.newFixedThreadPool(4)) {
+            var gate = new CountDownLatch(1);
+            var calls = java.util.stream.IntStream.range(0, 8).mapToObj(i -> executor.submit(() -> {
+                gate.await();
+                return rewards.visit(memberId, NOW);
+            })).toList();
+            gate.countDown();
+            for (var call : calls) assertThat(call.get(20, TimeUnit.SECONDS).visitDays()).isEqualTo(1);
+        }
+        UUID other = UUID.randomUUID();
+        seedMember(other);
+        assertThat(rewards.progress(other, NOW).visitDays()).isZero();
+        assertThat(rewards.visit(other, NOW).visitDays()).isEqualTo(1);
+        assertThat(rewards.progress(memberId, NOW).visitDays()).isEqualTo(1);
+    }
+
+    @Test
     void resolvesPublishedHanokWithoutBoundaryForBothPreviewAndCheckIn() throws Exception {
         seedPlace("p-tourapi-2607787", "kr-45-jeonju", "HANOK_STAY", 35.812584, 127.154325, true);
         seedPlace("p-tourapi-2603884", "kr-11-jongno", "HANOK_STAY", 37.582603, 126.987073, true);

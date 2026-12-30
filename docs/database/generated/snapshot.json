@@ -18127,7 +18127,7 @@
     "schema_name" : "onmaru",
     "table_name" : "stamp_activity_days"
   }, {
-    "definition" : "CHECK (source = ANY (ARRAY['CHECK_IN'::text, 'AUDIO_COMPLETE'::text, 'PLAN_CREATE'::text, 'REVIEW_CREATE'::text, 'DIARY_CREATE'::text]))",
+    "definition" : "CHECK (source = ANY (ARRAY['CHECK_IN'::text, 'AUDIO_COMPLETE'::text, 'PLAN_CREATE'::text, 'REVIEW_CREATE'::text, 'DIARY_CREATE'::text, 'APP_VISIT'::text]))",
     "kind" : "c",
     "name" : "stamp_activity_days_source_check",
     "referenced_table" : "",
