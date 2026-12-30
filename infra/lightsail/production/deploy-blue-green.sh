@@ -212,6 +212,7 @@ fi
 
 if [ "$(state_value deployed-sha 2>/dev/null || true)" = "$SHA" ] \
     && [ "$(runuser -u ubuntu -- git -C "$REPO" rev-parse HEAD)" = "$SHA" ]; then
+    /usr/local/sbin/onmaru-check-nginx-site || fail "Nginx site verification failed"
     curl -fsS --max-time 5 https://api.onmaru.site/auth/csrf >/dev/null \
         || fail "Already-deployed production health check failed"
     SUCCESS=1
@@ -236,6 +237,7 @@ docker image inspect "$IMAGE" >/dev/null
 runuser -u ubuntu -- git -C "$REPO" merge --ff-only --quiet "$SHA"
 mkdir -p "$DIR/nginx/runtime"
 [ -f "$UPSTREAM" ] || fail "Nginx runtime upstream is missing; run bootstrap-blue-green.sh"
+/usr/local/sbin/onmaru-check-nginx-site || fail "Nginx site verification failed"
 nginx_id=$(compose ps -q nginx)
 [ -n "$nginx_id" ] || fail "Nginx is not running"
 docker inspect --format '{{range .Mounts}}{{println .Destination}}{{end}}' "$nginx_id" | grep -qx /etc/nginx/onmaru || {
