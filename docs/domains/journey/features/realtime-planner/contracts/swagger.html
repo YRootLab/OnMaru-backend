@@ -6666,6 +6666,11 @@
             "beforeStopId"
           ],
           "properties": {
+            "afterClientId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "addVisit에서 같은 요청으로 앞서 추가한 장소의 clientId. afterStopId는 null이어야 한다."
+            },
             "afterStopId": {
               "anyOf": [
                 {
@@ -11996,6 +12001,11 @@
             "beforeStopId"
           ],
           "properties": {
+            "afterClientId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "addVisit에서 같은 요청으로 앞서 추가한 장소의 clientId. afterStopId는 null이어야 한다."
+            },
             "afterStopId": {
               "anyOf": [
                 {
