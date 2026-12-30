@@ -26,6 +26,7 @@ if [ -f "$DEPLOYED_SHA" ] \
     && [ -z "$(runuser -u ubuntu -- git -C "$REPO" status --porcelain)" ] \
     && [ "$(runuser -u ubuntu -- git -C "$REPO" rev-parse HEAD)" = "$SHA" ] \
     && curl -fsS --max-time 5 https://api.onmaru.site/auth/csrf >/dev/null; then
+    /usr/local/sbin/onmaru-check-nginx-site >/dev/null
     printf 'deployed\n'
     exit 0
 fi
