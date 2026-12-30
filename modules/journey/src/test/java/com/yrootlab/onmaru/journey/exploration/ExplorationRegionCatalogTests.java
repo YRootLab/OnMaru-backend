@@ -46,6 +46,9 @@ class ExplorationRegionCatalogTests {
     @Test
     void prefersMoreSpecificSigunguOverContainingSido() {
         assertThat(catalog.resolveRegionCode("서울 종로구 한옥 산책")).contains("kr-11-jongno");
+        assertThat(catalog.resolveRegionCode("비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아.")).contains("kr-11");
+        assertThat(catalog.resolveRegionCode("서울 쪽이면 좋아")).contains("kr-11");
+        assertThat(catalog.resolveRegionCode("서울쪽빛")).isEmpty();
         assertThat(catalog.resolveRegionCode("서울 한옥 산책")).contains("kr-11");
     }
 

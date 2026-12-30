@@ -69,7 +69,7 @@ public interface ExplorationRegionCatalog {
 
         private static final String BOUNDARY_BEFORE = "(?<![0-9A-Za-z가-힣])";
         private static final String BOUNDARY_AFTER =
-                "(?:$|\\s|[.,!?\"'()·]|(?:시|군|구|도)?(?:에서|으로|로|에|의|은|는|이|가|을|를|도|만|와|과|까지|부터)(?=$|\\s|[.,!?\"'()·]))";
+                "(?:$|\\s|[.,!?\"'()·]|(?:시|군|구|도)?(?:쪽(?:이면|이라면|으로|에서|이|에)?|이면|이라면|에서|으로|로|에|의|은|는|이|가|을|를|도|만|와|과|까지|부터)(?=$|\\s|[.,!?\"'()·]))";
 
         private record AliasRule(String alias, String code, Pattern pattern) {}
 
