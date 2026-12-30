@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** Presentation adapter for an explicit allowlist of public catalog APIs, never member/UGC APIs. */
 @RestControllerAdvice
 public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
-    private static final Set<String> FIELDS=Set.of("name","title","summary","description","overview",
+    private static final Set<String> FIELDS=Set.of("name","title","audioTitle","summary","description","overview",
             "regionName","address","addr","label","categoryLabel","placeName","locationName","subtitle",
             "sigunguName","areaName","districtName","caption","highlight","category","categoryName","formattedDuration","playTime","shortDescription","alt","heading","body","intro","openingHours","admissionFee","directions","canonicalTitle","displayTitle","roleLabel");
     private static final Set<String> TEXT_ARRAYS=Set.of("highlights","contentTags","tags","vibeTags","features","amenities","summaryPoints","placeSummaryPoints","workTags");
