@@ -125,8 +125,11 @@ class JourneyWorkerConfiguration {
 
     @Bean
     @ConditionalOnBean(MonthlyCreditLedger.class)
-    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger, ObjectProvider<DataSource> dataSource) {
-        return new JdbcCreditSettlementPort(ledger, dataSource.getIfAvailable());
+    CreditSettlementPort creditSettlementPort(MonthlyCreditLedger ledger, ObjectProvider<DataSource> dataSource, org.springframework.beans.factory.ObjectProvider<com.yrootlab.onmaru.security.qa.QaLoginController> testers) {
+        return new JdbcCreditSettlementPort(ledger, dataSource.getIfAvailable(), id -> {
+            var accounts = testers.getIfAvailable();
+            return accounts != null && accounts.isTester(id);
+        });
     }
 
     @Bean

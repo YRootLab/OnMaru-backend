@@ -43,7 +43,7 @@ public final class JourneyCreditController {
                 balance.remainingMonthlyCredits(), balance.nextResetDate().toString(),
                 daily == null ? null : daily.limit() >= Integer.MAX_VALUE / 2 ? null : daily.limit(),
                 daily == null || daily.limit() >= Integer.MAX_VALUE / 2 ? null : daily.remaining(),
-                daily == null ? null : daily.resetsAt().toString()));
+                daily == null ? null : daily.resetsAt().toString(), policies.getIfAvailable() != null && policies.getObject().unlimited(actor)));
     }
 
     /** Same journey.ai budget the run path consumes; read-only, so a display failure never blocks the balance. */
@@ -64,5 +64,5 @@ public final class JourneyCreditController {
 
     public record BalanceResponse(String period, int monthlyLimit, int usedMonthlyCredits,
                                   int remainingMonthlyCredits, String nextResetDate,
-                                  Integer dailyLimit, Integer remainingDailyCredits, String dailyResetAt) {}
+                                  Integer dailyLimit, Integer remainingDailyCredits, String dailyResetAt, boolean unlimited) {}
 }

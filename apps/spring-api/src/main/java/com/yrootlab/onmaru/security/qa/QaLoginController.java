@@ -8,7 +8,7 @@ import com.yrootlab.onmaru.identity.oauth.IdentityStore;
 import com.yrootlab.onmaru.identity.oauth.SessionRecord;
 import com.yrootlab.onmaru.identity.oauth.TokenHasher;
 import com.yrootlab.onmaru.identity.profile.MemberProfileGenerator;
-import com.yrootlab.onmaru.identity.profile.NewMemberProfile;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -23,11 +23,11 @@ import java.time.Duration;
 import java.util.*;
 
 @RestController
-@RequestMapping("/api/v1/qa")
+@RequestMapping("/api/v1/atelier")
 public final class QaLoginController {
     private static final String COOKIE = "__Host-onmaru-session";
     private static final Duration TTL = Duration.ofHours(24);
-    private static final List<String> IDS = List.of("qa01", "qa02", "qa03", "qa04", "qa05");
+    private final List<String> ids;
     private final IdentityStore store;
     private final MemberLifecycleService sessions;
     private final MemberAccessPolicy policy;
@@ -41,29 +41,39 @@ public final class QaLoginController {
 
     QaLoginController(IdentityStore store, MemberLifecycleService sessions, MemberAccessPolicy policy,
                       MemberProfileGenerator profiles, Clock clock, SecretProvider secrets,
-                      @Value("${onmaru.qa.hashes:}") String config) {
+                      @Value("${onmaru.workspace.accounts:}") String config) {
         this.store = store;
         this.sessions = sessions;
         this.policy = policy;
         this.profiles = profiles;
         this.clock = clock;
         this.secrets = secrets;
-        hashes = parse(config);
+        var entries = parse(config);
+        ids = List.copyOf(entries.keySet());
+        hashes = List.copyOf(entries.values());
     }
 
-    private static List<String> parse(String config) {
+    private static Map<String, String> parse(String config) {
+        var result = new LinkedHashMap<String, String>();
         try {
-            var values = Arrays.stream(config.split(",", -1))
-                    .map(value -> new String(Base64.getDecoder().decode(value), java.nio.charset.StandardCharsets.US_ASCII))
-                    .toList();
-            if (values.size() == IDS.size() && new HashSet<>(values).size() == IDS.size()
-                    && values.stream().allMatch(v -> v.matches("[$]2[aby][$]12[$][./A-Za-z0-9]{53}"))) {
-                return values;
+            for (String entry : config.split(",", -1)) {
+                var parts = entry.split(":", -1);
+                if (parts.length != 2 || !parts[0].matches("[a-z0-9]{20}")) return Map.of();
+                var hash = new String(Base64.getDecoder().decode(parts[1]), java.nio.charset.StandardCharsets.US_ASCII);
+                if (!hash.matches("[$]2[aby][$]12[$][./A-Za-z0-9]{53}") || result.containsValue(hash)
+                        || result.putIfAbsent(parts[0], hash) != null) return Map.of();
             }
         } catch (IllegalArgumentException invalid) {
-            // Never include the configuration in logs or error responses.
+            return Map.of();
         }
-        return List.of();
+        return result.size() == 2 ? result : Map.of();
+    }
+
+    public boolean isTester(String memberId) {
+        for (String id : ids) {
+            if (store.findLinkedMemberId(identity(id)).filter(uuid -> uuid.toString().equals(memberId)).isPresent()) return true;
+        }
+        return false;
     }
 
     private static ExternalIdentity identity(String id) {
@@ -79,7 +89,7 @@ public final class QaLoginController {
         if (hashes.isEmpty()) return response(404).build();
         var member = sessions.currentMember(token);
         if (member.isEmpty()) return response(200).body(Map.of("state", "guest"));
-        for (String id : IDS) {
+        for (String id : ids) {
             if (store.findLinkedMemberId(identity(id)).filter(member.get().id()::equals).isPresent()) {
                 return response(200).body(Map.of("state", "qa", "id", id));
             }
@@ -106,7 +116,7 @@ public final class QaLoginController {
                                     @CookieValue(name = COOKIE, required = false) String token) {
         if (hashes.isEmpty()) return response(404).build();
         if (sessions.currentMember(token).isPresent()) return response(409).build();
-        int index = input.id() == null ? -1 : IDS.indexOf(input.id());
+        int index = input.id() == null ? -1 : ids.indexOf(input.id());
         if (!admit(index < 0 ? "unknown" : input.id())) return response(429).build();
         if (input.password() == null || !input.password().matches("[!-~]{16,64}")
                 || !bcrypt.matches(input.password(), hashes.get(Math.max(0, index))) || index < 0) {
@@ -116,10 +126,7 @@ public final class QaLoginController {
         var account = identity(input.id());
         var existing = store.findLinkedMemberId(account);
         if (existing.isPresent() && !policy.allows(existing.get(), now)) return response(403).build();
-        var member = store.linkExternalIdentity(account, () -> {
-            var defaults = profiles.generate();
-            return new NewMemberProfile("온마루QA" + input.id().substring(2), defaults.characterId(), defaults.backgroundId());
-        }, now);
+        var member = store.linkExternalIdentity(account, profiles::generate, now);
         if (!policy.allows(member, now)) return response(403).build();
         var bytes = new byte[32];
         random.nextBytes(bytes);

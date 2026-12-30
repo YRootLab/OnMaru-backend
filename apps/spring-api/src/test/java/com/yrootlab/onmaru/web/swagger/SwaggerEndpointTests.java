@@ -137,7 +137,7 @@ class SwaggerEndpointTests {
                         "nextResetDate",
                         "dailyLimit",
                         "remainingDailyCredits",
-                        "dailyResetAt");
+                        "dailyResetAt", "unlimited");
     }
 
     private JsonNode runtimeOpenApi() throws Exception {
