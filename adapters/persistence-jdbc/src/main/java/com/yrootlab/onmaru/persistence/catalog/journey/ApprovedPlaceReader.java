@@ -17,12 +17,20 @@ final class ApprovedPlaceReader {
 
     static final String DATASET = "kto-korean-tour";
 
+    // Published revisions stay immutable. Use a complete administrative prefix only
+    // when the boundary import supplied no ID. Never override an existing region.
     private static final String SQL = """
+            WITH requested AS (
+                SELECT r.code, r.name, r.level, parent.name AS province
+                FROM onmaru.catalog_regions r
+                LEFT JOIN onmaru.catalog_regions parent ON parent.id = r.parent_id AND parent.active
+                WHERE r.active AND r.code = ?
+            )
             SELECT public_id.public_id AS id,
                    version.name,
                    version.category,
                    version.address,
-                   region.code AS region_code,
+                   coalesce(region.code, requested.code) AS region_code,
                    ST_Y(version.location::geometry) AS latitude,
                    ST_X(version.location::geometry) AS longitude
             FROM onmaru.catalog_active_datasets active
@@ -31,13 +39,20 @@ final class ApprovedPlaceReader {
             JOIN onmaru.catalog_place_versions version ON version.revision_id = active.revision_id
             JOIN onmaru.catalog_place_public_ids public_id ON public_id.place_id = version.place_id
             LEFT JOIN onmaru.catalog_regions region ON region.id = version.region_id
+            LEFT JOIN onmaru.catalog_regions province ON province.id = region.parent_id
+            LEFT JOIN requested ON true
             WHERE active.dataset = ?
               AND version.status = 'ACTIVE'
-              AND (? IS NULL OR region.code = ?)
+              AND (? IS NULL OR region.code = requested.code OR province.code = requested.code
+                   OR (version.region_id IS NULL AND requested.code IS NOT NULL
+                       AND starts_with(trim(version.address) || ' ',
+                           CASE WHEN requested.level = 'SIDO' THEN requested.name
+                                ELSE requested.province || ' ' || requested.name END || ' ')))
               AND (? IS NULL OR version.category = ?)
               AND (NOT ? OR public_id.public_id = ANY(?))
               AND (NOT ? OR NOT (public_id.public_id = ANY(?)))
-            ORDER BY version.name, public_id.public_id
+            ORDER BY CASE WHEN ? AND (version.category LIKE 'HANOK%' OR version.name LIKE '%한옥%')
+                          THEN 0 ELSE 1 END, version.name, public_id.public_id
             LIMIT ?
             """;
 
@@ -55,6 +70,12 @@ final class ApprovedPlaceReader {
             List<String> allowedPlaceIds,
             List<String> excludedPlaceIds,
             int limit) {
+        return read(dataSource, regionCode, category, allowedPlaceIds, excludedPlaceIds, limit, false);
+    }
+
+    static List<ApprovedPlaceLookupItem> read(
+            DataSource dataSource, String regionCode, String category, List<String> allowedPlaceIds,
+            List<String> excludedPlaceIds, int limit, boolean preferHanok) {
         if (limit <= 0) {
             return List.of();
         }
@@ -80,8 +101,8 @@ final class ApprovedPlaceReader {
             Array allowedArray = connection.createArrayOf("text", allowed != null ? allowed : new String[0]);
             Array excludedArray = connection.createArrayOf("text", excluded);
             try {
-                statement.setString(1, DATASET);
-                statement.setString(2, regionCode);
+                statement.setString(1, regionCode);
+                statement.setString(2, DATASET);
                 statement.setString(3, regionCode);
                 statement.setString(4, category);
                 statement.setString(5, category);
@@ -89,7 +110,8 @@ final class ApprovedPlaceReader {
                 statement.setArray(7, allowedArray);
                 statement.setBoolean(8, excluded.length > 0);
                 statement.setArray(9, excludedArray);
-                statement.setInt(10, limit);
+                statement.setBoolean(10, preferHanok);
+                statement.setInt(11, limit);
                 var items = new ArrayList<ApprovedPlaceLookupItem>();
                 try (var rows = statement.executeQuery()) {
                     while (rows.next()) {
