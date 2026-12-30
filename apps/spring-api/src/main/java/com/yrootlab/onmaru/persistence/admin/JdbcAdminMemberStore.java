@@ -67,7 +67,14 @@ public final class JdbcAdminMemberStore implements AdminMemberStore {
         sql.append("""
                  SELECT page_members.id, page_members.status, page_members.created_at,
                         (SELECT count(*) FROM onmaru.community_visit_reviews review
-                         WHERE review.member_id = page_members.id) AS review_count
+                         WHERE review.member_id = page_members.id AND review.status <> 'DELETED') AS review_count,
+                        (SELECT display_name FROM onmaru.identity_member_profiles WHERE member_id = page_members.id) AS nickname,
+                        (SELECT string_agg(DISTINCT provider::text, ',' ORDER BY provider::text)
+                         FROM onmaru.identity_external_accounts WHERE member_id = page_members.id) AS providers,
+                        (SELECT max(last_seen_at) FROM onmaru.identity_sessions WHERE member_id = page_members.id) AS last_seen,
+                        (SELECT count(*) FROM onmaru.community_review_reports r
+                         JOIN onmaru.community_visit_reviews v ON v.id = r.review_id
+                         WHERE v.member_id = page_members.id) AS report_count
                  FROM page_members
                  ORDER BY page_members.created_at DESC, page_members.id DESC
                 """);
@@ -87,7 +94,9 @@ public final class JdbcAdminMemberStore implements AdminMemberStore {
                     while (result.next()) {
                         members.add(new AdminMember(result.getObject("id", UUID.class), result.getString("status"),
                                 result.getObject("created_at", java.time.OffsetDateTime.class).toInstant(),
-                                result.getLong("review_count")));
+                                result.getLong("review_count"), result.getString("nickname"), result.getString("providers"),
+                                java.util.Optional.ofNullable(result.getTimestamp("last_seen")).map(java.sql.Timestamp::toInstant).orElse(null),
+                                result.getLong("report_count")));
                     }
                     boolean hasNext = members.size() > limit;
                     return new AdminPage<>(members.subList(0, Math.min(limit, members.size())), hasNext, totalCount);

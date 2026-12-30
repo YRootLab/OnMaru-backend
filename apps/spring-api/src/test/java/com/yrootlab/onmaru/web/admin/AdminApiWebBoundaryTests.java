@@ -172,6 +172,7 @@ class AdminApiWebBoundaryTests {
         String placeId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
         String[] paths = {
                 "/api/v1/admin/dashboard/summary",
+                "/api/v1/admin/pipelines/failure-summary",
                 "/api/v1/admin/dashboard/planner",
                 "/api/v1/admin/users",
                 "/api/v1/admin/users/" + memberId + "/sanctions",

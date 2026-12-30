@@ -83,9 +83,11 @@ public final class AdminUserController {
                 .body(new ApiErrorResponse("1.2", code, code, requestId, Map.of()));
     }
 
-    private record UserResponse(UUID id, String status, java.time.Instant createdAt, long reviewCount) {
+    private record UserResponse(UUID id, String status, java.time.Instant createdAt, long reviewCount,
+                                String nickname, String providers, java.time.Instant lastSeenAt, long reportCount) {
         static UserResponse from(AdminMember member) {
-            return new UserResponse(member.id(), member.status(), member.createdAt(), member.reviewCount());
+            return new UserResponse(member.id(), member.status(), member.createdAt(), member.reviewCount(),
+                    member.nickname(), member.providers(), member.lastSeenAt(), member.reportCount());
         }
     }
 }
