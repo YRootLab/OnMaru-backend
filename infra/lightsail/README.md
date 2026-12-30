@@ -154,3 +154,33 @@ sudo journalctl -k --since '30 minutes ago' | grep -Ei 'out of memory|oom-kill|k
 무부하 rehearsal 통과만으로 1GB가 충분하다고 결론내리지 않는다. 실제 배포에서 가용 메모리 하한, swap in/out, API p95, DB connection wait와 OOM 이력을 관측한다. 반복적인 memory pressure나 latency 목표 위반이 확인되면 swap을 더 늘리지 않고 2GB 플랜과 상시 Blue-Green 또는 인스턴스 분리를 검토한다.
 
 같은 서버에서 필요할 때만 별도 Spring·PostGIS를 실행하는 스테이징 준비와 FE 개발자의 제한된 시작·중지 명령은 [staging/README.md](staging/README.md)를 참고한다.
+
+### 플래너 연결 및 검색 진단 (#1065)
+
+1. 배포 호스트에서 설치된 `onmaru-check-nginx-site`가 저장소의 `production/check-nginx-site.sh`와 같은 버전인지 확인한다. 기존 설치본은 관리자가 install-deployer.sh 설치 절차에 따라 갱신한다. 배포 전 검사 실패 시 전환을 멈춘다.
+2. 단일 파일 마운트가 다르면 아래 절차로 현재 마운트의 원본 경로와 후보 파일의 해시, 구문을 확인한다. 다른 경로나 bootstrap.conf를 사용한다면 중단한다. 파일 교체 전에 작업 중인 배포가 없어야 한다. 검증한 이전 설정을 복구할 수 있는 유지보수 시간에만 실행한다. nginx 재생성 중에는 연결이 끊길 수 있다.
+
+```sh
+# infra/lightsail 디렉터리에서 관리자가 실행
+(
+  set -eu
+  compose() { docker compose --env-file .env "$@"; }
+  cid=$(compose ps -q nginx)
+  source_path=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/etc/nginx/conf.d/default.conf"}}{{.Source}}{{end}}{{end}}' "$cid")
+  test "$source_path" = "$(pwd -P)/nginx/site.conf"
+  hash=$(sha256sum nginx/site.conf)
+  mounted=$(docker exec "$cid" sha256sum /etc/nginx/conf.d/default.conf)
+  if [ "${hash%% *}" != "${mounted%% *}" ]; then
+    compose run --rm --no-deps nginx sh -ec '
+      actual=$(sha256sum /etc/nginx/conf.d/default.conf)
+      test "${actual%% *}" = "$1"
+      nginx -t
+    ' sh "${hash%% *}"
+    compose up -d --no-deps --force-recreate nginx
+  fi
+  /usr/local/sbin/onmaru-check-nginx-site
+)
+```
+
+3. 실패하면 이전 정상 설정을 복구하고 같은 nginx 검증 및 재생성 절차를 거친다. 성공 후 인증된 테스트 계정의 플랜에서 WebSocket 101과 PLAN_READY를 모두 확인한다.
+4. 검색과 집계가 모두 200 빈 배열이면 API와 동일한 DB에서 읽기 전용으로 `psql -X -v ON_ERROR_STOP=1 -f production/check-planner-catalog.sql`을 실행한다. 지도마루 목록이 정상이어도 플래너 데이터는 별도로 적재한다. EMPTY_CATALOG는 활성 장소 누락, GRID_MISMATCH는 레벨별 합계 불일치다. 검토된 전국 색인과 `docs/planning/map-collab/planner-draft/import_grid.py`의 원자적 게시 절차를 확인한다. COUNTS_MATCH도 지역별 정합성까지 보장하지 않으므로 알려진 장소의 지역·카테고리와 좌표로 검색 및 두 레벨 집계를 재검증한다.

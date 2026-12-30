@@ -4,7 +4,8 @@ import com.yrootlab.onmaru.audio.query.OdiiStoryNotFoundException;
 import com.yrootlab.onmaru.audio.query.OdiiStoryQueryService;
 import com.yrootlab.onmaru.audio.query.OdiiStoryUnavailableException;
 import com.yrootlab.onmaru.audio.query.OdiiStoryPopularityPort;
-import com.yrootlab.onmaru.catalog.application.query.detail.InMemoryPlaceDetailStore;
+import com.yrootlab.onmaru.catalog.application.query.detail.PlaceDetailStore;
+import com.yrootlab.onmaru.web.saved.SavedCatalog;
 import com.yrootlab.onmaru.catalog.application.query.detail.PlaceDetailUnavailableException;
 import com.yrootlab.onmaru.catalog.application.query.detail.PlaceProjectionStatus;
 import com.yrootlab.onmaru.identity.lifecycle.MemberLifecycleService;
@@ -61,7 +62,7 @@ public final class SavedResourceController {
     private final SavedOdiiStoryStore odiiStore;
     private final SavedPlaceRecordSource placeRecordSource;
     private final OdiiStoryQueryService odiiQueries;
-    private final InMemoryPlaceDetailStore placeDetails;
+    private final PlaceDetailStore placeDetails;
     private final SavedResourceCursorCodec cursors;
     private final OdiiStoryPopularityPort popularityPort;
     private final Clock clock;
@@ -72,7 +73,7 @@ public final class SavedResourceController {
             SavedOdiiStoryStore odiiStore,
             SavedPlaceRecordSource placeRecordSource,
             OdiiStoryQueryService odiiQueries,
-            InMemoryPlaceDetailStore placeDetails,
+            SavedCatalog catalog,
             SavedResourceCursorCodec cursors,
             OdiiStoryPopularityPort popularityPort,
             Clock clock) {
@@ -81,7 +82,7 @@ public final class SavedResourceController {
         this.odiiStore = odiiStore;
         this.placeRecordSource = placeRecordSource;
         this.odiiQueries = odiiQueries;
-        this.placeDetails = placeDetails;
+        this.placeDetails = catalog.store();
         this.cursors = cursors;
         this.popularityPort = popularityPort;
         this.clock = clock;

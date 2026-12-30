@@ -250,3 +250,5 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 
 - 여정 상세 설명 부분 실패 복구 및 회귀 검증 · AI #210 / BE #1061 / FE #657
 - BE #1061 · Exploration 90건 통과, docs/api/journey-curation-recovery.md · 로컬 검증, 운영 배포 전
+
+- #1010 #1012 · feature/1010-audio-queries · 지역 집계 캐시 및 한옥 인기 해설의 주간 점수와 무신호 최근순 검증.

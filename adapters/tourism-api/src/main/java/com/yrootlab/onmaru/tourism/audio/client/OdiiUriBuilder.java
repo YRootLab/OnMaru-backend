@@ -66,7 +66,14 @@ public final class OdiiUriBuilder {
             throw new IllegalArgumentException("pageNo and numOfRows must be positive");
         }
         Map<String, String> params = new LinkedHashMap<>();
-        params.put("langCode", requireNonBlank(langCode, "langCode"));
+        // Odii uses jp/cn1 on the wire, while our read model stores ja/zh-CN.
+        params.put("langCode", switch (requireNonBlank(langCode, "langCode")) {
+            case "ko-KR" -> "ko";
+            case "en-US" -> "en";
+            case "ja", "ja-JP" -> "jp";
+            case "zh", "zh-CN" -> "cn1";
+            default -> langCode;
+        });
         params.put("pageNo", Integer.toString(pageNo));
         params.put("numOfRows", Integer.toString(numOfRows));
         return params;

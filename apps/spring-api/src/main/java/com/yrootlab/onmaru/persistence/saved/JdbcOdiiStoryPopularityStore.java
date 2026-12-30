@@ -36,7 +36,7 @@ public final class JdbcOdiiStoryPopularityStore implements OdiiStoryPopularityPo
                      """)) {
             statement.setObject(1, UUID.randomUUID());
             statement.setString(2, storyId);
-            statement.setObject(3, occurredAt);
+            statement.setObject(3, occurredAt.atOffset(java.time.ZoneOffset.UTC));
             statement.executeUpdate();
         } catch (SQLException exception) {
             throw new IllegalStateException("Failed to record play event: " + storyId, exception);
