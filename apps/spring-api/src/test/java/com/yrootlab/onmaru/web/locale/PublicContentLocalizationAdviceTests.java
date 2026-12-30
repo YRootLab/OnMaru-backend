@@ -64,6 +64,24 @@ class PublicContentLocalizationAdviceTests {
         verify(translator).translate(List.of("공개 한옥"));
     }
 
+    @Test void savedPlacesTranslateOnlyCanonicalNameAndRegion() throws Exception {
+        var translator=mock(PublicContentLocalizer.class);
+        when(translator.translate(anyCollection())).thenReturn(Map.of("공개 한옥","Public Hanok","서울","Seoul"));
+        var advice=new PublicContentLocalizationAdvice(translator,mapper);
+        var request=new MockHttpServletRequest("GET","/api/v1/saved-resources");
+        request.setParameter("type","PLACE");
+        request.addHeader("Accept-Language","en");
+        var body=mapper.createObjectNode();
+        var item=body.putArray("items").addObject().put("resourceType","PLACE").put("name","공개 한옥").put("regionName","서울").put("description","개인 메모");
+        var result=(com.fasterxml.jackson.databind.JsonNode)advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),
+            new ServletServerHttpResponse(new MockHttpServletResponse()));
+        assertEquals("Public Hanok",result.at("/items/0/name").asText());
+        assertEquals("개인 메모",result.at("/items/0/description").asText());
+        assertEquals("공개 한옥",item.path("name").asText());
+        verify(translator).translate(List.of("공개 한옥","서울"));
+    }
+
     @Test void failuresRetainOriginalAndReportUnavailability() {
         var translator=mock(PublicContentLocalizer.class);
         when(translator.translate(anyCollection())).thenReturn(Map.of());

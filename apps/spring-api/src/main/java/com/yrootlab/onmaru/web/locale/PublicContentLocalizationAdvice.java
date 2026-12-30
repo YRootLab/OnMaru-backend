@@ -34,10 +34,15 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
                 || path.matches("/api/v1/(k-contents/works|hanoks|places|discovery/places|discovery/topics|discover/places|odii/stories|odii/regions|audio/regions|map/info|map/places)(/[^/]+)?");
     }
     static boolean journeyPath(String path) { return path.matches("/api/v1/explorations/[0-9a-f-]{36}(/turns)?"); }
+    static boolean savedPlaceRequest(ServerHttpRequest request) {
+        return "/api/v1/saved-resources".equals(request.getURI().getPath())
+            && request instanceof ServletServerHttpRequest servlet
+            && "PLACE".equals(servlet.getServletRequest().getParameter("type"));
+    }
     @Override public Object beforeBodyWrite(Object body,MethodParameter method,MediaType type,
             Class<? extends HttpMessageConverter<?>> converter,ServerHttpRequest request,ServerHttpResponse response) {
         if(body==null || !(request instanceof ServletServerHttpRequest servlet)
-                || (!publicPath(request.getURI().getPath()) && !journeyPath(request.getURI().getPath()))
+                || (!publicPath(request.getURI().getPath()) && !journeyPath(request.getURI().getPath()) && !savedPlaceRequest(request))
                 || request.getMethod()!=HttpMethod.GET
                 || (response instanceof ServletServerHttpResponse r && r.getServletResponse().getStatus()!=200)) return body;
         var raw=servlet.getServletRequest();
@@ -47,7 +52,12 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         JsonNode tree=mapper.valueToTree(body);
         if(!(tree instanceof ObjectNode root)) return body;
         var slots=new ArrayList<Slot>();
-        if(journeyPath(request.getURI().getPath())) collectJourney(root,slots); else collect(root,slots);
+        if(savedPlaceRequest(request)) {
+            for(var item : root.path("items")) if(item instanceof ObjectNode object && "PLACE".equals(item.path("resourceType").asText()))
+                for(String field : List.of("name","regionName"))
+                    if(item.path(field).isTextual() && KOREAN.matcher(item.path(field).asText()).find())
+                        slots.add(new Slot(object,field,item.path(field).asText()));
+        } else if(journeyPath(request.getURI().getPath())) collectJourney(root,slots); else collect(root,slots);
         if(slots.isEmpty()) return body;
         var translated=localizer.translate(slots.stream().map(Slot::text).toList());
         int changed=0;
