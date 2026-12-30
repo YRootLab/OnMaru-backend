@@ -1,6 +1,6 @@
 package com.yrootlab.onmaru.web.me.timeline;
 
-import com.yrootlab.onmaru.catalog.application.query.detail.InMemoryPlaceDetailStore;
+import com.yrootlab.onmaru.catalog.application.query.detail.PlaceDetailStore;
 import com.yrootlab.onmaru.catalog.application.query.detail.PlaceProjectionStatus;
 import com.yrootlab.onmaru.journey.timeline.TimelinePlaceLookup;
 import com.yrootlab.onmaru.journey.timeline.TimelinePlaceMetadata;
@@ -10,9 +10,9 @@ import java.util.Optional;
 
 final class PlaceDetailTimelineAdapter implements TimelinePlaceLookup {
 
-    private final InMemoryPlaceDetailStore placeDetails;
+    private final PlaceDetailStore placeDetails;
 
-    PlaceDetailTimelineAdapter(InMemoryPlaceDetailStore placeDetails) {
+    PlaceDetailTimelineAdapter(PlaceDetailStore placeDetails) {
         this.placeDetails = Objects.requireNonNull(placeDetails, "placeDetails");
     }
 

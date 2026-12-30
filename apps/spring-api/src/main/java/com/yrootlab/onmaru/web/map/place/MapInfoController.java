@@ -20,6 +20,10 @@ import java.time.Duration;
 
 @RestController
 public final class MapInfoController {
+    private record InitialPage(long loadedAt, MapInfoListResponse response) {}
+    private final java.util.concurrent.ConcurrentMap<Integer, InitialPage> initialPages =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long REUSE_NANOS = Duration.ofSeconds(2).toNanos();
     private final MapInfoQueryService service;
     private final MeterRegistry meterRegistry;
     private final MapInfoRequestExecutor requestExecutor;
@@ -53,17 +57,17 @@ public final class MapInfoController {
             @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng,
             HttpServletRequest request) {
+        long started = System.nanoTime();
         try {
-            long started = System.nanoTime();
             var query = new MapInfoListQuery(
                     parseCategory(category),
                     clean(regionCode), parseBbox(bbox), clean(cursor), clean(snapshotId),
                     language, limit, sort, lat, lng);
-            var response = ResponseEntity.ok(requestExecutor.execute(() -> service.list(query)));
+            var response = ResponseEntity.ok(requestExecutor.execute(() -> initialPage(query)));
             record("success", category, System.nanoTime() - started);
             return response;
         } catch (MapInfoRequestTimeoutException exception) {
-            record("timeout", category, 0);
+            record("timeout", category, System.nanoTime() - started);
             return ResponseEntity.status(503).body(new ApiErrorResponse(
                     "1.0", "CATALOG_UNAVAILABLE", "Map catalog data is temporarily unavailable.",
                     requestId(request), Map.of("timeout", true)));
@@ -84,11 +88,30 @@ public final class MapInfoController {
                     "1.0", "INVALID_REQUEST", "The requested map list is invalid.",
                     requestId(request), Map.of("field", "query")));
         } catch (IllegalStateException exception) {
-            record("unavailable", category, 0);
+            var cause = exception.getCause();
+            boolean timedOut = cause instanceof java.sql.SQLTimeoutException
+                    || cause instanceof java.sql.SQLException sql && "57014".equals(sql.getSQLState());
+            record(timedOut ? "timeout" : "unavailable", category, System.nanoTime() - started);
             return ResponseEntity.status(503).body(new ApiErrorResponse(
                     "1.0", "CATALOG_UNAVAILABLE", "Map catalog data is temporarily unavailable.",
-                    requestId(request), Map.of()));
+                    requestId(request), Map.of("timeout", timedOut)));
         }
+    }
+
+    // Only the public, anonymous default first page. No member, viewport or cursor keys.
+    private MapInfoListResponse initialPage(MapInfoListQuery query) {
+        if (query.category() != MapInfoCategory.HANOK || query.regionCode() != null || query.bbox() != null
+                || query.cursor() != null || query.snapshotId() != null || query.lat() != null || query.lng() != null
+                || !"ko-KR".equals(query.language()) || !"REGION_NAME".equals(query.sort())
+                || (query.limit() != 12 && query.limit() != 20 && query.limit() != 30)) {
+            return service.list(query);
+        }
+        return initialPages.compute(query.limit(), (limit, cached) -> {
+            if (cached != null && System.nanoTime() - cached.loadedAt() < REUSE_NANOS) return cached;
+            if (Thread.currentThread().isInterrupted()) throw new MapInfoRequestTimeoutException("request cancelled");
+            var result = service.list(query);
+            return new InitialPage(System.nanoTime(), result);
+        }).response();
     }
 
     private void record(String outcome, String category, long elapsedNanos) {

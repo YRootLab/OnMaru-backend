@@ -2,7 +2,6 @@ package com.yrootlab.onmaru.web.me.timeline;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yrootlab.onmaru.audio.query.OdiiStoryQueryService;
-import com.yrootlab.onmaru.catalog.application.query.detail.InMemoryPlaceDetailStore;
 import com.yrootlab.onmaru.community.query.VisitReviewStore;
 import com.yrootlab.onmaru.config.secrets.SecretProvider;
 import com.yrootlab.onmaru.journey.saved.list.SavedOdiiRecordSource;
@@ -11,6 +10,7 @@ import com.yrootlab.onmaru.journey.savedjourney.SavedJourneyStore;
 import com.yrootlab.onmaru.journey.timeline.MemberTimelineService;
 import com.yrootlab.onmaru.web.common.cursor.CursorCodec;
 import com.yrootlab.onmaru.web.common.cursor.CursorSigningKey;
+import com.yrootlab.onmaru.web.saved.SavedCatalog;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -28,7 +28,7 @@ class MemberTimelineConfiguration {
     @Bean
     MemberTimelineService memberTimelineService(
             SavedPlaceRecordSource placeStore,
-            InMemoryPlaceDetailStore placeDetails,
+            SavedCatalog catalog,
             SavedOdiiRecordSource odiiStore,
             OdiiStoryQueryService odiiQueries,
             SavedJourneyStore journeyStore,
@@ -36,7 +36,7 @@ class MemberTimelineConfiguration {
             Clock clock) {
         return new MemberTimelineService(
                 placeStore,
-                new PlaceDetailTimelineAdapter(placeDetails),
+                new PlaceDetailTimelineAdapter(catalog.store()),
                 odiiStore,
                 new OdiiStoryTimelineAdapter(odiiQueries),
                 journeyStore,

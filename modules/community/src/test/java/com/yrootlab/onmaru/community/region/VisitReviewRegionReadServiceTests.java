@@ -28,6 +28,16 @@ class VisitReviewRegionReadServiceTests {
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
+    void provinceOnlySnapshotCountsAtRootWithoutGuessingACity() {
+        reviewStore.add(review("00000000-0000-0000-0000-000000000008", "kr-45", VisitReviewStatus.PUBLISHED));
+        assertThat(service.listRegions(null).unassignedCount()).isZero();
+        assertThat(service.listRegions(null).items()).filteredOn(i -> i.region().regionCode().equals("kr-45"))
+                .extracting(RegionReviewCountItem::reviewCount).containsExactly(1L);
+        assertThat(service.listRegions("kr-45").items())
+                .extracting(RegionReviewCountItem::reviewCount).containsExactly(0L);
+    }
+
+    @Test
     void listsProvinceCountsUsingPublishedLeafReviewsOnlyAndCountsUnassignedAtRoot() {
         seedReviews();
 

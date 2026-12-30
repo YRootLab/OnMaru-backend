@@ -3,6 +3,7 @@ package com.yrootlab.onmaru.testing.postgres;
 import com.yrootlab.onmaru.testing.postgres.SharedPostgresFixture;
 import com.yrootlab.onmaru.persistence.catalog.JdbcCatalogPublicPlaceIdStore;
 import com.yrootlab.onmaru.persistence.community.JdbcVisitReviewPlaceLookup;
+import com.yrootlab.onmaru.persistence.community.JdbcReviewRegions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,28 @@ class JdbcVisitReviewPlaceLookupTests {
 
     private DataSource dataSource;
     private UUID placeId;
+
+    @Test
+    void includesNationwideActiveChildrenForReviewCounts() throws Exception {
+        try (var connection = dataSource.getConnection(); var setup = connection.createStatement()) {
+            setup.execute("""
+                    INSERT INTO onmaru.catalog_regions (id, code, name, level, active) VALUES
+                    (gen_random_uuid(), 'kr-datalab-30', '대전광역시', 'SIDO', true),
+                    (gen_random_uuid(), 'kr-45', '전북특별자치도', 'SIDO', true);
+                    INSERT INTO onmaru.catalog_regions (id, code, name, level, parent_id, active)
+                    SELECT gen_random_uuid(), 'kr-datalab-30110', '동구', 'SIGUNGU', id, true
+                    FROM onmaru.catalog_regions WHERE code = 'kr-datalab-30';
+                    UPDATE onmaru.catalog_regions SET parent_id =
+                       (SELECT id FROM onmaru.catalog_regions WHERE code = 'kr-45')
+                    WHERE code = 'kr-45-jeonju'
+                    """);
+        }
+        var regions = new JdbcReviewRegions(dataSource).load();
+        assertThat(regions).anyMatch(r -> "대전광역시".equals(r.name()) && r.parentRegionCode() == null);
+        assertThat(regions).anyMatch(r -> "kr-datalab-30".equals(r.parentRegionCode()));
+        assertThat(regions).anyMatch(r -> "kr-45-jeonju".equals(r.regionCode())
+                && "kr-45".equals(r.parentRegionCode()));
+    }
 
     @BeforeEach
     void resetDatabase() throws Exception {

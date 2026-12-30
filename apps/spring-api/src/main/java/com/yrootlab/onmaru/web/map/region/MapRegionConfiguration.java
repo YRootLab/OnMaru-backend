@@ -14,6 +14,9 @@ import com.yrootlab.onmaru.community.region.VisitReviewRegionReadService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.yrootlab.onmaru.persistence.community.JdbcReviewRegions;
+import org.springframework.beans.factory.ObjectProvider;
+import javax.sql.DataSource;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -43,7 +46,12 @@ class MapRegionConfiguration {
     }
 
     @Bean
-    RegionCatalog regionCatalog(InMemoryRegionBoundaryStore regionBoundaryStore) {
+    RegionCatalog regionCatalog(InMemoryRegionBoundaryStore regionBoundaryStore,
+                                ObjectProvider<DataSource> sources) {
+        var source = sources.getIfAvailable();
+        if (source != null) {
+            return new CatalogRegionCatalogAdapter(regionBoundaryStore, new JdbcReviewRegions(source)::load);
+        }
         return new CatalogRegionCatalogAdapter(regionBoundaryStore);
     }
 
