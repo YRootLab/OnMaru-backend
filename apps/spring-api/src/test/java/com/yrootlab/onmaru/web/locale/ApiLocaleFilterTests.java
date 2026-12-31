@@ -12,6 +12,10 @@ class ApiLocaleFilterTests {
     }
     @Test void headerUsesQualityAndInvalidInputFallsBack() {
         assertThat(ApiLocaleFilter.resolve(null, "ja;q=0.2,en;q=0.9")).isEqualTo("en");
+        assertThat(ApiLocaleFilter.resolve(null, "zh")).isEqualTo("zh");
+        assertThat(ApiLocaleFilter.resolve(null, "zh-Hans,en;q=0.5")).isEqualTo("zh");
+        assertThat(ApiLocaleFilter.resolve(null, "zh-CN")).isEqualTo("zh");
+        assertThat(ApiLocaleFilter.resolve(null, "ja")).isEqualTo("ja");
         assertThat(ApiLocaleFilter.resolve(null, "en;q=invalid")).isEqualTo("ko");
         assertThat(ApiLocaleFilter.resolve("fr", "en")).isEqualTo("ko");
         assertThat(ApiLocaleFilter.resolve(null, null)).isEqualTo("ko");

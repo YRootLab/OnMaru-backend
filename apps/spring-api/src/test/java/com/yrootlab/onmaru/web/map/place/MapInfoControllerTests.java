@@ -157,4 +157,26 @@ class MapInfoControllerTests {
             assertEquals(3, calls.get());
         }
     }
+
+    @Test
+    void publicInitialPageReadsAreCoalescedAcrossSupportedLocales() throws Exception {
+        var calls = new AtomicInteger();
+        var service = new MapInfoQueryService((MapInfoQueryPort) query -> {
+            calls.incrementAndGet();
+            return new MapInfoQueryResult(new MapInfoSnapshot("rev-1", Instant.EPOCH, "PUBLISHED"),
+                    null, 0, List.of(), null, false);
+        });
+        var mvc = MockMvcBuilders.standaloneSetup(new MapInfoController(service)).build();
+        for (String language : List.of("ko-KR", "en-US", "ja-JP", "zh-CN")) {
+            for (int i = 0; i < 3; i++) {
+                mvc.perform(get("/api/v1/map/info/places")
+                                .param("category", "HANOK")
+                                .param("limit", "30")
+                                .param("language", language))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.query.language").value(language));
+            }
+        }
+        assertEquals(4, calls.get());
+    }
 }
