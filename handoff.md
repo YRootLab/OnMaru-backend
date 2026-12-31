@@ -279,3 +279,5 @@ feature/1042-home · FE #488 연동. catalog와 HomeWebBoundaryTests 11건 통�
 - #843 / feature/843-global-content: 영어 UI 데이터 경로. 공개 관광 문자열 AI 번역 API #225, 원문 해시 V084 영구 캐시, 공개 장소 전용 응답 현지화. 한국어 경로·ID·좌표·후기 원문·음성 언어 유지. 영어 홈/상세/여정 공개 장소 검증 후 릴리즈 예정.
 진행 중 #843 Discovery 조회 및 다국어 비교 실험 /tmp/om-perf
 #843 · BE 2c7452ee 기준 fix/843-discovery-performance, FE #762 /tmp/om-perf-fe. DB 페이지 조회·번역 큐·다국어 패치와 docs/engineering/discovery-locale. 저장 후보 0인 부하에서 회귀, 운영 재검증 전. 벤치마크 생성 코드는 evidence/localizer.py. 타이밍 테스트는 PLANNER_TEST_PORT=0으로 격리 실행.
+
+- #843 다국어 API 및 익명 첫 조회 개선. Discovery·지도·locale·수결첩 Gradle 테스트 통과. 공개 목록은 최대 15초 이전 revision이 보일 수 있음.
