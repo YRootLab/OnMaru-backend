@@ -13,7 +13,7 @@ public final class HanokListEligibility {
     }
 
     public static boolean matches(String category, String name, String overview) {
-        return isHanokCategory(category) || containsKeyword(name) || containsKeyword(overview);
+        return isHanokCategory(category) || containsKeyword(name);
     }
 
     public static boolean isHanokCategory(String category) {

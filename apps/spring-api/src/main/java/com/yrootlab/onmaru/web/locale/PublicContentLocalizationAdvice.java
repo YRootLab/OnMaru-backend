@@ -59,8 +59,18 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
                     if(item.path(field).isTextual() && KOREAN.matcher(item.path(field).asText()).find())
                         slots.add(new Slot(object,field,item.path(field).asText()));
         } else if(journeyPath(request.getURI().getPath())) collectJourney(root,slots); else collect(root,slots);
+        if (request.getURI().getPath().matches("/api/v1/odii/stories/[^/]+")) {
+            for (var line : root.path("transcript")) {
+                var text = line.path("text");
+                if (line instanceof ObjectNode object && text.isTextual() && KOREAN.matcher(text.asText()).find())
+                    slots.add(new Slot(object, "text", text.asText()));
+            }
+        }
         if(slots.isEmpty()) return body;
-        var translated=localizer.translate(slots.stream().map(Slot::text).toList());
+        var texts=slots.stream().map(Slot::text).toList();
+        String path=request.getURI().getPath();
+        var translated=path.startsWith("/api/v1/map/info/") || path.equals("/api/v1/discovery/places")
+                ? localizer.translateInteractive(texts) : localizer.translate(texts);
         int changed=0;
         for(var slot : slots) {
             String value=translated.get(slot.text());
@@ -93,6 +103,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         if(node instanceof ObjectNode object) {
             object.fields().forEachRemaining(entry -> {
                 String key=entry.getKey();
+                // Region group labels are stable lookup keys for deployed audio clients.
+                if ("label".equals(key) && object.path("regionCodes").isArray()) return;
                 if(EXCLUDED.contains(key) || key.toLowerCase(java.util.Locale.ROOT).contains("review") || key.toLowerCase(java.util.Locale.ROOT).contains("blog")) return;
                 var value=entry.getValue();
                 if(FIELDS.contains(entry.getKey()) && value.isTextual() && KOREAN.matcher(value.asText()).find())

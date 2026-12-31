@@ -118,5 +118,19 @@ class PublicContentLocalizationAdviceTests {
         assertEquals("한옥",result.path("name").asText());
         assertEquals("UNAVAILABLE",result.at("/contentLocalization/status").asText());
     }
-}
 
+    @Test void preservesAudioRegionKeysAndTranslatesOnlyEpisodeTranscriptText() {
+        var translator = mock(PublicContentLocalizer.class);
+        when(translator.translate(anyCollection())).thenReturn(Map.of("서울","Seoul"));
+        var request = new MockHttpServletRequest("GET","/api/v1/odii/stories/episode");
+        request.addParameter("language","en-US");
+        var response = new MockHttpServletResponse();
+        var body = Map.of("transcript", List.of(Map.of("text","서울","startTimeSeconds",3)),
+                "groups", List.of(Map.of("label","서울","regionCodes",List.of("11"))));
+        var advice = new PublicContentLocalizationAdvice(translator,mapper);
+        var actual = (Map<?,?>) advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
+                MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),new ServletServerHttpResponse(response));
+        assertEquals(body.get("groups"),actual.get("groups"));
+        assertEquals(List.of(Map.of("text","Seoul","startTimeSeconds",3)),actual.get("transcript"));
+    }
+}

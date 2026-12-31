@@ -46,6 +46,14 @@ public final class PublicContentLocalizer {
     }
 
     public Map<String,String> translate(Collection<String> texts) {
+        return translate(texts, false);
+    }
+
+    Map<String,String> translateInteractive(Collection<String> texts) {
+        return translate(texts, true);
+    }
+
+    private Map<String,String> translate(Collection<String> texts, boolean interactive) {
         var original = new LinkedHashMap<String,String>();
         for (String text : texts) if (text != null && text.length() <= 3000 && KOREAN.matcher(text).find())
             original.putIfAbsent(fingerprint(text),text);
@@ -67,13 +75,14 @@ public final class PublicContentLocalizer {
         var futures = new ArrayList<Future<?>>();
         for(var batch : chunks.stream().limit(4).toList())
             futures.add(workers.submit(() -> values.putAll(fetch(batch))));
-        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(28);
+        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(interactive ? 1200 : 28000);
         for(var future : futures) {
             try { future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
             catch (Exception ignored) { /* Missing translations retain original text and explicit partial status. */ }
         }
-        futures.forEach(f -> { if(!f.isDone()) f.cancel(true); });
+        // For interactive lists allow admitted requests to finish populating the shared cache.
+        if (!interactive) futures.forEach(f -> { if(!f.isDone()) f.cancel(true); });
         var result = new HashMap<String,String>();
         values.forEach((key,value) -> { if(original.containsKey(key)) result.put(original.get(key),value); });
         return result;
