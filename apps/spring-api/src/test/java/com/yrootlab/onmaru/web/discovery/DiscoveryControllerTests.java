@@ -44,7 +44,8 @@ class DiscoveryControllerTests {
         assertThat(controller.topics(null,request).getHeaders().getFirst("Retry-After")).isEqualTo("30");
 
         var snapshot=snapshot();
-        when(store.load(isNull(),isNull())).thenReturn(snapshot);
+        when(store.detail(any(),isNull())).thenReturn(snapshot);
+        when(store.topics()).thenReturn(page(snapshot,0));
         var detail=controller.place("p-tourapi-1",null,request);
         assertThat(detail.getStatusCode().value()).isEqualTo(200);
         assertThat(detail.getHeaders().getCacheControl()).isEqualTo("no-store");
@@ -56,7 +57,7 @@ class DiscoveryControllerTests {
     }
     @Test void signedCursorBindsFilterAndExpiredRevisionReturns410() {
         when(members.currentMember(null)).thenReturn(Optional.empty());
-        when(store.load(isNull(),isNull())).thenReturn(snapshot());
+        when(store.page(isNull(),isNull(),any(),isNull())).thenReturn(page(snapshot(),0));
         var first=list("1",null,null);
         assertThat(first.getStatusCode().value()).isEqualTo(200);
         var body=(Map<?,?>)first.getBody();
@@ -69,7 +70,7 @@ class DiscoveryControllerTests {
         assertThat(expired.getStatusCode().value()).isEqualTo(410);
         assertThat(((ApiErrorResponse)expired.getBody()).code()).isEqualTo("CURSOR_EXPIRED");
         var retained=snapshot();
-        when(store.load(any(UUID.class),isNull())).thenReturn(retained);
+        when(store.page(any(UUID.class),isNull(),any(),any())).thenReturn(page(retained,1));
         var second=list("1",cursor,null);
         assertThat(second.getStatusCode().value()).isEqualTo(200);
         var firstItem=(Map<?,?>)((List<?>)body.get("items")).getFirst();
@@ -78,7 +79,7 @@ class DiscoveryControllerTests {
     }
     @Test void unexpectedFailureUsesNoStoreInternalError() {
         when(members.currentMember(null)).thenReturn(Optional.empty());
-        when(store.load(isNull(),isNull())).thenThrow(new NullPointerException("internal detail"));
+        when(store.topics()).thenThrow(new NullPointerException("internal detail"));
         var response=controller.topics(null,request);
         assertThat(response.getStatusCode().value()).isEqualTo(500);
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
@@ -87,6 +88,9 @@ class DiscoveryControllerTests {
     }
     private org.springframework.http.ResponseEntity<?> list(String limit,String cursor,String region) {
         return controller.places(null,region,null,null,null,null,null,null,null,"RELEVANCE",limit,cursor,null,request);
+    }
+    private JdbcDiscoveryReadStore.Page page(Snapshot s,int i) {
+        return new JdbcDiscoveryReadStore.Page(new Snapshot(s.revision(),s.countsAsOf(),List.of(s.places().get(i))),2,Map.of(),i==0,"key");
     }
     private Snapshot snapshot() {
         var first=new Place("p-tourapi-1",UUID.randomUUID(),"첫 장소","11","서울","CORE_TRADITIONAL_PLACE",null,null,null,null,

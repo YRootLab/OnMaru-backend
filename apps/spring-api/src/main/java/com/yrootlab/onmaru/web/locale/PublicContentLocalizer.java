@@ -23,6 +23,12 @@ public final class PublicContentLocalizer {
     private static final Pattern KOREAN = Pattern.compile("[가-힣]");
     private final Map<String,String> memory = new ConcurrentHashMap<>();
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
+    private final Set<String> pending=ConcurrentHashMap.newKeySet();
+    private final Semaphore queued=new Semaphore(12);
+
+    @jakarta.annotation.PreDestroy
+    void stop() { workers.shutdownNow(); }
+
     private final Semaphore admission = new Semaphore(4);
     private final ObjectProvider<DataSource> sources;
     private final AiIntegrationProperties properties;
@@ -75,17 +81,22 @@ public final class PublicContentLocalizer {
             chunk.put(entry.getKey(),entry.getValue()); chars+=entry.getValue().length();
         }
         if(!chunk.isEmpty()) chunks.add(chunk);
-        var futures = new ArrayList<Future<?>>();
-        for(var batch : chunks.stream().limit(4).toList())
-            futures.add(workers.submit(() -> values.putAll(fetch(batch,locale))));
-        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(interactive ? 1200 : 28000);
-        for(var future : futures) {
-            try { future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-            catch (Exception ignored) { /* Missing translations retain original text and explicit partial status. */ }
+        // Request threads return only committed cache hits. Reserve capacity before scheduling.
+        for(var batch : chunks) {
+            if(!queued.tryAcquire()) break;
+            batch.keySet().removeIf(key -> !pending.add(key));
+            if(batch.isEmpty()) { queued.release(); continue; }
+            try {
+                workers.execute(() -> {
+                    try { fetch(batch,locale); }
+                    finally { pending.removeAll(batch.keySet()); queued.release(); }
+                });
+            } catch (RejectedExecutionException stopping) {
+                pending.removeAll(batch.keySet());
+                queued.release();
+                break;
+            }
         }
-        // For interactive lists allow admitted requests to finish populating the shared cache.
-        if (!interactive) futures.forEach(f -> { if(!f.isDone()) f.cancel(true); });
         var result = new HashMap<String,String>();
         values.forEach((key,value) -> { if(original.containsKey(key)) result.put(original.get(key),value); });
         return result;

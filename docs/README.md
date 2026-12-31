@@ -118,3 +118,5 @@ docs/operations/runbooks/  # tested operational runbooks
 각 Issue는 하나의 소유 레이어, 입력/출력 또는 DB 변경 계약, 실패·권한·동시성 처리, 검증 명령, 선행 의존성을 가져야 한다. PR은 관련 Issue를 참조하고, 실제로 merge될 때만 auto-close keyword를 사용한다.
 
 새로운 장기 구조 선택은 [ADR](decisions/README.md)으로 기록한다. endpoint field, fixture 추가, adapter 내부 parsing처럼 이미 승인된 경계 안의 구현 세부사항은 계약 문서와 Issue/PR에 기록한다.
+
+- [K-마루 조회와 다국어 응답 비용](./engineering/discovery-locale/README.md)
