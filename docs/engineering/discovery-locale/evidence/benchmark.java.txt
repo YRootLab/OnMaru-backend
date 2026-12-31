@@ -1,0 +1,67 @@
+    @Test void compareDiscoveryReads() throws Exception {
+        try(var ds=new com.zaxxer.hikari.HikariDataSource()) {
+        ds.setJdbcUrl(SharedPostgresFixture.isolatedDatabaseUrl());
+        ds.setUsername("onmaru_test");
+        ds.setPassword("onmaru_test");
+        ds.setMaximumPoolSize(4);
+        var jdbc=new JdbcTemplate(ds);
+        var catalog=new com.yrootlab.onmaru.persistence.catalog.JdbcPlaceDetailStore(ds);
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        var legacy=new LegacyDiscoveryReadStore(ds,new ObjectMapper(),id->{
+            calls.incrementAndGet();
+            return catalog.findByPlaceId(id).filter(item -> item.status()==com.yrootlab.onmaru.catalog.application.query.detail.PlaceProjectionStatus.PUBLIC && !item.ambiguousMapping()).isPresent();
+        });
+        var store=new JdbcDiscoveryReadStore(ds,new ObjectMapper());
+        UUID rev=UUID.randomUUID(),place=UUID.randomUUID();
+        jdbc.update("INSERT INTO onmaru.catalog_place_identity(id,created_at) VALUES (?,now())",place);
+        String role="CORE_TRADITIONAL_PLACE";
+        seed(jdbc,rev,place,"123",role);
+        jdbc.update("INSERT INTO onmaru.selected_discovery_active(singleton,revision_id,activated_at) VALUES (true,?,now())",rev);
+        jdbc.execute("""
+            WITH src AS MATERIALIZED (SELECT i::text cid,gen_random_uuid() pid FROM generate_series(1001,1399) i),
+            identities AS (INSERT INTO onmaru.catalog_place_identity(id,created_at) SELECT pid,now() FROM src),
+            candidates AS (INSERT INTO onmaru.selected_discovery_candidates(revision_id,content_id,raw,list_hash,detail_hash,hash_schema_version,policy_version,decision,role,reason_code,diff_status)
+              SELECT revision_id,cid,jsonb_set(raw,'{fields,contentid}',to_jsonb(cid)),list_hash,detail_hash,hash_schema_version,policy_version,decision,role,reason_code,diff_status
+              FROM onmaru.selected_discovery_candidates CROSS JOIN src WHERE content_id='123'),
+            approvals AS (INSERT INTO onmaru.selected_discovery_approvals(content_id,list_hash,detail_hash,role,source_fingerprint,detail_reviewed,rights_reviewed,evidence_ref,approved_by,approved_at)
+              SELECT cid,list_hash,detail_hash,role,source_fingerprint,detail_reviewed,rights_reviewed,evidence_ref,approved_by,approved_at
+              FROM onmaru.selected_discovery_approvals CROSS JOIN src WHERE content_id='123')
+            INSERT INTO onmaru.selected_discovery_public_items(revision_id,content_id,place_id,role,region_code,raw)
+              SELECT revision_id,cid,pid,role,region_code,jsonb_set(raw,'{fields,contentid}',to_jsonb(cid))
+              FROM onmaru.selected_discovery_public_items CROSS JOIN src WHERE content_id='123'
+            """);
+        UUID dataset=UUID.randomUUID();
+        jdbc.update("INSERT INTO onmaru.catalog_dataset_revisions(id,dataset,status,fetched_at,published_at) VALUES (?,'kto-korean-tour','PUBLISHED',now(),now())",dataset);
+        jdbc.update("INSERT INTO onmaru.catalog_active_datasets(dataset,revision_id,activated_at) VALUES ('kto-korean-tour',?,now())",dataset);
+        jdbc.execute("INSERT INTO onmaru.catalog_place_public_ids(public_id,place_id) SELECT 'p-tourapi-'||content_id,place_id FROM onmaru.selected_discovery_public_items");
+        jdbc.execute("INSERT INTO onmaru.catalog_place_sources(id,place_id,provider,dataset,external_id,language,fetched_at) SELECT gen_random_uuid(),place_id,'kto-tourapi-korean','kto-korean-tour',content_id,'ko-KR',now() FROM onmaru.selected_discovery_public_items ORDER BY content_id LIMIT 40");
+        jdbc.update("INSERT INTO onmaru.catalog_place_versions(revision_id,place_id,source_ref_id,name,category,visit_review_eligible,status,normalized_hash) SELECT ?,place_id,id,'궁궐','HISTORIC_SITE',true,'ACTIVE',repeat('c',64) FROM onmaru.catalog_place_sources WHERE dataset='kto-korean-tour'",dataset);
+        var f=new Filters(null,null,null,null,null,null,Set.of(),Set.of(),null,"RELEVANCE",20);
+        var baseline=legacy.load(null,null);
+        assertThat(baseline.places()).hasSize(400);
+        var expected=DiscoveryProjection.ordered(baseline.places(),f.sort());
+        for(int i=-3;i<15;i++) {
+            for(int j=0;j<2;j++) {
+                boolean old=(i+j)%2==0;
+                calls.set(0);
+                long start=System.nanoTime();
+                if(old) {
+                    DiscoveryProjection.topics(legacy.load(null,null));
+                    var full=legacy.load(null,null);
+                    DiscoveryProjection.ordered(DiscoveryProjection.matching(full,f,null),f.sort()).subList(0,20);
+                    DiscoveryProjection.facets(full,f);
+                } else {
+                    store.topics();
+                    store.page(null,null,f,null);
+                }
+                System.out.println("DISCOVERY,"+i+","+(old?"before":"after")+","+(System.nanoTime()-start));
+                assertThat(calls.get()).isEqualTo(old?80:0);
+            }
+        }
+        var first=store.page(null,null,f,null);
+        assertThat(first.snapshot().places()).isEqualTo(expected.subList(0,20));
+        assertThat(first.total()).isEqualTo(400);
+        assertThat(first.more()).isTrue();
+        assertThat(store.page(rev,null,f,first.lastKey()).snapshot().places()).isEqualTo(expected.subList(20,40));
+    }
+    }
