@@ -49,7 +49,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         var raw=servlet.getServletRequest();
         String selected=raw.getParameter("language");
         if(selected==null) selected=raw.getParameter("locale");
-        if(!"en".equals(ApiLocaleFilter.resolve(selected,raw.getHeader("Accept-Language")))) return body;
+        String locale=ApiLocaleFilter.resolve(selected,raw.getHeader("Accept-Language"));
+        if ("ko".equals(locale)) return body;
         JsonNode tree=mapper.valueToTree(body);
         if(!(tree instanceof ObjectNode root)) return body;
         var slots=new ArrayList<Slot>();
@@ -69,18 +70,18 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         if(slots.isEmpty()) return body;
         var texts=slots.stream().map(Slot::text).toList();
         String path=request.getURI().getPath();
-        var translated=path.startsWith("/api/v1/map/info/") || path.equals("/api/v1/discovery/places")
-                ? localizer.translateInteractive(texts) : localizer.translate(texts);
+        boolean interactive=path.startsWith("/api/v1/map/info/") || path.equals("/api/v1/discovery/places");
+        var translated=localizer.translate(texts,locale,interactive);
         int changed=0;
         for(var slot : slots) {
             String value=translated.get(slot.text());
             if(value!=null) { slot.replace(value); changed++; }
         }
-        root.set("contentLocalization",mapper.createObjectNode().put("requestedLocale","en")
+        root.set("contentLocalization",mapper.createObjectNode().put("requestedLocale",locale)
                 .put("sourceLocale","ko").put("machineTranslated",changed>0)
                 .put("status",changed==slots.size() ? "COMPLETE" : changed==0 ? "UNAVAILABLE" : "PARTIAL")
                 .put("translatedFields",changed).put("totalFields",slots.size()));
-        response.getHeaders().set(HttpHeaders.CONTENT_LANGUAGE,changed==slots.size() ? "en" : changed==0 ? "ko" : "en, ko");
+        response.getHeaders().set(HttpHeaders.CONTENT_LANGUAGE,changed==slots.size() ? locale : changed==0 ? "ko" : locale+", ko");
         response.getHeaders().add(HttpHeaders.VARY,HttpHeaders.ACCEPT_LANGUAGE);
         // Plain collections serialize consistently through Jackson 2 and Jackson 3 converters.
         return mapper.convertValue(root,Map.class);

@@ -358,3 +358,5 @@ V079 검색 인덱스 이후 stamp_activity_days, stamp_reward_definitions, stam
 ## 로그인 앱 방문 활동일 (#1095)
 
 V083은 stamp_activity_days.source에 APP_VISIT를 추가한다. 로그인한 회원의 방문 API가 서버 시각을 Asia/Seoul 날짜로 변환하여 기존 stamp_credit_day 함수를 호출한다. 기존 회원·날짜 기본키와 회원별 트랜잭션 잠금으로 반복·동시 방문 및 체크인·기존 활동과의 중복을 방지한다. 과거 활동일과 인장·보상은 유지하며, 방문만으로 지역 인장을 지급하지 않는다. 하루를 쉬어도 누적 일수는 초기화하지 않는다.
+
+V085에서 public_content_translations의 locale 허용값을 en, ja, zh로 확장한다. 한국어는 원본을 사용한다.
