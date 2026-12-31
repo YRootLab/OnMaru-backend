@@ -1,0 +1,73 @@
+Starting a Gradle Daemon, 1 busy Daemon could not be reused, use --status for details
+> Task :build-logic:compileJava UP-TO-DATE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :modules:catalog:compileJava UP-TO-DATE
+> Task :modules:community:compileJava UP-TO-DATE
+> Task :modules:identity:compileJava UP-TO-DATE
+> Task :modules:insights:compileJava UP-TO-DATE
+> Task :modules:journey:compileJava UP-TO-DATE
+> Task :modules:kcontents:compileJava UP-TO-DATE
+> Task :modules:operations:compileJava UP-TO-DATE
+> Task :modules:shared-web:compileJava UP-TO-DATE
+> Task :modules:stamp:compileJava UP-TO-DATE
+> Task :adapters:persistence-jdbc:compileJava UP-TO-DATE
+> Task :adapters:persistence-jdbc:processResources UP-TO-DATE
+> Task :adapters:persistence-jdbc:classes UP-TO-DATE
+> Task :adapters:persistence-jdbc:jar UP-TO-DATE
+> Task :modules:audio:compileJava UP-TO-DATE
+> Task :adapters:tourism-api:compileJava UP-TO-DATE
+> Task :adapters:tourism-api:processResources NO-SOURCE
+> Task :adapters:tourism-api:classes UP-TO-DATE
+> Task :adapters:tourism-api:jar UP-TO-DATE
+> Task :modules:map-collab:compileJava UP-TO-DATE
+> Task :apps:spring-api:compileJava UP-TO-DATE
+> Task :apps:spring-api:bootBuildInfo UP-TO-DATE
+> Task :apps:spring-api:processResources UP-TO-DATE
+> Task :apps:spring-api:classes UP-TO-DATE
+> Task :apps:spring-api:compileTestJava UP-TO-DATE
+> Task :apps:spring-api:stagePlannerContract UP-TO-DATE
+> Task :apps:spring-api:processTestResources UP-TO-DATE
+> Task :apps:spring-api:testClasses UP-TO-DATE
+> Task :modules:audio:processResources NO-SOURCE
+> Task :modules:audio:classes UP-TO-DATE
+> Task :modules:audio:jar UP-TO-DATE
+> Task :modules:catalog:processResources UP-TO-DATE
+> Task :modules:catalog:classes UP-TO-DATE
+> Task :modules:catalog:jar UP-TO-DATE
+> Task :modules:community:processResources NO-SOURCE
+> Task :modules:community:classes UP-TO-DATE
+> Task :modules:community:jar UP-TO-DATE
+> Task :modules:identity:processResources NO-SOURCE
+> Task :modules:identity:classes UP-TO-DATE
+> Task :modules:identity:jar UP-TO-DATE
+> Task :modules:insights:processResources NO-SOURCE
+> Task :modules:insights:classes UP-TO-DATE
+> Task :modules:insights:jar UP-TO-DATE
+> Task :modules:journey:processResources NO-SOURCE
+> Task :modules:journey:classes UP-TO-DATE
+> Task :modules:journey:jar UP-TO-DATE
+> Task :modules:kcontents:processResources NO-SOURCE
+> Task :modules:kcontents:classes UP-TO-DATE
+> Task :modules:kcontents:jar UP-TO-DATE
+> Task :modules:map-collab:processResources NO-SOURCE
+> Task :modules:map-collab:classes UP-TO-DATE
+> Task :modules:map-collab:jar UP-TO-DATE
+> Task :modules:operations:processResources NO-SOURCE
+> Task :modules:operations:classes UP-TO-DATE
+> Task :modules:operations:jar UP-TO-DATE
+> Task :modules:shared-web:processResources NO-SOURCE
+> Task :modules:shared-web:classes UP-TO-DATE
+> Task :modules:shared-web:jar UP-TO-DATE
+> Task :modules:stamp:processResources NO-SOURCE
+> Task :modules:stamp:classes UP-TO-DATE
+> Task :modules:stamp:jar UP-TO-DATE
+> Task :apps:spring-api:test
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+BUILD SUCCESSFUL in 1m 15s
+39 actionable tasks: 1 executed, 38 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

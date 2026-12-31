@@ -57,10 +57,14 @@ public final class DiscoveryController {
     @GetMapping("/api/v1/discovery/topics")
     ResponseEntity<?> topics(@CookieValue(name=COOKIE,required=false) String session,HttpServletRequest request) {
         try {
-            var snapshot=store.load(null,memberId(session));
+            var result=store.topics();
+            var snapshot=result==null?null:result.snapshot();
             if(snapshot==null) return unavailable(request);
             return ok(Map.of("schemaVersion",DiscoveryQuery.VERSION,"catalogRevision",snapshot.revision().toString(),
-                    "countsAsOf",snapshot.countsAsOf().toString(),"items",DiscoveryProjection.topics(snapshot)));
+                    "countsAsOf",snapshot.countsAsOf().toString(),"items",DiscoveryQuery.TOPICS.stream().map(code -> {
+                        long count=((Number)result.facets().getOrDefault(code,0L)).longValue();
+                        return Map.of("code",code,"labelKo",DiscoveryQuery.TOPIC_KO.get(code),"labelEn",DiscoveryQuery.TOPIC_EN.get(code),"placeCount",count,"active",count>0);
+                    }).toList()));
         } catch(IllegalStateException failure) {return unavailable(request);}
           catch(RuntimeException failure) {return error(request,HttpStatus.INTERNAL_SERVER_ERROR,"INTERNAL_ERROR",Map.of());}
     }
@@ -85,22 +89,17 @@ public final class DiscoveryController {
                 try {revision=UUID.fromString((String)claims.get("revision"));after=(String)claims.get("after");}
                 catch(RuntimeException failure) {throw new CursorInvalidException(failure);}
             }
-            var snapshot=store.load(revision,memberId(session));
+            var result=store.page(revision,memberId(session),filter,after);
+            var snapshot=result==null?null:result.snapshot();
             if(snapshot==null) return revision==null?unavailable(request):error(request,HttpStatus.GONE,"CURSOR_EXPIRED",Map.of());
-            var matching=DiscoveryProjection.ordered(DiscoveryProjection.matching(snapshot,filter,null),filter.sort());
-            int start=0;
-            if(after!=null) {
-                while(start<matching.size()&&DiscoveryProjection.sortKey(matching.get(start),filter.sort()).compareTo(after)<=0) start++;
-            }
-            int end=Math.min(matching.size(),start+filter.limit());
-            var page=matching.subList(start,end);
-            boolean more=end<matching.size();
-            String next=more?cursors.encode(new CursorPayload(SCOPE,Map.of("revision",snapshot.revision().toString(),"context",context,"after",DiscoveryProjection.sortKey(page.getLast(),filter.sort())),
+            var page=snapshot.places();
+            boolean more=result.more();
+            String next=more?cursors.encode(new CursorPayload(SCOPE,Map.of("revision",snapshot.revision().toString(),"context",context,"after",result.lastKey()),
                     clock.instant().plus(Duration.ofHours(24)))):null;
             var response=new LinkedHashMap<String,Object>();
             response.put("schemaVersion",DiscoveryQuery.VERSION);response.put("catalogRevision",snapshot.revision().toString());
-            response.put("countsAsOf",snapshot.countsAsOf().toString());response.put("matchingPlaceCount",matching.size());
-            response.put("facets",DiscoveryProjection.facets(snapshot,filter));
+            response.put("countsAsOf",snapshot.countsAsOf().toString());response.put("matchingPlaceCount",result.total());
+            response.put("facets",result.facets());
             response.put("items",page.stream().map(place->DiscoveryProjection.card(place,filter)).toList());
             response.put("hasMore",more);response.put("nextCursor",next);
             return ok(response);
@@ -116,7 +115,7 @@ public final class DiscoveryController {
     ResponseEntity<?> place(@PathVariable String placeId,@CookieValue(name=COOKIE,required=false) String session,HttpServletRequest request) {
         if(!PLACE_ID.matcher(placeId).matches()) return error(request,HttpStatus.BAD_REQUEST,"VALIDATION_ERROR",Map.of("fieldErrors",Map.of("placeId","invalid format")));
         try {
-            var snapshot=store.load(null,memberId(session));
+            var snapshot=store.detail(placeId,memberId(session));
             if(snapshot==null) return unavailable(request);
             return snapshot.places().stream().filter(place->place.id().equals(placeId)).findFirst()
                     .<ResponseEntity<?>>map(place->ok(DiscoveryProjection.detail(place)))
