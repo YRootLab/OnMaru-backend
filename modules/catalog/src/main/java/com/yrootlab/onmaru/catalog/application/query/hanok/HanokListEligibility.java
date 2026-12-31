@@ -13,7 +13,8 @@ public final class HanokListEligibility {
     }
 
     public static boolean matches(String category, String name, String overview) {
-        return isHanokCategory(category) || containsKeyword(name);
+        return isHanokCategory(category) || containsKeyword(name)
+                || ("HISTORIC_SITE".equals(category) && containsKeyword(overview));
     }
 
     public static boolean isHanokCategory(String category) {

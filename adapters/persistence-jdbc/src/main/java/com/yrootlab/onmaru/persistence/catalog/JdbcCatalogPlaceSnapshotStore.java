@@ -48,7 +48,8 @@ public final class JdbcCatalogPlaceSnapshotStore {
              AND image.place_id = version.place_id AND image.position = 0
             WHERE active.dataset = ?
               AND (? = false OR version.category = ANY (?)
-                   OR version.name ILIKE ?)
+                   OR version.name ILIKE ?
+                   OR (version.category = 'HISTORIC_SITE' AND version.overview ILIKE ?))
             ORDER BY public_id.public_id
             """;
 
@@ -74,6 +75,7 @@ public final class JdbcCatalogPlaceSnapshotStore {
             var categories = connection.createArrayOf("text", HanokListEligibility.CATEGORIES.toArray(String[]::new));
             statement.setArray(3, categories);
             statement.setString(4, "%" + HanokListEligibility.KEYWORD + "%");
+            statement.setString(5, "%" + HanokListEligibility.KEYWORD + "%");
             try (var rows = statement.executeQuery()) {
                 var result = new ArrayList<T>();
                 while (rows.next()) result.add(mapper.map(rows));

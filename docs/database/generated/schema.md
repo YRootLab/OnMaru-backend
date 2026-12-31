@@ -3099,7 +3099,7 @@ END), name, public_id) WHERE active`
 | translated_text | text (text) | NO |  |
 | created_at | timestamp with time zone (timestamptz) | NO | now() |
 
-- `public_content_translations_locale_check` (c): `CHECK (locale::text = 'en'::text)`
+- `public_content_translations_locale_check` (c): `CHECK (locale::text = ANY (ARRAY['en'::character varying, 'ja'::character varying, 'zh'::character varying]::text[]))`
 - `public_content_translations_pkey` (p): `PRIMARY KEY (source_hash, locale)`
 - `public_content_translations_translated_text_check` (c): `CHECK (length(translated_text) >= 1 AND length(translated_text) <= 6000)`
 - Index `public_content_translations_pkey`: `CREATE UNIQUE INDEX public_content_translations_pkey ON onmaru.public_content_translations USING btree (source_hash, locale)`
