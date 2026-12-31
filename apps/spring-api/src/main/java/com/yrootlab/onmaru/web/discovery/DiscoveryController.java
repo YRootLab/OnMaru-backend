@@ -45,19 +45,25 @@ public final class DiscoveryController {
     private static final Pattern CODE=Pattern.compile("[A-Za-z0-9_:-]{1,100}");
     private static final Pattern PLACE_ID=Pattern.compile("p-[a-z0-9]+(?:-[a-z0-9]+)*");
     private static final String SCOPE="discovery-places-v1";
+    private static final Duration PUBLIC_READ_CACHE_TTL=Duration.ofSeconds(15);
+    private static final int MAX_FIRST_PAGE_CACHE_ENTRIES=16;
     private final JdbcDiscoveryReadStore store;
     private final CursorCodec cursors;
     private final MemberLifecycleService members;
     private final Clock clock;
+    private final DiscoveryReadCache<String,JdbcDiscoveryReadStore.Page> topicsCache;
+    private final DiscoveryReadCache<FirstPageKey,JdbcDiscoveryReadStore.Page> firstPageCache;
     DiscoveryController(JdbcDiscoveryReadStore store,CursorCodec cursors,MemberLifecycleService members,Clock clock) {
         this.store=store;this.cursors=cursors;this.members=members;this.clock=clock;
+        this.topicsCache=new DiscoveryReadCache<>(clock,PUBLIC_READ_CACHE_TTL,1);
+        this.firstPageCache=new DiscoveryReadCache<>(clock,PUBLIC_READ_CACHE_TTL,MAX_FIRST_PAGE_CACHE_ENTRIES);
     }
     @Operation(summary="전통문화 탐색 주제 조회")
     @ApiResponses({@ApiResponse(responseCode="200"),@ApiResponse(responseCode="503")})
     @GetMapping("/api/v1/discovery/topics")
     ResponseEntity<?> topics(@CookieValue(name=COOKIE,required=false) String session,HttpServletRequest request) {
         try {
-            var result=store.topics();
+            var result=isAnonymous(session,null)?topicsCache.getOrLoad("topics",store::topics):store.topics();
             var snapshot=result==null?null:result.snapshot();
             if(snapshot==null) return unavailable(request);
             return ok(Map.of("schemaVersion",DiscoveryQuery.VERSION,"catalogRevision",snapshot.revision().toString(),
@@ -89,7 +95,10 @@ public final class DiscoveryController {
                 try {revision=UUID.fromString((String)claims.get("revision"));after=(String)claims.get("after");}
                 catch(RuntimeException failure) {throw new CursorInvalidException(failure);}
             }
-            var result=store.page(revision,memberId(session),filter,after);
+            UUID memberId=memberId(session);
+            var result=isCacheableFirstPage(session,memberId,cursor,filter)
+                    ?firstPageCache.getOrLoad(new FirstPageKey(filter.sort(),filter.limit()),()->store.page(null,null,filter,null))
+                    :store.page(revision,memberId,filter,after);
             var snapshot=result==null?null:result.snapshot();
             if(snapshot==null) return revision==null?unavailable(request):error(request,HttpStatus.GONE,"CURSOR_EXPIRED",Map.of());
             var page=snapshot.places();
@@ -124,6 +133,15 @@ public final class DiscoveryController {
           catch(RuntimeException failure) {return error(request,HttpStatus.INTERNAL_SERVER_ERROR,"INTERNAL_ERROR",Map.of());}
     }
     private UUID memberId(String session) {return members.currentMember(session).map(member->member.id()).orElse(null);}
+    private static boolean isAnonymous(String session,UUID memberId) {return (session==null||session.isBlank())&&memberId==null;}
+    private static boolean isCacheableFirstPage(String session,UUID memberId,String cursor,Filters filter) {
+        return isAnonymous(session,memberId)&&cursor==null
+                &&filter.topic()==null&&filter.regionCode()==null&&filter.placeRole()==null
+                &&filter.workId()==null&&filter.type()==null&&filter.artistId()==null
+                &&filter.workTagCodes().isEmpty()&&filter.relationTagCodes().isEmpty()
+                &&filter.odiiLinked()==null;
+    }
+    private record FirstPageKey(String sort,int limit) {}
     private static Filters validate(String topic,String region,String role,String work,String type,String artist,
             String workTags,String relationTags,String odii,String sort,String rawLimit) {
         if(topic!=null&&!DiscoveryQuery.TOPICS.contains(topic)) throw new BadField("topic","unsupported code");

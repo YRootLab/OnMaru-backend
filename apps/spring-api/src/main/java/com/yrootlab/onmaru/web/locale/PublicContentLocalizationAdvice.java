@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 @RestControllerAdvice
 public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
     private static final Set<String> FIELDS=Set.of("name","title","audioTitle","summary","description","overview",
-            "regionName","address","addr","label","categoryLabel","placeName","locationName","subtitle",
+            "regionName","address","addr","label","categoryLabel","conditionLabel","placeName","locationName","subtitle",
             "sigunguName","areaName","districtName","caption","highlight","category","categoryName","formattedDuration","playTime","shortDescription","alt","heading","body","intro","openingHours","admissionFee","directions","canonicalTitle","workTitle","displayTitle","roleLabel");
     private static final Set<String> TEXT_ARRAYS=Set.of("highlights","contentTags","tags","vibeTags","features","amenities","summaryPoints","placeSummaryPoints","workTags");
     private static final Set<String> EXCLUDED=Set.of("author","member","owner","user","comments","source","sources","evidence","sourceRefs");
@@ -32,9 +32,12 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
     static boolean publicPath(String path) {
         return path.matches("/api/(v1/)?home/(curated-courses|course-categories|trending-sounds|popular-sounds|popular-regions|festivals)")
                 || path.matches("/api/v1/places/[^/]+/k-contents")
+                || path.matches("/api/(stories(/nearby)?|recommendation|map/places)")
+                || "/api/v1/stamps".equals(path)
                 || path.matches("/api/v1/(k-contents/works|hanoks|places|discovery/places|discovery/topics|discover/places|odii/stories|odii/regions|audio/regions|map/info|map/places)(/[^/]+)?");
     }
     static boolean journeyPath(String path) { return path.matches("/api/v1/explorations/[0-9a-f-]{36}(/turns)?"); }
+    static boolean stampBookPath(String path) { return "/api/v1/me/stamp-book".equals(path); }
     static boolean savedPlaceRequest(ServerHttpRequest request) {
         return "/api/v1/saved-resources".equals(request.getURI().getPath())
             && request instanceof ServletServerHttpRequest servlet
@@ -43,7 +46,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
     @Override public Object beforeBodyWrite(Object body,MethodParameter method,MediaType type,
             Class<? extends HttpMessageConverter<?>> converter,ServerHttpRequest request,ServerHttpResponse response) {
         if(body==null || !(request instanceof ServletServerHttpRequest servlet)
-                || (!publicPath(request.getURI().getPath()) && !journeyPath(request.getURI().getPath()) && !savedPlaceRequest(request))
+                || (!publicPath(request.getURI().getPath()) && !journeyPath(request.getURI().getPath())
+                        && !savedPlaceRequest(request) && !stampBookPath(request.getURI().getPath()))
                 || request.getMethod()!=HttpMethod.GET
                 || (response instanceof ServletServerHttpResponse r && r.getServletResponse().getStatus()!=200)) return body;
         var raw=servlet.getServletRequest();
@@ -57,6 +61,11 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         if(savedPlaceRequest(request)) {
             for(var item : root.path("items")) if(item instanceof ObjectNode object && "PLACE".equals(item.path("resourceType").asText()))
                 for(String field : List.of("name","regionName"))
+                    if(item.path(field).isTextual() && KOREAN.matcher(item.path(field).asText()).find())
+                        slots.add(new Slot(object,field,item.path(field).asText()));
+        } else if(stampBookPath(request.getURI().getPath())) {
+            for(var item : root.path("stamps")) if(item instanceof ObjectNode object)
+                for(String field : List.of("name","description","conditionLabel"))
                     if(item.path(field).isTextual() && KOREAN.matcher(item.path(field).asText()).find())
                         slots.add(new Slot(object,field,item.path(field).asText()));
         } else if(journeyPath(request.getURI().getPath())) collectJourney(root,slots); else collect(root,slots);

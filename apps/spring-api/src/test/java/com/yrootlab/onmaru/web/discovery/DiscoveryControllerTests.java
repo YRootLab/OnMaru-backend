@@ -12,17 +12,27 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class DiscoveryControllerTests {
@@ -85,6 +95,125 @@ class DiscoveryControllerTests {
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(((ApiErrorResponse)response.getBody()).code()).isEqualTo("INTERNAL_ERROR");
         assertThat(((ApiErrorResponse)response.getBody()).message()).doesNotContain("internal detail");
+    }
+    @Test void anonymousUnfilteredFirstPageAndTopicsUseShortTtlCacheAndRefreshOnExpiry() {
+        var now=new AtomicReference<>(Instant.parse("2026-10-09T00:00:00Z"));
+        var mutableClock=new Clock() {
+            @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() { return now.get(); }
+        };
+        var localStore=mock(JdbcDiscoveryReadStore.class);
+        var localMembers=mock(MemberLifecycleService.class);
+        when(localMembers.currentMember(null)).thenReturn(Optional.empty());
+        var localController=new DiscoveryController(localStore,
+                new CursorCodec(new ObjectMapper(),CursorSigningKey.fromUtf8("a".repeat(40)),mutableClock),localMembers,mutableClock);
+
+        var rev1=snapshot();
+        var rev2=snapshot();
+        when(localStore.page(isNull(),isNull(),any(),isNull())).thenReturn(page(rev1,0),page(rev2,0));
+        when(localStore.topics()).thenReturn(page(rev1,0),page(rev2,0));
+
+        var p1=localController.places(null,null,null,null,null,null,null,null,null,"RELEVANCE","20",null,null,request);
+        var p2=localController.places(null,null,null,null,null,null,null,null,null,"RELEVANCE","20",null,null,request);
+        assertThat(p1.getStatusCode().value()).isEqualTo(200);
+        assertThat(((Map<?,?>)p2.getBody()).get("catalogRevision")).isEqualTo(rev1.revision().toString());
+        verify(localStore,times(1)).page(isNull(),isNull(),any(),isNull());
+
+        var t1=localController.topics(null,request);
+        var t2=localController.topics(null,request);
+        assertThat(t1.getStatusCode().value()).isEqualTo(200);
+        assertThat(((Map<?,?>)t2.getBody()).get("catalogRevision")).isEqualTo(rev1.revision().toString());
+        verify(localStore,times(1)).topics();
+
+        now.set(now.get().plusSeconds(15));
+        var p3=localController.places(null,null,null,null,null,null,null,null,null,"RELEVANCE","20",null,null,request);
+        var t3=localController.topics(null,request);
+        assertThat(((Map<?,?>)p3.getBody()).get("catalogRevision")).isEqualTo(rev2.revision().toString());
+        assertThat(((Map<?,?>)t3.getBody()).get("catalogRevision")).isEqualTo(rev2.revision().toString());
+        verify(localStore,times(2)).page(isNull(),isNull(),any(),isNull());
+        verify(localStore,times(2)).topics();
+    }
+    @Test void sessionUsersFiltersAndCursorsBypassCacheAndNeverPolluteAnonymousCache() {
+        when(members.currentMember(null)).thenReturn(Optional.empty());
+        when(members.currentMember("session-token")).thenReturn(Optional.empty());
+        var snap=snapshot();
+        when(store.page(isNull(),isNull(),any(),isNull())).thenReturn(page(snap,0));
+        when(store.topics()).thenReturn(page(snap,0));
+
+        // Warm anonymous cache
+        list("20",null,null);
+        list("20",null,null);
+        verify(store,times(1)).page(isNull(),isNull(),any(),isNull());
+
+        // Session user bypasses places and topics cache every time
+        controller.places(null,null,null,null,null,null,null,null,null,"RELEVANCE","20",null,"session-token",request);
+        controller.places(null,null,null,null,null,null,null,null,null,"RELEVANCE","20",null,"session-token",request);
+        verify(store,times(3)).page(isNull(),isNull(),any(),isNull());
+
+        controller.topics(null,request);
+        controller.topics("session-token",request);
+        controller.topics("session-token",request);
+        verify(store,times(3)).topics();
+
+        // Filtered request bypasses cache every time
+        list("20",null,"11");
+        list("20",null,"11");
+        verify(store,times(5)).page(isNull(),isNull(),any(),isNull());
+
+        // Different sort or limit is isolated by cache key
+        controller.places(null,null,null,null,null,null,null,null,null,"NAME","20",null,null,request);
+        controller.places(null,null,null,null,null,null,null,null,null,"NAME","20",null,null,request);
+        verify(store,times(6)).page(isNull(),isNull(),any(),isNull());
+    }
+    @Test void singleFlightCoalescesConcurrentAnonymousFirstPageLoads() throws Exception {
+        when(members.currentMember(null)).thenReturn(Optional.empty());
+        var entered=new CountDownLatch(1);
+        var release=new CountDownLatch(1);
+        var calls=new AtomicInteger();
+        var snap=snapshot();
+        when(store.page(isNull(),isNull(),any(),isNull())).thenAnswer(invocation -> {
+            calls.incrementAndGet();
+            entered.countDown();
+            release.await(5,TimeUnit.SECONDS);
+            return page(snap,0);
+        });
+
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var f1=pool.submit(() -> list("20",null,null));
+            assertThat(entered.await(5,TimeUnit.SECONDS)).isTrue();
+            var f2=pool.submit(() -> list("20",null,null));
+            release.countDown();
+            assertThat(f1.get(5,TimeUnit.SECONDS).getStatusCode().value()).isEqualTo(200);
+            assertThat(f2.get(5,TimeUnit.SECONDS).getStatusCode().value()).isEqualTo(200);
+            assertThat(calls.get()).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+    @Test void boundedReadCacheEvictsOldestEntryWhenFull() {
+        var now=new AtomicReference<>(Instant.parse("2026-10-09T00:00:00Z"));
+        var mutableClock=new Clock() {
+            @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() { return now.get(); }
+        };
+        var cache=new DiscoveryReadCache<String,String>(mutableClock,Duration.ofSeconds(15),2);
+        var loads=new AtomicInteger();
+        cache.getOrLoad("k1",() -> { loads.incrementAndGet(); return "v1"; });
+        now.set(now.get().plusSeconds(1));
+        cache.getOrLoad("k2",() -> { loads.incrementAndGet(); return "v2"; });
+        now.set(now.get().plusSeconds(1));
+        cache.getOrLoad("k3",() -> { loads.incrementAndGet(); return "v3"; });
+        assertThat(loads.get()).isEqualTo(3);
+
+        // k2 and k3 remain cached; k1 was evicted
+        assertThat(cache.getOrLoad("k2",() -> { loads.incrementAndGet(); return "v2-new"; })).isEqualTo("v2");
+        assertThat(cache.getOrLoad("k3",() -> { loads.incrementAndGet(); return "v3-new"; })).isEqualTo("v3");
+        assertThat(loads.get()).isEqualTo(3);
+        assertThat(cache.getOrLoad("k1",() -> { loads.incrementAndGet(); return "v1-new"; })).isEqualTo("v1-new");
+        assertThat(loads.get()).isEqualTo(4);
     }
     private org.springframework.http.ResponseEntity<?> list(String limit,String cursor,String region) {
         return controller.places(null,region,null,null,null,null,null,null,null,"RELEVANCE",limit,cursor,null,request);

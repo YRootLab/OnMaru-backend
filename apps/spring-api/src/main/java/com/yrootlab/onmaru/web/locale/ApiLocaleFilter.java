@@ -15,7 +15,7 @@ import java.util.Locale;
 public final class ApiLocaleFilter extends OncePerRequestFilter {
     public static final String ATTRIBUTE = ApiLocaleFilter.class.getName() + ".requestedLocale";
     private static final List<Locale> SUPPORTED = List.of(
-            Locale.KOREAN, Locale.ENGLISH, Locale.JAPANESE, Locale.SIMPLIFIED_CHINESE);
+            Locale.KOREAN, Locale.ENGLISH, Locale.JAPANESE, Locale.CHINESE);
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
