@@ -49,7 +49,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         var raw=servlet.getServletRequest();
         String selected=raw.getParameter("language");
         if(selected==null) selected=raw.getParameter("locale");
-        if(!"en".equals(ApiLocaleFilter.resolve(selected,raw.getHeader("Accept-Language")))) return body;
+        String locale=ApiLocaleFilter.resolve(selected,raw.getHeader("Accept-Language"));
+        if ("ko".equals(locale)) return body;
         JsonNode tree=mapper.valueToTree(body);
         if(!(tree instanceof ObjectNode root)) return body;
         var slots=new ArrayList<Slot>();
@@ -59,18 +60,28 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
                     if(item.path(field).isTextual() && KOREAN.matcher(item.path(field).asText()).find())
                         slots.add(new Slot(object,field,item.path(field).asText()));
         } else if(journeyPath(request.getURI().getPath())) collectJourney(root,slots); else collect(root,slots);
+        if (request.getURI().getPath().matches("/api/v1/odii/stories/[^/]+")) {
+            for (var line : root.path("transcript")) {
+                var text = line.path("text");
+                if (line instanceof ObjectNode object && text.isTextual() && KOREAN.matcher(text.asText()).find())
+                    slots.add(new Slot(object, "text", text.asText()));
+            }
+        }
         if(slots.isEmpty()) return body;
-        var translated=localizer.translate(slots.stream().map(Slot::text).toList());
+        var texts=slots.stream().map(Slot::text).toList();
+        String path=request.getURI().getPath();
+        boolean interactive=path.startsWith("/api/v1/map/info/") || path.equals("/api/v1/discovery/places");
+        var translated=localizer.translate(texts,locale,interactive);
         int changed=0;
         for(var slot : slots) {
             String value=translated.get(slot.text());
             if(value!=null) { slot.replace(value); changed++; }
         }
-        root.set("contentLocalization",mapper.createObjectNode().put("requestedLocale","en")
+        root.set("contentLocalization",mapper.createObjectNode().put("requestedLocale",locale)
                 .put("sourceLocale","ko").put("machineTranslated",changed>0)
                 .put("status",changed==slots.size() ? "COMPLETE" : changed==0 ? "UNAVAILABLE" : "PARTIAL")
                 .put("translatedFields",changed).put("totalFields",slots.size()));
-        response.getHeaders().set(HttpHeaders.CONTENT_LANGUAGE,changed==slots.size() ? "en" : changed==0 ? "ko" : "en, ko");
+        response.getHeaders().set(HttpHeaders.CONTENT_LANGUAGE,changed==slots.size() ? locale : changed==0 ? "ko" : locale+", ko");
         response.getHeaders().add(HttpHeaders.VARY,HttpHeaders.ACCEPT_LANGUAGE);
         // Plain collections serialize consistently through Jackson 2 and Jackson 3 converters.
         return mapper.convertValue(root,Map.class);
@@ -93,6 +104,8 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
         if(node instanceof ObjectNode object) {
             object.fields().forEachRemaining(entry -> {
                 String key=entry.getKey();
+                // Region group labels are stable lookup keys for deployed audio clients.
+                if ("label".equals(key) && object.path("regionCodes").isArray()) return;
                 if(EXCLUDED.contains(key) || key.toLowerCase(java.util.Locale.ROOT).contains("review") || key.toLowerCase(java.util.Locale.ROOT).contains("blog")) return;
                 var value=entry.getValue();
                 if(FIELDS.contains(entry.getKey()) && value.isTextual() && KOREAN.matcher(value.asText()).find())

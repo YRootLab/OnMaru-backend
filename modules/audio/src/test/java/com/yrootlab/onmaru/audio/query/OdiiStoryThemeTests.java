@@ -64,4 +64,9 @@ class OdiiStoryThemeTests {
         assertThat(OdiiStoryTheme.primaryCategory("전주 한옥마을", "이야기", List.of(), "운영자 분류"))
                 .isEqualTo("운영자 분류");
     }
+
+    @Test void retailEpisodeDoesNotInheritHanokFromSharedTags() {
+        assertThat(OdiiStoryTheme.HANOK_HERITAGE.matches("한옥마을", "골목 슈퍼마켓", List.of("한옥"), "오디오 관광")).isFalse();
+        assertThat(OdiiStoryTheme.HANOK_HERITAGE.matches("마을", "한옥을 개조한 편의점", List.of(), "오디오 관광")).isTrue();
+    }
 }
