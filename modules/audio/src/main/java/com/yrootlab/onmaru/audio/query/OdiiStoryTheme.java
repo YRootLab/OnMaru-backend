@@ -27,6 +27,9 @@ public enum OdiiStoryTheme {
     private static final Pattern GENERIC_STORY_TITLE = Pattern.compile(
             "^([0-9]+[. ]*)?(이야기|소개|해설|오디오)([ 0-9]+)?$", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern RETAIL = Pattern.compile(
+            "슈퍼마켓|수퍼마켓|편의점|대형마트|supermarket|convenience store", Pattern.CASE_INSENSITIVE);
+
     private final String displayCategory;
     private final List<String> terms;
     private final List<String> legacyRequests;
@@ -55,6 +58,9 @@ public enum OdiiStoryTheme {
     }
 
     public boolean matches(String spotTitle, String storyTitle, List<String> contentTags, String sourceCategory) {
+        if (this == HANOK_HERITAGE && storyTitle != null && RETAIL.matcher(storyTitle).find()) {
+            return matchesText(storyTitle);
+        }
         if (displayCategory.equals(sourceCategory)) return true;
         return matchesText(storyTitle)
                 || (contentTags != null && contentTags.stream().anyMatch(this::matchesText))

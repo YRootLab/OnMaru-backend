@@ -17820,7 +17820,7 @@
     "schema_name" : "onmaru",
     "table_name" : "planner_turns"
   }, {
-    "definition" : "CHECK (locale::text = 'en'::text)",
+    "definition" : "CHECK (locale::text = ANY (ARRAY['en'::character varying, 'ja'::character varying, 'zh'::character varying]::text[]))",
     "kind" : "c",
     "name" : "public_content_translations_locale_check",
     "referenced_table" : "",
