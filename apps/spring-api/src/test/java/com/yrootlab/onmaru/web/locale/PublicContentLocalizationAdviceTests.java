@@ -22,7 +22,7 @@ class PublicContentLocalizationAdviceTests {
 
     @Test void jackson3HttpResponseActuallyRunsLocalizationAndSerializesPlainJson() throws Exception {
         var translator=mock(PublicContentLocalizer.class);
-        when(translator.translate(anyCollection())).thenReturn(Map.of("조용한 한옥","Quiet Hanok","함라 한옥마을","Hamra Hanok Village"));
+        when(translator.translate(anyCollection(),eq("en"),anyBoolean())).thenReturn(Map.of("조용한 한옥","Quiet Hanok","함라 한옥마을","Hamra Hanok Village"));
         var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new CatalogController())
             .setControllerAdvice(new PublicContentLocalizationAdvice(translator,mapper))
             .setMessageConverters(new org.springframework.http.converter.json.JacksonJsonHttpMessageConverter())
@@ -40,7 +40,7 @@ class PublicContentLocalizationAdviceTests {
 
     @Test void translatesPublicFieldsWithoutChangingIdentityOrSourceAudio() throws Exception {
         var translator=mock(PublicContentLocalizer.class);
-        when(translator.translate(anyCollection())).thenReturn(Map.of("서울","Seoul","조용한 한옥","Quiet Hanok"));
+        when(translator.translate(anyCollection(),eq("en"),anyBoolean())).thenReturn(Map.of("서울","Seoul","조용한 한옥","Quiet Hanok"));
         var advice=new PublicContentLocalizationAdvice(translator,mapper);
         var request=new MockHttpServletRequest("GET","/api/v1/home/curated-courses");
         request.addHeader("Accept-Language","en");
@@ -74,7 +74,7 @@ class PublicContentLocalizationAdviceTests {
 
     @Test void journeyTranslationOnlyUsesPublicPlaceResourceText() throws Exception {
         var translator=mock(PublicContentLocalizer.class);
-        when(translator.translate(anyCollection())).thenReturn(Map.of("공개 한옥","Public Hanok"));
+        when(translator.translate(anyCollection(),eq("en"),anyBoolean())).thenReturn(Map.of("공개 한옥","Public Hanok"));
         var advice=new PublicContentLocalizationAdvice(translator,mapper);
         var request=new MockHttpServletRequest("GET","/api/v1/explorations/5793cddf-bfc7-478a-b43c-988afcbe388c");
         request.addHeader("Accept-Language","en");
@@ -85,12 +85,12 @@ class PublicContentLocalizationAdviceTests {
             new ServletServerHttpResponse(new MockHttpServletResponse())));
         assertEquals("개인 질문",result.path("title").asText());
         assertEquals("Public Hanok",result.at("/board/resources/0/title").asText());
-        verify(translator).translate(List.of("공개 한옥"));
+        verify(translator).translate(List.of("공개 한옥"),"en",false);
     }
 
     @Test void savedPlacesTranslateOnlyCanonicalNameAndRegion() throws Exception {
         var translator=mock(PublicContentLocalizer.class);
-        when(translator.translate(anyCollection())).thenReturn(Map.of("공개 한옥","Public Hanok","서울","Seoul"));
+        when(translator.translate(anyCollection(),eq("en"),anyBoolean())).thenReturn(Map.of("공개 한옥","Public Hanok","서울","Seoul"));
         var advice=new PublicContentLocalizationAdvice(translator,mapper);
         var request=new MockHttpServletRequest("GET","/api/v1/saved-resources");
         request.setParameter("type","PLACE");
@@ -103,12 +103,12 @@ class PublicContentLocalizationAdviceTests {
         assertEquals("Public Hanok",result.at("/items/0/name").asText());
         assertEquals("개인 메모",result.at("/items/0/description").asText());
         assertEquals("공개 한옥",item.path("name").asText());
-        verify(translator).translate(List.of("공개 한옥","서울"));
+        verify(translator).translate(List.of("공개 한옥","서울"),"en",false);
     }
 
     @Test void failuresRetainOriginalAndReportUnavailability() {
         var translator=mock(PublicContentLocalizer.class);
-        when(translator.translate(anyCollection())).thenReturn(Map.of());
+        when(translator.translate(anyCollection(),eq("en"),anyBoolean())).thenReturn(Map.of());
         var advice=new PublicContentLocalizationAdvice(translator,mapper);
         var request=new MockHttpServletRequest("GET","/api/v1/hanoks");
         request.addHeader("Accept-Language","en");
@@ -118,5 +118,36 @@ class PublicContentLocalizationAdviceTests {
         assertEquals("한옥",result.path("name").asText());
         assertEquals("UNAVAILABLE",result.at("/contentLocalization/status").asText());
     }
-}
 
+    @Test void preservesAudioRegionKeysAndTranslatesOnlyEpisodeTranscriptText() {
+        var translator = mock(PublicContentLocalizer.class);
+        when(translator.translate(anyCollection(),eq("en"),anyBoolean())).thenReturn(Map.of("서울","Seoul"));
+        var request = new MockHttpServletRequest("GET","/api/v1/odii/stories/episode");
+        request.addParameter("language","en-US");
+        var response = new MockHttpServletResponse();
+        var body = Map.of("transcript", List.of(Map.of("text","서울","startTimeSeconds",3)),
+                "groups", List.of(Map.of("label","서울","regionCodes",List.of("11"))));
+        var advice = new PublicContentLocalizationAdvice(translator,mapper);
+        var actual = (Map<?,?>) advice.beforeBodyWrite(body,null,MediaType.APPLICATION_JSON,
+                MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(request),new ServletServerHttpResponse(response));
+        assertEquals(body.get("groups"),actual.get("groups"));
+        assertEquals(List.of(Map.of("text","Seoul","startTimeSeconds",3)),actual.get("transcript"));
+    }
+
+    @Test void multilingualCacheAndResponseAreIsolated() {
+        var translator = mock(PublicContentLocalizer.class);
+        var advice = new PublicContentLocalizationAdvice(translator,mapper);
+        for (String locale : List.of("ja","zh")) {
+            var req = new MockHttpServletRequest("GET","/api/v1/hanoks");
+            req.addParameter("locale",locale);
+            var res = new MockHttpServletResponse();
+            String name = locale.equals("ja") ? "ソウル" : "首尔";
+            when(translator.translate(List.of("서울"),locale,false)).thenReturn(Map.of("서울",name));
+            var actual = (Map<?,?>) advice.beforeBodyWrite(Map.of("name","서울"),null,MediaType.APPLICATION_JSON,
+                    MappingJackson2HttpMessageConverter.class,new ServletServerHttpRequest(req),new ServletServerHttpResponse(res));
+            assertEquals(name,actual.get("name"));
+            assertEquals(locale,res.getHeader("Content-Language"));
+            assertNotEquals(PublicContentLocalizer.fingerprint("서울"),PublicContentLocalizer.fingerprint("서울",locale));
+        }
+    }
+}

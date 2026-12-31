@@ -49,7 +49,7 @@ public final class JdbcCatalogPlaceSnapshotStore {
             WHERE active.dataset = ?
               AND (? = false OR version.category = ANY (?)
                    OR version.name ILIKE ?
-                   OR version.overview ILIKE ?)
+                   OR (version.category = 'HISTORIC_SITE' AND version.overview ILIKE ?))
             ORDER BY public_id.public_id
             """;
 

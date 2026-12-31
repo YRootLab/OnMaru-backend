@@ -49,12 +49,14 @@ public final class JdbcOdiiStoryReadStore implements OdiiStoryRelationalReadPort
                          OR ((story_version.title IS NULL OR btrim(story_version.title) = ''
                               OR btrim(story_version.title) ~* '^([0-9]+[. ]*)?(이야기|소개|해설|오디오)([ 0-9]+)?$')
                              AND position(theme_term.term IN lower(spot_version.title)) > 0)
-                         OR EXISTS (
+                         OR ((theme_term.term NOT IN ('한옥','고택','종택','전통가옥','양반가옥','기와집','초가집')
+                              OR coalesce(story_version.title, '') !~* '(슈퍼마켓|수퍼마켓|편의점|대형마트|supermarket|convenience store)')
+                             AND EXISTS (
                              SELECT 1 FROM onmaru.audio_story_content_tag_versions theme_tag
                              WHERE theme_tag.revision_id = story_version.revision_id
                                AND theme_tag.story_id = story_version.story_id
                                AND position(theme_term.term IN lower(theme_tag.label)) > 0
-                         )
+                         ))
                   ))
             """;
     private static final String CANDIDATE_THEME_FILTER_SQL = THEME_FILTER_SQL
