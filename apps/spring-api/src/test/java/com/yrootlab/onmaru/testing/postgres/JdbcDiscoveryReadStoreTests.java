@@ -28,13 +28,14 @@ class JdbcDiscoveryReadStoreTests {
         
         var ds=new DriverManagerDataSource(url,"onmaru_test","onmaru_test");
         var jdbc=new JdbcTemplate(ds);
-        var store=new JdbcDiscoveryReadStore(ds,new ObjectMapper(),placeId->false);
+        var store=new JdbcDiscoveryReadStore(ds,new ObjectMapper());
         UUID rev1=UUID.randomUUID(),rev2=UUID.randomUUID();
         UUID place=UUID.randomUUID();
         jdbc.update("INSERT INTO onmaru.catalog_place_identity(id,created_at) VALUES (?,now())",place);
         seed(jdbc,rev1,place,"123", "CORE_TRADITIONAL_PLACE");
         jdbc.update("INSERT INTO onmaru.selected_discovery_active(singleton,revision_id,activated_at) VALUES (true,?,now())",rev1);
-        var first=store.load(null,null);
+        var filters=new Filters(null,null,null,null,null,null,Set.of(),Set.of(),null,"RELEVANCE",20);
+        var first=store.page(null,null,filters,null).snapshot();
         assertThat(first.places()).hasSize(1);
         assertThat(first.places().getFirst().id()).isEqualTo("p-tourapi-123");
         assertThat(first.places().getFirst().topics()).contains("TRADITIONAL_SPACE_HERITAGE");
@@ -52,7 +53,7 @@ class JdbcDiscoveryReadStoreTests {
         jdbc.update("INSERT INTO onmaru.catalog_place_versions(revision_id,place_id,source_ref_id,name,category,visit_review_eligible,status,normalized_hash) VALUES (?,?,?,'기존 궁궐','HISTORIC_SITE',true,'ACTIVE',?)",
                 legacyRevision,place,legacySource,"c".repeat(64));
         jdbc.update("INSERT INTO onmaru.catalog_place_public_ids(public_id,place_id) VALUES ('p-tourapi-123',?)",place);
-        var supported=new JdbcDiscoveryReadStore(ds,new ObjectMapper(),id->id.equals("p-tourapi-123")).load(null,null);
+        var supported=store.detail("p-tourapi-123",null);
         assertThat(supported.places().getFirst().saveAvailable()).isTrue();
         assertThat(jdbc.queryForObject("SELECT revision_id FROM onmaru.catalog_active_datasets WHERE dataset='kto-korean-tour'",UUID.class)).isEqualTo(legacyRevision);
         UUID audioRevision=UUID.randomUUID(),spot=UUID.randomUUID(),story=UUID.randomUUID();
@@ -63,9 +64,9 @@ class JdbcDiscoveryReadStoreTests {
         jdbc.update("INSERT INTO onmaru.audio_spot_versions(revision_id,spot_id,title,status,hash) VALUES (?,?,'명소','ACTIVE','hash')",audioRevision,spot);
         jdbc.update("INSERT INTO onmaru.audio_story_versions(revision_id,story_id,spot_id,title,status,hash,transcript_provenance) VALUES (?,?,?,'이야기','ACTIVE','hash','MISSING')",audioRevision,story,spot);
         jdbc.update("INSERT INTO onmaru.audio_place_odii_links(place_id,spot_id,match_method,verified_at,review_status) VALUES (?,?,'MANUAL',now(),'APPROVED')",place,spot);
-        assertThat(store.load(null,null).places().getFirst().storyCount()).isEqualTo(1);
+        assertThat(store.page(null,null,filters,null).snapshot().places().getFirst().storyCount()).isEqualTo(1);
         jdbc.update("UPDATE onmaru.audio_story_versions SET status='HIDDEN' WHERE revision_id=? AND story_id=?",audioRevision,story);
-        assertThat(store.load(null,null).places().getFirst().odiiLinked()).isFalse();
+        assertThat(store.page(null,null,filters,null).snapshot().places().getFirst().odiiLinked()).isFalse();
 
         UUID work=UUID.randomUUID(),relation1=UUID.randomUUID(),relation2=UUID.randomUUID();
         jdbc.update("INSERT INTO onmaru.k_contents(id,title,normalized_title,work_type,status,verified_by,verified_at) VALUES (?,'작품','작품','DRAMA','HUMAN_VERIFIED','reviewer',now())",work);
@@ -77,15 +78,27 @@ class JdbcDiscoveryReadStoreTests {
             jdbc.update("INSERT INTO onmaru.k_content_relation_evidence(id,relation_id,canonical_url,source_type,title,filming_excerpt,observed_at,status,verified_by,verified_at) VALUES (?,?,?,'OFFICIAL','공식 자료','촬영 근거',now(),'VERIFIED','reviewer',now())",
                     UUID.randomUUID(),relation,"https://example.org/"+relation);
         }
-        var withRelations=store.load(null,null);
+        var withRelations=store.page(null,null,filters,null).snapshot();
         assertThat(withRelations.places()).hasSize(1);
         assertThat(withRelations.places().getFirst().relations()).hasSize(2);
-        var filters=new Filters(null,null,null,null,null,null,Set.of(),Set.of(),null,"RELEVANCE",20);
+
+        assertThat(store.page(null,null,filters,null).facets()).isEqualTo(DiscoveryProjection.facets(withRelations,filters));
+        for(var f:java.util.List.of(
+                new Filters("K_DRAMA",null,null,null,null,null,Set.of(),Set.of(),null,"NAME",1),
+                new Filters(null,"26",null,null,null,null,Set.of(),Set.of(),null,"RELEVANCE",1),
+                new Filters(null,null,null,null,"MOVIE",null,Set.of(),Set.of(),null,"RELEVANCE",1),
+                new Filters(null,null,null,null,null,null,Set.of("MISSING"),Set.of(),false,"NAME",1))) {
+            var actual=store.page(null,null,f,null);
+            assertThat(actual.facets()).isEqualTo(DiscoveryProjection.facets(withRelations,f));
+            assertThat(actual.snapshot().places()).isEqualTo(DiscoveryProjection.matching(withRelations,f,null));
+        }
+        assertThat(store.detail("p-tourapi-123",null)).isEqualTo(withRelations);
+        assertThat(store.topics().facets()).containsEntry("K_DRAMA",1L);
         assertThat(DiscoveryProjection.matching(withRelations,filters,null)).hasSize(1);
         assertThat(DiscoveryProjection.facets(withRelations,filters).get("type").toString()).contains("DRAMA","MOVIE","count=1");
         String stableKey=DiscoveryProjection.sortKey(withRelations.places().getFirst(),"RELEVANCE");
         jdbc.update("UPDATE onmaru.k_content_relation_evidence SET status='WITHDRAWN' WHERE relation_id=?",relation1);
-        var afterWithdrawal=store.load(null,null);
+        var afterWithdrawal=store.page(null,null,filters,null).snapshot();
         assertThat(afterWithdrawal.places()).hasSize(1);
         assertThat(afterWithdrawal.places().getFirst().relations()).hasSize(1);
         assertThat(DiscoveryProjection.sortKey(afterWithdrawal.places().getFirst(),"RELEVANCE")).isEqualTo(stableKey);
@@ -93,10 +106,11 @@ class JdbcDiscoveryReadStoreTests {
 
         seed(jdbc,rev2,place,"123","CORE_TRADITIONAL_PLACE");
         jdbc.update("UPDATE onmaru.selected_discovery_active SET revision_id=?,activated_at=now()",rev2);
-        assertThat(store.load(rev1,null).revision()).isEqualTo(rev1);
+        assertThat(store.page(rev1,null,filters,null).total()).isOne();
+        assertThat(store.page(rev1,null,filters,null).snapshot().revision()).isEqualTo(rev1);
         jdbc.update("DELETE FROM onmaru.selected_discovery_approvals WHERE content_id='123'");
-        assertThat(store.load(null,null).places()).isEmpty();
-        assertThat(store.load(rev1,null).places()).isEmpty();
+        assertThat(store.page(null,null,filters,null).snapshot().places()).isEmpty();
+        assertThat(store.page(rev1,null,filters,null).snapshot().places()).isEmpty();
     }
     private static void seed(JdbcTemplate jdbc,UUID revision,UUID place,String contentId,String role) throws Exception {
         String hash="a".repeat(64),detail="b".repeat(64);
