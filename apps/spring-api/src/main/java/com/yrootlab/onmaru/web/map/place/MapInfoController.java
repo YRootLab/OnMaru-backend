@@ -20,8 +20,10 @@ import java.time.Duration;
 
 @RestController
 public final class MapInfoController {
+    private record InitialPageKey(String language, int limit) {}
     private record InitialPage(long loadedAt, MapInfoListResponse response) {}
-    private final java.util.concurrent.ConcurrentMap<Integer, InitialPage> initialPages =
+    private static final java.util.Set<String> INITIAL_PAGE_LANGUAGES = java.util.Set.of("ko-KR", "en-US", "ja-JP", "zh-CN");
+    private final java.util.concurrent.ConcurrentMap<InitialPageKey, InitialPage> initialPages =
             new java.util.concurrent.ConcurrentHashMap<>();
     private static final long REUSE_NANOS = Duration.ofSeconds(2).toNanos();
     private final MapInfoQueryService service;
@@ -102,11 +104,11 @@ public final class MapInfoController {
     private MapInfoListResponse initialPage(MapInfoListQuery query) {
         if (query.category() != MapInfoCategory.HANOK || query.regionCode() != null || query.bbox() != null
                 || query.cursor() != null || query.snapshotId() != null || query.lat() != null || query.lng() != null
-                || !"ko-KR".equals(query.language()) || !"REGION_NAME".equals(query.sort())
+                || !INITIAL_PAGE_LANGUAGES.contains(query.language()) || !"REGION_NAME".equals(query.sort())
                 || (query.limit() != 12 && query.limit() != 20 && query.limit() != 30)) {
             return service.list(query);
         }
-        return initialPages.compute(query.limit(), (limit, cached) -> {
+        return initialPages.compute(new InitialPageKey(query.language(), query.limit()), (key, cached) -> {
             if (cached != null && System.nanoTime() - cached.loadedAt() < REUSE_NANOS) return cached;
             if (Thread.currentThread().isInterrupted()) throw new MapInfoRequestTimeoutException("request cancelled");
             var result = service.list(query);

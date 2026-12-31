@@ -150,4 +150,41 @@ class PublicContentLocalizationAdviceTests {
             assertNotEquals(PublicContentLocalizer.fingerprint("서울"),PublicContentLocalizer.fingerprint("서울",locale));
         }
     }
+
+    @Test void translatesStampCatalogAndStampBookPublicFieldsOnly() throws Exception {
+        var translator = mock(PublicContentLocalizer.class);
+        when(translator.translate(anyCollection(), eq("zh"), anyBoolean())).thenReturn(Map.of(
+                "첫 발걸음", "第一步",
+                "첫 한옥 방문을 기념합니다", "纪念首次探访韩屋",
+                "한옥 1곳 방문", "探访1处韩屋"));
+        var advice = new PublicContentLocalizationAdvice(translator, mapper);
+
+        var catalogReq = new MockHttpServletRequest("GET", "/api/v1/stamps");
+        catalogReq.addHeader("Accept-Language", "zh");
+        var catalogRes = new MockHttpServletResponse();
+        var catalogBody = mapper.readTree("{\"schemaVersion\":\"1.2\",\"stamps\":[{\"code\":\"FIRST_STEP\",\"name\":\"첫 발걸음\",\"description\":\"첫 한옥 방문을 기념합니다\",\"conditionLabel\":\"한옥 1곳 방문\",\"sealText\":\"초\"}]}");
+        var catalogResult = mapper.valueToTree(advice.beforeBodyWrite(catalogBody, null, MediaType.APPLICATION_JSON,
+                MappingJackson2HttpMessageConverter.class, new ServletServerHttpRequest(catalogReq), new ServletServerHttpResponse(catalogRes)));
+        assertEquals("第一步", catalogResult.at("/stamps/0/name").asText());
+        assertEquals("探访1处韩屋", catalogResult.at("/stamps/0/conditionLabel").asText());
+        assertEquals("초", catalogResult.at("/stamps/0/sealText").asText());
+        assertEquals("zh", catalogRes.getHeader("Content-Language"));
+
+        var bookReq = new MockHttpServletRequest("GET", "/api/v1/me/stamp-book");
+        bookReq.addHeader("Accept-Language", "zh");
+        var bookRes = new MockHttpServletResponse();
+        var bookBody = mapper.readTree("{\"schemaVersion\":\"1.2\",\"summary\":{\"collectedCount\":1,\"totalCount\":12},\"stamps\":[{\"code\":\"FIRST_STEP\",\"name\":\"첫 발걸음\",\"description\":\"첫 한옥 방문을 기념합니다\",\"conditionLabel\":\"한옥 1곳 방문\",\"sealText\":\"초\",\"triggerPlaceId\":\"p-1\"}]}");
+        var bookResult = mapper.valueToTree(advice.beforeBodyWrite(bookBody, null, MediaType.APPLICATION_JSON,
+                MappingJackson2HttpMessageConverter.class, new ServletServerHttpRequest(bookReq), new ServletServerHttpResponse(bookRes)));
+        assertEquals("第一步", bookResult.at("/stamps/0/name").asText());
+        assertEquals("探访1处韩屋", bookResult.at("/stamps/0/conditionLabel").asText());
+        assertEquals("초", bookResult.at("/stamps/0/sealText").asText());
+        assertEquals("p-1", bookResult.at("/stamps/0/triggerPlaceId").asText());
+
+        assertFalse(PublicContentLocalizationAdvice.publicPath("/api/v1/stamps/leaderboard"));
+        assertTrue(PublicContentLocalizationAdvice.publicPath("/api/stories"));
+        assertTrue(PublicContentLocalizationAdvice.publicPath("/api/stories/nearby"));
+        assertTrue(PublicContentLocalizationAdvice.publicPath("/api/recommendation"));
+        assertTrue(PublicContentLocalizationAdvice.publicPath("/api/map/places"));
+    }
 }
