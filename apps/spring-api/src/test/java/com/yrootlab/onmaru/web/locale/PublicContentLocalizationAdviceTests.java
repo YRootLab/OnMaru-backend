@@ -187,4 +187,67 @@ class PublicContentLocalizationAdviceTests {
         assertTrue(PublicContentLocalizationAdvice.publicPath("/api/recommendation"));
         assertTrue(PublicContentLocalizationAdvice.publicPath("/api/map/places"));
     }
+
+    @Test void catalogTitlesDoNotNeedWarmCacheOrMachineTranslation() throws Exception {
+        var translator = mock(PublicContentLocalizer.class);
+        var advice = new PublicContentLocalizationAdvice(translator, mapper);
+        var original = mapper.readTree("""
+                {"items":[
+                  {"featuredRelation":{"workId":"a48fcfc4-4383-ff7e-4325-d688698e2d0e","workTitle":"신데렐라와 네 명의 기사"}},
+                  {"featuredRelation":{"workId":"84717a37-e85d-dade-3287-84e0fad2aec7","workTitle":"달의 연인 - 보보경심 려"}},
+                  {"featuredRelation":{"workId":"7490c317-717a-cfae-792f-9a60312ed45c","workTitle":"1박2일 시즌4"}}
+                ]}
+                """);
+        for (String locale : List.of("ja", "zh", "en", "ja", "zh")) {
+            var request = new MockHttpServletRequest("GET", "/api/v1/discovery/places");
+            request.addHeader("Accept-Language", locale);
+            var response = new MockHttpServletResponse();
+            var result = mapper.valueToTree(advice.beforeBodyWrite(original, null, MediaType.APPLICATION_JSON,
+                    MappingJackson2HttpMessageConverter.class, new ServletServerHttpRequest(request),
+                    new ServletServerHttpResponse(response)));
+            assertEquals("COMPLETE", result.at("/contentLocalization/status").asText());
+            assertEquals(3, result.at("/contentLocalization/translatedFields").asInt());
+            assertFalse(result.at("/contentLocalization/machineTranslated").asBoolean());
+            assertEquals(locale, response.getHeader("Content-Language"));
+            if ("ja".equals(locale)) {
+                assertEquals("シンデレラと4人の騎士", result.at("/items/0/featuredRelation/workTitle").asText());
+                assertEquals("麗〈レイ〉〜花萌ゆる8人の皇子たち〜", result.at("/items/1/featuredRelation/workTitle").asText());
+            }
+            if ("zh".equals(locale)) assertEquals("两天一夜 第四季", result.at("/items/2/featuredRelation/workTitle").asText());
+        }
+        verifyNoInteractions(translator);
+        var relation = original.at("/items/2/featuredRelation");
+        assertEquals("1박2일 시즌4", relation.path("workTitle").asText());
+        assertNull(CatalogWorkTitles.lookup(relation, "name", "1박2일 시즌4", "zh"));
+        assertNull(CatalogWorkTitles.lookup(relation, "workTitle", "1박2일 시즌5", "zh"));
+        assertNull(CatalogWorkTitles.lookup(original, "workTitle", "1박2일 시즌4", "zh"));
+    }
+
+    @Test void unknownTitlesKeepTheCacheMissContractAndCanBeFilledLater() throws Exception {
+        var translator = mock(PublicContentLocalizer.class);
+        when(translator.translate(List.of("새 작품"), "zh", true))
+                .thenReturn(Map.of()).thenReturn(Map.of("새 작품", "新作品"));
+        var advice = new PublicContentLocalizationAdvice(translator, mapper);
+        var original = mapper.readTree("""
+                {"items":[
+                  {"featuredRelation":{"workId":"7490c317-717a-cfae-792f-9a60312ed45c","workTitle":"1박2일 시즌4"}},
+                  {"featuredRelation":{"workId":"other","workTitle":"새 작품"}}
+                ]}
+                """);
+        for (boolean hit : List.of(false, true)) {
+            var request = new MockHttpServletRequest("GET", "/api/v1/discovery/places");
+            request.addHeader("Accept-Language", "zh");
+            var response = new MockHttpServletResponse();
+            var result = mapper.valueToTree(advice.beforeBodyWrite(original, null, MediaType.APPLICATION_JSON,
+                    MappingJackson2HttpMessageConverter.class, new ServletServerHttpRequest(request),
+                    new ServletServerHttpResponse(response)));
+            assertEquals("两天一夜 第四季", result.at("/items/0/featuredRelation/workTitle").asText());
+            assertEquals(hit ? "新作品" : "새 작품", result.at("/items/1/featuredRelation/workTitle").asText());
+            assertEquals(hit ? "COMPLETE" : "PARTIAL", result.at("/contentLocalization/status").asText());
+            assertEquals(hit, result.at("/contentLocalization/machineTranslated").asBoolean());
+            assertEquals(hit ? "zh" : "zh, ko", response.getHeader("Content-Language"));
+        }
+        verify(translator, times(2)).translate(List.of("새 작품"), "zh", true);
+        verifyNoMoreInteractions(translator);
+    }
 }
