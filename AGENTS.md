@@ -66,12 +66,14 @@
 
 ## Release Policy
 
-- Release mode: manually prepared release PR and tag.
+- Release mode: automated release PRs and merges are permitted. Tags and GitHub Releases remain manual.
 - Release source: `master` after a successful release merge.
 - Commit style: Conventional Commits as source material for maintainers to curate release notes.
 - Changelog: `CHANGELOG.md`.
 - Release tags: semantic version tags such as `v0.3.2`.
-- Release flow: accumulate feature/fix/docs PRs in `develop`, cut `release/<version>` from `develop`, open a forward sync PR from `develop` whenever the release branch is behind, validate staging, and merge the release branch into `master`. After the `verify` CI check passes on the exact `master` commit, a maintainer manually creates the approved semantic version tag and GitHub Release with curated notes. No automation may create or update release tags or release PRs.
+- Release flow: accumulate feature/fix/docs PRs in `develop`, cut `release/<version>` from `develop`, open a forward sync PR from `develop` whenever the release branch is behind, validate staging, and merge the release branch into `master`. After the `verify` CI check passes on the exact `master` commit, a maintainer manually creates the approved semantic version tag and GitHub Release with curated notes. Automation must not create or update release tags or GitHub Releases.
+- 릴리스 작업 시 에이전트와 자동화는 별도의 예외 승인 없이 릴리스 브랜치를 생성하고, `develop` → `release/*` 동기화 PR과 `release/*` → `master` 릴리스 PR을 생성·갱신하고 자동 병합할 수 있다. 매번 PR 생성 또는 병합 승인을 다시 요청하지 않는다.
+- 각 PR의 최신 커밋에서 필수 `verify`가 성공하고 브랜치 보호 조건을 충족한 경우에만 병합한다. `master` 병합 전 최신 `origin/develop` 포함 여부와 스테이징 검증 결과를 확인한다. 직접 푸시나 관리자 우회는 허용하지 않는다.
 - Release version policy: the release PR must use the next patch version after the highest existing semantic tag unless an explicitly approved major/minor release decision is recorded. CI validates `release/vX.Y.Z` against the latest tag; historical tag gaps are not backfilled.
 - Release workflows must use least-privilege permissions and concurrency controls.
 - Generated artifacts must be rebuilt and verified before release when the project starts generating code, schema, SDKs, or bundles.
