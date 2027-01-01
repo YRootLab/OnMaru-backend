@@ -77,17 +77,27 @@ public final class PublicContentLocalizationAdvice implements ResponseBodyAdvice
             }
         }
         if(slots.isEmpty()) return body;
-        var texts=slots.stream().map(Slot::text).toList();
+        // Resolve reviewed titles before both cache lookup and asynchronous translation.
+        // A translated title can legitimately change digits. Numeric fact checks still apply elsewhere.
+        var unresolved = new ArrayList<Slot>();
+        for (var slot : slots) {
+            var title = CatalogWorkTitles.lookup(slot.parent(), slot.field(), slot.text(), locale);
+            if (title == null) unresolved.add(slot);
+            else slot.replace(title);
+        }
+        var texts = unresolved.stream().map(Slot::text).toList();
         String path=request.getURI().getPath();
         boolean interactive=path.startsWith("/api/v1/map/info/") || path.equals("/api/v1/discovery/places");
-        var translated=localizer.translate(texts,locale,interactive);
+        Map<String, String> translated = texts.isEmpty() ? Map.of() : localizer.translate(texts,locale,interactive);
         int changed=0;
-        for(var slot : slots) {
+        for(var slot : unresolved) {
             String value=translated.get(slot.text());
             if(value!=null) { slot.replace(value); changed++; }
         }
+        boolean machineTranslated = changed > 0;
+        changed += slots.size() - unresolved.size();
         root.set("contentLocalization",mapper.createObjectNode().put("requestedLocale",locale)
-                .put("sourceLocale","ko").put("machineTranslated",changed>0)
+                .put("sourceLocale","ko").put("machineTranslated",machineTranslated)
                 .put("status",changed==slots.size() ? "COMPLETE" : changed==0 ? "UNAVAILABLE" : "PARTIAL")
                 .put("translatedFields",changed).put("totalFields",slots.size()));
         response.getHeaders().set(HttpHeaders.CONTENT_LANGUAGE,changed==slots.size() ? locale : changed==0 ? "ko" : locale+", ko");
